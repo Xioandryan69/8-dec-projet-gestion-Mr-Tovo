@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ajouter une catégorie - Gestion de stock</title>
+</head>
+<body>
+
+  <!-- En-tête -->
+  <header>
+    <h1>Ajouter une catégorie</h1>
+    <a href="categories.html">
+      <button type="button">← Retour à la liste</button>
+    </a>
+  </header>
+
+  <hr>
+
+  <!-- Formulaire d'ajout -->
+  <section>
+    <form action="categorie-ajouter-traitement.php" method="POST">
+
+      <!-- Libellé -->
+      <div>
+        <label for="libelle">Libellé *</label><br>
+        <input
+          type="text"
+          id="libelle"
+          name="libelle"
+          maxlength="150"
+          required
+          placeholder="Ex : Informatique"
+        >
+      </div>
+
+      <br>
+
+      <!-- Description -->
+      <div>
+        <label for="description">Description</label><br>
+        <textarea
+          id="description"
+          name="description"
+          rows="4"
+          cols="50"
+          placeholder="Description de la catégorie..."
+        ></textarea>
+      </div>
+
+      <br>
+
+      <!-- Statut -->
+      <div>
+        <label for="statut">Statut *</label><br>
+        <select id="statut" name="statut" required>
+          <option value="1" selected>Actif</option>
+          <option value="0">Inactif</option>
+        </select>
+      </div>
+
+      <br>
+
+      <!-- Note informative -->
+      <div>
+        <p>
+          <em>
+            La catégorie sera immédiatement disponible pour être
+            associée à des produits.
+          </em>
+        </p>
+      </div>
+
+      <hr>
+
+      <!-- Boutons d'action -->
+      <div>
+        <button type="submit">Ajouter la catégorie</button>
+
+        <a href="categories.html">
+          <button type="button">Annuler</button>
+        </a>
+      </div>
+
+    </form>
+  </section>
+
+  <hr>
+
+  <footer>
+    <p>Les champs marqués d'un * sont obligatoires.</p>
+  </footer>
+
+</body>
+</html>
