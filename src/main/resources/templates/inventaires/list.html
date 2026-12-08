@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -7,19 +7,13 @@
 </head>
 <body>
 
-  <!-- En-tête -->
   <header>
     <h1>Inventaires</h1>
-
-    <!-- Bouton Ajouter en haut -->
-    <a href="inventaire-saisie.html">
-      <button type="button">Nouvel inventaire</button>
-    </a>
+    <a th:href="@{/inventaires/new}">Nouvel inventaire</a>
   </header>
 
   <hr>
 
-  <!-- Bannière informative -->
   <section>
     <p>
       💡 <strong>Rappel :</strong> un inventaire compare le stock théorique (système)
@@ -30,11 +24,9 @@
 
   <hr>
 
-  <!-- Filtres -->
   <section>
     <h2>Filtres</h2>
-
-    <form method="GET" action="inventaires.html">
+    <form method="GET" th:action="@{/inventaires}">
       <div>
         <label for="filtre_statut">Statut :</label>
         <select id="filtre_statut" name="statut">
@@ -49,11 +41,9 @@
         <label for="filtre_departement">Département :</label>
         <select id="filtre_departement" name="departement">
           <option value="">-- Tous --</option>
-          <option value="1">Informatique</option>
-          <option value="2">Ressources Humaines</option>
-          <option value="3">Comptabilité</option>
-          <option value="4">Logistique</option>
-          <!-- Options générées dynamiquement depuis departements -->
+          <option th:each="departement : ${departements}"
+                  th:value="${departement.id}"
+                  th:text="${departement.libelle}">Département</option>
         </select>
       </div>
 
@@ -61,37 +51,26 @@
         <label for="filtre_date_debut">Date début :</label>
         <input type="date" id="filtre_date_debut" name="date_debut">
       </div>
-
       <div>
         <label for="filtre_date_fin">Date fin :</label>
         <input type="date" id="filtre_date_fin" name="date_fin">
       </div>
-
       <div>
         <label for="filtre_recherche">Recherche :</label>
-        <input
-          type="text"
-          id="filtre_recherche"
-          name="q"
-          placeholder="Référence de l'inventaire..."
-        >
+        <input type="text" id="filtre_recherche" name="q"
+               placeholder="Référence de l'inventaire...">
       </div>
-
       <div>
         <button type="submit">Filtrer</button>
-        <a href="inventaires.html">
-          <button type="button">Réinitialiser</button>
-        </a>
+        <a th:href="@{/inventaires}"><button type="button">Réinitialiser</button></a>
       </div>
     </form>
   </section>
 
   <hr>
 
-  <!-- Tableau des inventaires -->
   <section>
     <h2>Liste des inventaires</h2>
-
     <table border="1">
       <thead>
         <tr>
@@ -105,115 +84,28 @@
           <th>Actions</th>
         </tr>
       </thead>
-
       <tbody>
-        <!-- Inventaire 1 : EN_COURS -->
-        <tr>
-          <td>1</td>
-          <td>INV-2024-0001</td>
-          <td>Informatique</td>
-          <td>admin</td>
-          <td>2024-03-01 09:30</td>
-          <td>Inventaire trimestriel de mars</td>
-          <td>En cours</td>
+        <tr th:each="inventaire : ${inventaires}">
+          <td th:text="${inventaire.id}">1</td>
+          <td th:text="${inventaire.reference}">INV-0001</td>
+          <td th:text="${inventaire.departement.libelle}">Département</td>
+          <td th:text="${inventaire.utilisateur != null ? inventaire.utilisateur.login : '—'}">—</td>
+          <td th:text="${inventaire.dateInventaire != null ? #temporals.format(inventaire.dateInventaire, 'yyyy-MM-dd HH:mm') : '—'}">—</td>
+          <td th:text="${inventaire.observation != null and !inventaire.observation.isEmpty() ? inventaire.observation : '—'}">—</td>
+          <td th:text="${inventaire.statut}">EN_COURS</td>
           <td>
-            <a href="inventaire-details.html?id=1">
-              <button type="button">Voir détails</button>
-            </a>
-            <a href="inventaire-saisie.html?id=1">
-              <button type="button">Reprendre</button>
-            </a>
-            <form method="POST" action="inventaire-valider-traitement.php?id=1" style="display: inline;" onsubmit="return confirm('Valider cet inventaire ? Le stock sera écrasé par les quantités physiques. Action irréversible.')">
-              <button type="submit">Valider</button>
-            </form>
-            <form method="POST" action="inventaire-supprimer-traitement.php?id=1" style="display: inline;" onsubmit="return confirm('Supprimer cet inventaire en cours ? La saisie sera perdue.')">
+            <a th:href="@{/inventaires/{id}/edit(id=${inventaire.id})}">Voir / modifier</a>
+            <form th:if="${inventaire.statut == 'EN_COURS'}"
+                  method="post"
+                  th:action="@{/inventaires/{id}/delete(id=${inventaire.id})}"
+                  style="display: inline;"
+                  onsubmit="return confirm('Supprimer cet inventaire en cours ? La saisie sera perdue.')">
               <button type="submit">Supprimer</button>
             </form>
           </td>
         </tr>
-
-        <!-- Inventaire 2 : VALIDE -->
-        <tr>
-          <td>2</td>
-          <td>INV-2024-0002</td>
-          <td>Logistique</td>
-          <td>gestionnaire1</td>
-          <td>2024-02-25 14:00</td>
-          <td>Inventaire mensuel de février</td>
-          <td>Validé</td>
-          <td>
-            <a href="inventaire-details.html?id=2">
-              <button type="button">Voir détails</button>
-            </a>
-            <!-- Pas de modification ni suppression : inventaire validé = lecture seule -->
-          </td>
-        </tr>
-
-        <!-- Inventaire 3 : ANNULE -->
-        <tr>
-          <td>3</td>
-          <td>INV-2024-0003</td>
-          <td>Comptabilité</td>
-          <td>admin</td>
-          <td>2024-02-20 10:15</td>
-          <td>—</td>
-          <td>Annulé</td>
-          <td>
-            <a href="inventaire-details.html?id=3">
-              <button type="button">Voir détails</button>
-            </a>
-            <!-- Pas d'action : inventaire annulé = lecture seule -->
-          </td>
-        </tr>
-
-        <!-- Inventaire 4 : EN_COURS -->
-        <tr>
-          <td>4</td>
-          <td>INV-2024-0004</td>
-          <td>Informatique</td>
-          <td>gestionnaire1</td>
-          <td>2024-03-05 16:45</td>
-          <td>Inventaire de contrôle avant clôture</td>
-          <td>En cours</td>
-          <td>
-            <a href="inventaire-details.html?id=4">
-              <button type="button">Voir détails</button>
-            </a>
-            <a href="inventaire-saisie.html?id=4">
-              <button type="button">Reprendre</button>
-            </a>
-            <form method="POST" action="inventaire-valider-traitement.php?id=4" style="display: inline;" onsubmit="return confirm('Valider cet inventaire ? Le stock sera écrasé par les quantités physiques. Action irréversible.')">
-              <button type="submit">Valider</button>
-            </form>
-            <form method="POST" action="inventaire-supprimer-traitement.php?id=4" style="display: inline;" onsubmit="return confirm('Supprimer cet inventaire en cours ? La saisie sera perdue.')">
-              <button type="submit">Supprimer</button>
-            </form>
-          </td>
-        </tr>
-
-        <!-- Inventaire 5 : EN_COURS -->
-        <tr>
-          <td>5</td>
-          <td>INV-2024-0005</td>
-          <td>Logistique</td>
-          <td>admin</td>
-          <td>2024-03-06 08:00</td>
-          <td>—</td>
-          <td>En cours</td>
-          <td>
-            <a href="inventaire-details.html?id=5">
-              <button type="button">Voir détails</button>
-            </a>
-            <a href="inventaire-saisie.html?id=5">
-              <button type="button">Reprendre</button>
-            </a>
-            <form method="POST" action="inventaire-valider-traitement.php?id=5" style="display: inline;" onsubmit="return confirm('Valider cet inventaire ? Le stock sera écrasé par les quantités physiques. Action irréversible.')">
-              <button type="submit">Valider</button>
-            </form>
-            <form method="POST" action="inventaire-supprimer-traitement.php?id=5" style="display: inline;" onsubmit="return confirm('Supprimer cet inventaire en cours ? La saisie sera perdue.')">
-              <button type="submit">Supprimer</button>
-            </form>
-          </td>
+        <tr th:if="${#lists.isEmpty(inventaires)}">
+          <td colspan="8">Aucun inventaire enregistré.</td>
         </tr>
       </tbody>
     </table>
@@ -221,9 +113,8 @@
 
   <hr>
 
-  <!-- Pied de page -->
   <footer>
-    <p>Total : 5 inventaires</p>
+    <p>Total : <span th:text="${#lists.size(inventaires)}">0</span> inventaire(s)</p>
   </footer>
 
 </body>

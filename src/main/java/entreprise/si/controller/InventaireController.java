@@ -34,6 +34,7 @@ public class InventaireController {
     @GetMapping
     public String list(Model model) {
         model.addAttribute("inventaires", inventaireService.findAll());
+        model.addAttribute("departements", departementService.findAll());
         return "inventaires/list";
     }
 
