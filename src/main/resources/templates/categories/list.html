@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Catégories - Gestion de stock</title>
+</head>
+<body>
+
+  <!-- En-tête de la page -->
+  <header>
+    <h1>Liste des catégories</h1>
+
+    <!-- Bouton Ajouter en haut -->
+    <a href="categorie-ajouter.html">
+      <button type="button">Ajouter une catégorie</button>
+    </a>
+  </header>
+
+  <hr>
+
+  <!-- Zone de recherche -->
+  <section>
+    <label for="recherche">Rechercher :</label>
+    <input type="text" id="recherche" name="recherche" placeholder="Nom de la catégorie...">
+  </section>
+
+  <hr>
+
+  <!-- Tableau des catégories -->
+  <section>
+    <h2>Catégories enregistrées</h2>
+
+    <table border="1">
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Libellé</th>
+          <th>Description</th>
+          <th>Statut</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+
+      <tbody>
+        <!-- Exemple catégorie 1 -->
+        <tr>
+          <td>1</td>
+          <td>Informatique</td>
+          <td>Matériel et logiciels informatiques</td>
+          <td>Actif</td>
+          <td>
+            <a href="categorie-details.html?id=1">
+              <button type="button">Voir détails</button>
+            </a>
+            <a href="categorie-modifier.html?id=1">
+              <button type="button">Modifier</button>
+            </a>
+            <button type="button" onclick="return confirm('Supprimer cette catégorie ?')">Supprimer</button>
+          </td>
+        </tr>
+
+        <!-- Exemple catégorie 2 -->
+        <tr>
+          <td>2</td>
+          <td>Accessoires</td>
+          <td>Souris, claviers, câbles et autres accessoires</td>
+          <td>Actif</td>
+          <td>
+            <a href="categorie-details.html?id=2">
+              <button type="button">Voir détails</button>
+            </a>
+            <a href="categorie-modifier.html?id=2">
+              <button type="button">Modifier</button>
+            </a>
+            <button type="button" onclick="return confirm('Supprimer cette catégorie ?')">Supprimer</button>
+          </td>
+        </tr>
+
+        <!-- Exemple catégorie 3 -->
+        <tr>
+          <td>3</td>
+          <td>Fournitures</td>
+          <td>Papier, stylos, cartouches d'encre</td>
+          <td>Actif</td>
+          <td>
+            <a href="categorie-details.html?id=3">
+              <button type="button">Voir détails</button>
+            </a>
+            <a href="categorie-modifier.html?id=3">
+              <button type="button">Modifier</button>
+            </a>
+            <button type="button" onclick="return confirm('Supprimer cette catégorie ?')">Supprimer</button>
+          </td>
+        </tr>
+
+        <!-- Exemple catégorie 4 (inactive) -->
+        <tr>
+          <td>4</td>
+          <td>Mobilier</td>
+          <td>Bureaux, chaises, armoires</td>
+          <td>Inactif</td>
+          <td>
+            <a href="categorie-details.html?id=4">
+              <button type="button">Voir détails</button>
+            </a>
+            <a href="categorie-modifier.html?id=4">
+              <button type="button">Modifier</button>
+            </a>
+            <button type="button" onclick="return confirm('Supprimer cette catégorie ?')">Supprimer</button>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </section>
+
+  <hr>
+
+  <!-- Pied de page -->
+  <footer>
+    <p>Total : 4 catégories</p>
+  </footer>
+
+</body>
+</html>
