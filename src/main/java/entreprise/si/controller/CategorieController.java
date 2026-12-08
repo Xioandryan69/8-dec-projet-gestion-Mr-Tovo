@@ -32,13 +32,13 @@ public class CategorieController {
     @GetMapping("/new")
     public String createForm(Model model) {
         model.addAttribute("categorie", new Categorie());
-        return "categories/form";
+        return "categories/ajout";
     }
 
     @GetMapping("/{id}/edit")
     public String editForm(@PathVariable Integer id, Model model) {
         model.addAttribute("categorie", findCategorie(id));
-        return "categories/form";
+        return "categories/edit";
     }
 
     @PostMapping

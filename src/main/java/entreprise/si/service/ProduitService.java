@@ -30,4 +30,13 @@ public class ProduitService {
     public void deleteById(Integer id) {
         produitRepository.deleteById(id);
     }
+
+    public List<Produit> findAllWithCategorie() {
+        return produitRepository.findAllWithCategorie();
+    }
+
+    public Optional<Produit> findByIdWithCategorie(Integer id) {
+        return produitRepository.findByIdWithCategorie(id);
+    }
+
 }

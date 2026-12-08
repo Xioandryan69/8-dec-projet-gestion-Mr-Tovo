@@ -23,6 +23,14 @@ public class VilleService {
         return villeRepository.findById(id);
     }
 
+    public List<Ville> findByProvinceId(Integer provinceId) {
+        return villeRepository.findByProvinceId(provinceId);
+    }
+
+    public boolean existsByLibelleIgnoreCaseAndProvinceId(String libelle, Integer provinceId) {
+        return villeRepository.existsByLibelleIgnoreCaseAndProvinceId(libelle, provinceId);
+    }
+
     public Ville save(Ville ville) {
         return villeRepository.save(ville);
     }

@@ -1,113 +1,102 @@
+
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Modifier un produit - Gestion de stock</title>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Modifier un produit - Gestion de stock</title>
 </head>
 <body>
 
-  <!-- En-tête -->
-  <header>
+<header>
     <h1>Modifier le produit</h1>
-    <a href="produits.html">
-      <button type="button">← Retour à la liste</button>
-    </a>
-  </header>
+    <a th:href="@{/produits}">← Retour à la liste</a>
+</header>
 
-  <hr>
+<hr>
 
   <!-- Formulaire de modification -->
   <section>
-    <form action="produit-modifier-traitement.php" method="POST">
+    <form th:action="@{/produits/{id}(id=${produit.id})}"
+          th:object="${produit}"
+          method="POST">
 
-      <!-- Champ caché : identifiant du produit à modifier -->
-      <input type="hidden" id="id" name="id" value="1">
+         <!-- Champ caché : identifiant du produit à modifier -->
+         <input type="hidden" th:field="*{id}">
 
-      <!-- Libellé (pré-rempli) -->
-      <div>
-        <label for="libelle">Libellé *</label><br>
-        <input
-          type="text"
-          id="libelle"
-          name="libelle"
-          maxlength="150"
-          required
-          value="Ordinateur portable HP"
-        >
-      </div>
+        <!-- Libellé (pré-rempli) -->
+         <div>
+            <label for="libelle">Libellé *</label><br>
+            <input type="text"
+                   id="libelle"
+                   th:field="*{libelle}"
+                   maxlength="150"
+                   required>
+        </div>
 
-      <br>
+        <br>
 
-      <!-- Description (pré-remplie) -->
-      <div>
-        <label for="description">Description</label><br>
-        <textarea
-          id="description"
-          name="description"
-          rows="4"
-          cols="50"
-          placeholder="Description détaillée du produit..."
-        >PC portable 15 pouces, 8 Go RAM</textarea>
-      </div>
+        <!-- Description (pré-remplie) -->
+        <div>
+            <label for="description">Description</label><br>
+            <textarea id="description"
+                      th:field="*{description}"
+                      rows="4"
+                      cols="50"></textarea>
+        </div>
 
-      <br>
+        <br>
 
-      <!-- Catégorie (option présélectionnée) -->
-      <div>
-        <label for="id_categorie">Catégorie *</label><br>
-        <select id="id_categorie" name="id_categorie" required>
-          <option value="">-- Sélectionner une catégorie --</option>
-          <option value="1" selected>Informatique</option>
-          <option value="2">Accessoires</option>
-          <option value="3">Fournitures</option>
-          <option value="4">Mobilier</option>
-          <!-- Les options seront générées dynamiquement depuis la table categories
-               et l'option correspondant à id_categorie sera marquée "selected" -->
-        </select>
-      </div>
+        <!-- Catégorie (option présélectionnée) -->
+        <div>
+            <label for="categorie">Catégorie *</label><br>
 
-      <br>
+            <select id="categorie"
+                    th:field="*{categorie.id}"
+                    required>
 
-      <!-- Statut (option présélectionnée) -->
-      <div>
-        <label for="statut">Statut *</label><br>
-        <select id="statut" name="statut" required>
-          <option value="1" selected>Actif</option>
-          <option value="0">Inactif</option>
-        </select>
-      </div>
+                <option value="">-- Sélectionner une catégorie --</option>
 
-      <br>
+                <option th:each="categorie : ${categories}"
+                        th:value="${categorie.id}"
+                        th:text="${categorie.libelle}">
+                </option>
 
-      <!-- Info sur la date de création (lecture seule) -->
-      <div>
-        <p>
-          <strong>Date de création :</strong> 2024-01-15 09:30
-          <br>
-          <em>(non modifiable, gérée par la base de données)</em>
-        </p>
-      </div>
+            </select>
+        </div>
 
-      <hr>
+        <br>
 
-      <!-- Boutons d'action -->
-      <div>
-        <button type="submit">Enregistrer les modifications</button>
+        <!-- Statut (option présélectionnée) -->
+        <div>
+            <label for="statut">Statut *</label><br>
 
-        <a href="produits.html">
-          <button type="button">Annuler</button>
-        </a>
-      </div>
+            <select id="statut" th:field="*{statut}" required>
+                <option value="true">Actif</option>
+                <option value="false">Inactif</option>
+            </select>
+        </div>
+
+        <br>
+
+        <div>
+            <strong>Date de création :</strong>
+            <span th:text="${produit.dateCreation}"></span>
+            <p><em>Date non modifiable.</em></p>
+        </div>
+
+        <hr>
+
+        <!-- Boutons d'action -->
+         <button type="submit">Enregistrer les modifications</button>
+        <a th:href="@{/produits}">Annuler</a>
 
     </form>
-  </section>
+</section>
 
-  <hr>
-
-  <footer>
+<footer>
     <p>Les champs marqués d'un * sont obligatoires.</p>
-  </footer>
+</footer>
 
 </body>
 </html>

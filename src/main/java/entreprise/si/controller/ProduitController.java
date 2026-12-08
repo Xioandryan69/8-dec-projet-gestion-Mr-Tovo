@@ -13,6 +13,8 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.server.ResponseStatusException;
+import entreprise.si.model.Categorie;
+import org.springframework.web.bind.annotation.RequestParam;
 
 @Controller
 @RequestMapping("/produits")
@@ -28,36 +30,69 @@ public class ProduitController {
 
     @GetMapping
     public String list(Model model) {
-        model.addAttribute("produits", produitService.findAll());
+        model.addAttribute("produits",
+                produitService.findAllWithCategorie());
+
         return "produits/list";
     }
-
     @GetMapping("/new")
     public String createForm(Model model) {
         model.addAttribute("produit", new Produit());
         addFormData(model);
-        return "produits/form";
+        return "produits/ajout";
     }
 
     @GetMapping("/{id}/edit")
-    public String editForm(@PathVariable Integer id, Model model) {
-        model.addAttribute("produit", findProduit(id));
+    public String edit(@PathVariable Integer id, Model model) {
+
+        Produit produit = produitService.findByIdWithCategorie(id)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND,
+                        "Produit introuvable"));
+
+        model.addAttribute("produit", produit);
         addFormData(model);
-        return "produits/form";
+
+        return "produits/modif";
     }
 
     @PostMapping
-    public String save(@ModelAttribute Produit produit) {
+    public String save(
+            @ModelAttribute Produit produit,
+            @RequestParam("categorie.id") Integer categorieId) {
+
+        Categorie categorie = findCategorie(categorieId);
+        produit.setCategorie(categorie);
+
         produitService.save(produit);
+
         return "redirect:/produits";
     }
 
     @PostMapping("/{id}")
-    public String update(@PathVariable Integer id, @ModelAttribute Produit produit) {
+    public String update(
+            @PathVariable Integer id,
+            @ModelAttribute Produit produit,
+            @RequestParam("categorie.id") Integer categorieId) {
+
         Produit existing = findProduit(id);
-        BeanUtils.copyProperties(produit, existing, "id", "dateCreation");
+        Categorie categorie = findCategorie(categorieId);
+
+        existing.setLibelle(produit.getLibelle());
+        existing.setDescription(produit.getDescription());
+        existing.setCategorie(categorie);
+        existing.setStatut(produit.getStatut());
+
         produitService.save(existing);
+
         return "redirect:/produits";
+    }
+
+    private Categorie findCategorie(Integer id) {
+        return categorieService.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND,
+                        "Catégorie introuvable : " + id));
     }
 
     @PostMapping("/{id}/delete")

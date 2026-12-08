@@ -14,6 +14,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.server.ResponseStatusException;
+import entreprise.si.service.ProduitService;
 
 @Controller
 @RequestMapping("/mouvements")
@@ -22,13 +23,16 @@ public class MouvementController {
     private final MouvementService mouvementService;
     private final DepartementService departementService;
     private final UtilisateurService utilisateurService;
+    private final ProduitService produitService;
 
     public MouvementController(MouvementService mouvementService,
                                DepartementService departementService,
-                               UtilisateurService utilisateurService) {
+                               UtilisateurService utilisateurService,
+                               ProduitService produitService) {
         this.mouvementService = mouvementService;
         this.departementService = departementService;
         this.utilisateurService = utilisateurService;
+        this.produitService = produitService;
     }
 
     @GetMapping
@@ -41,13 +45,15 @@ public class MouvementController {
     public String createForm(Model model) {
         model.addAttribute("mouvement", new Mouvement());
         addFormData(model);
-        return "mouvements/form";
+         model.addAttribute("produits", produitService.findAll());
+        return "mouvements/ajout";
     }
 
     @GetMapping("/{id}/edit")
     public String editForm(@PathVariable Integer id, Model model) {
         model.addAttribute("mouvement", findMouvement(id));
         addFormData(model);
+         model.addAttribute("produits", produitService.findAll());
         return "mouvements/form";
     }
 
