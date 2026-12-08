@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ajouter un mouvement - Gestion de stock</title>
+</head>
+<body>
+
+  <!-- En-tête -->
+  <header>
+    <h1>Ajouter un mouvement de stock</h1>
+    <a href="mouvements.html">
+      <button type="button">← Retour à la liste</button>
+    </a>
+  </header>
+
+  <hr>
+
+  <!-- Formulaire -->
+  <section>
+    <form id="form-mouvement" action="mouvement-ajouter-traitement.php" method="POST">
+
+      <!-- ============================================== -->
+      <!-- BLOC 1 : Informations générales                -->
+      <!-- ============================================== -->
+      <fieldset>
+        <legend>Informations générales</legend>
+
+        <!-- Référence -->
+        <div>
+          <label for="reference">Référence *</label><br>
+          <input
+            type="text"
+            id="reference"
+            name="reference"
+            maxlength="100"
+            required
+            placeholder="Ex : MVT-2024-0006"
+          >
+        </div>
+
+        <br>
+
+        <!-- Type -->
+        <div>
+          <label for="type">Type *</label><br>
+          <select id="type" name="type" required>
+            <option value="">-- Sélectionner un type --</option>
+            <option value="ENTREE">Entrée</option>
+            <option value="SORTIE">Sortie</option>
+            <option value="TRANSFERT">Transfert</option>
+          </select>
+        </div>
+
+        <br>
+
+        <!-- Département source -->
+        <div>
+          <label for="id_departement">Département source *</label><br>
+          <select id="id_departement" name="id_departement" required>
+            <option value="">-- Sélectionner un département --</option>
+            <option value="1">Informatique</option>
+            <option value="2">Ressources Humaines</option>
+            <option value="3">Comptabilité</option>
+            <option value="4">Logistique</option>
+            <!-- Options générées dynamiquement depuis departements -->
+          </select>
+        </div>
+
+        <br>
+
+        <!-- Département destination (affiché uniquement pour TRANSFERT) -->
+        <div id="bloc-departement-destination" style="display: none;">
+          <label for="id_departement_destination">Département destination *</label><br>
+          <select id="id_departement_destination" name="id_departement_destination">
+            <option value="">-- Sélectionner un département --</option>
+            <option value="1">Informatique</option>
+            <option value="2">Ressources Humaines</option>
+            <option value="3">Comptabilité</option>
+            <option value="4">Logistique</option>
+          </select>
+          <p>
+            <em>
+              ⚠️ La colonne <code>id_departement_destination</code> n'existe pas
+              encore dans la table <code>mouvements</code>.
+              Voir la note en bas de page.
+            </em>
+          </p>
+        </div>
+
+        <br>
+
+        <!-- Motif -->
+        <div>
+          <label for="motif">Motif</label><br>
+          <textarea
+            id="motif"
+            name="motif"
+            rows="3"
+            cols="50"
+            placeholder="Ex : Réapprovisionnement mensuel, retour fournisseur..."
+          ></textarea>
+        </div>
+
+      </fieldset>
+
+      <hr>
+
+      <!-- ============================================== -->
+      <!-- BLOC 2 : Détails du mouvement (produits)       -->
+      <!-- ============================================== -->
+      <fieldset>
+        <legend>Produits concernés</legend>
+
+        <p>
+          Ajoute les produits concernés par ce mouvement et leurs quantités.
+        </p>
+
+        <table border="1" id="table-details">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Produit *</th>
+              <th>Quantité *</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="tbody-details">
+            <!-- Les lignes seront ajoutées par JS -->
+          </tbody>
+          <tfoot>
+            <tr>
+              <th colspan="2">Total quantités</th>
+              <th id="total-quantites">0</th>
+              <th></th>
+            </tr>
+          </tfoot>
+        </table>
+
+        <br>
+
+        <button type="button" id="btn-ajouter-ligne">+ Ajouter un produit</button>
+      </fieldset>
+
+      <hr>
+
+      <!-- ============================================== -->
+      <!-- BLOC 3 : Actions                               -->
+      <!-- ============================================== -->
+      <div>
+        <button type="submit">Enregistrer le mouvement (brouillon)</button>
+
+        <a href="mouvements.html">
+          <button type="button">Annuler</button>
+        </a>
+      </div>
+
+      <p>
+        <em>
+          Le mouvement sera créé avec le statut <strong>BROUILLON</strong>.
+          Il faudra le valider depuis la fiche détail pour impacter le stock.
+        </em>
+      </p>
+
+    </form>
+  </section>
+
+  <hr>
+
+  <!-- ============================================== -->
+  <!-- SCRIPT : logique dynamique du formulaire       -->
+  <!-- ============================================== -->
+  <script>
+    // ==========================================
+    // DONNÉES STATIQUES (à remplacer par du PHP/API)
+    // ==========================================
+    const PRODUITS = [
+      { id: 1, libelle: 'Ordinateur portable HP' },
+      { id: 2, libelle: 'Souris sans fil Logitech' },
+      { id: 3, libelle: 'Ramette papier A4' },
+      { id: 4, libelle: 'Imprimante Canon LBP' },
+      { id: 5, libelle: 'Clavier mécanique' }
+    ];
+
+    // ==========================================
+    // RÉFÉRENCES DOM
+    // ==========================================
+    const tbodyDetails = document.getElementById('tbody-details');
+    const btnAjouterLigne = document.getElementById('btn-ajouter-ligne');
+    const totalQuantitesEl = document.getElementById('total-quantites');
+    const selectType = document.getElementById('type');
+    const blocDestination = document.getElementById('bloc-departement-destination');
+    const selectDepartementSource = document.getElementById('id_departement');
+    const selectDepartementDestination = document.getElementById('id_departement_destination');
+
+    let compteurLignes = 0;
+
+    // ==========================================
+    // AJOUT D'UNE LIGNE DE DÉTAIL
+    // ==========================================
+    function ajouterLigne() {
+      compteurLignes++;
+
+      const tr = document.createElement('tr');
+      tr.dataset.ligneId = compteurLignes;
+
+      // Colonne numéro
+      const tdNum = document.createElement('td');
+      tdNum.textContent = compteurLignes;
+      tdNum.className = 'col-num';
+
+      // Colonne produit (select)
+      const tdProduit = document.createElement('td');
+      const selectProduit = document.createElement('select');
+      selectProduit.name = `details[${compteurLignes}][id_produit]`;
+      selectProduit.required = true;
+      selectProduit.className = 'select-produit';
+
+      const optVide = document.createElement('option');
+      optVide.value = '';
+      optVide.textContent = '-- Choisir un produit --';
+      selectProduit.appendChild(optVide);
+
+      PRODUITS.forEach(p => {
+        const opt = document.createElement('option');
+        opt.value = p.id;
+        opt.textContent = p.libelle;
+        selectProduit.appendChild(opt);
+      });
+
+      tdProduit.appendChild(selectProduit);
+
+      // Colonne quantité (input number)
+      const tdQuantite = document.createElement('td');
+      const inputQuantite = document.createElement('input');
+      inputQuantite.type = 'number';
+      inputQuantite.name = `details[${compteurLignes}][quantite]`;
+      inputQuantite.min = 1;
+      inputQuantite.required = true;
+      inputQuantite.value = 1;
+      inputQuantite.className = 'input-quantite';
+
+      inputQuantite.addEventListener('input', recalculerTotal);
+
+      tdQuantite.appendChild(inputQuantite);
+
+      // Colonne action (bouton supprimer)
+      const tdAction = document.createElement('td');
+      const btnSupprimer = document.createElement('button');
+      btnSupprimer.type = 'button';
+      btnSupprimer.textContent = 'Supprimer';
+      btnSupprimer.addEventListener('click', () => {
+        tr.remove();
+        recalculerTotal();
+        renumeroterLignes();
+      });
+      tdAction.appendChild(btnSupprimer);
+
+      tr.appendChild(tdNum);
+      tr.appendChild(tdProduit);
+      tr.appendChild(tdQuantite);
+      tr.appendChild(tdAction);
+
+      tbodyDetails.appendChild(tr);
+      recalculerTotal();
+    }
+
+    // ==========================================
+    // RENUMÉROTATION DES LIGNES (après suppression)
+    // ==========================================
+    function renumeroterLignes() {
+      const lignes = tbodyDetails.querySelectorAll('tr');
+      lignes.forEach((tr, index) => {
+        const cellNum = tr.querySelector('.col-num');
+        if (cellNum) {
+          cellNum.textContent = index + 1;
+        }
+      });
+    }
+
+    // ==========================================
+    // CALCUL DU TOTAL DES QUANTITÉS
+    // ==========================================
+    function recalculerTotal() {
+      let total = 0;
+      const inputs = tbodyDetails.querySelectorAll('.input-quantite');
+      inputs.forEach(input => {
+        const val = parseInt(input.value, 10);
+        if (!isNaN(val) && val > 0) {
+          total += val;
+        }
+      });
+      totalQuantitesEl.textContent = total;
+    }
+
+    // ==========================================
+    // GESTION DU TYPE : afficher/masquer destination
+    // ==========================================
+    function mettreAJourAffichageDestination() {
+      if (selectType.value === 'TRANSFERT') {
+        blocDestination.style.display = 'block';
+        selectDepartementDestination.required = true;
+      } else {
+        blocDestination.style.display = 'none';
+        selectDepartementDestination.required = false;
+        selectDepartementDestination.value = '';
+      }
+    }
+
+    // ==========================================
+    // VALIDATION PERSONNALISÉE AVANT SUBMIT
+    // ==========================================
+    function validerFormulaire(event) {
+      const lignes = tbodyDetails.querySelectorAll('tr');
+
+      if (lignes.length === 0) {
+        event.preventDefault();
+        alert('Ajoute au moins un produit au mouvement.');
+        return;
+      }
+
+      // Vérifier que les produits sélectionnés sont uniques
+      const produitsSelectionnes = [];
+      let doublonDetecte = false;
+
+      lignes.forEach(tr => {
+        const selectProduit = tr.querySelector('.select-produit');
+        const val = selectProduit.value;
+
+        if (val) {
+          if (produitsSelectionnes.includes(val)) {
+            doublonDetecte = true;
+          } else {
+            produitsSelectionnes.push(val);
+          }
+        }
+      });
+
+      if (doublonDetecte) {
+        event.preventDefault();
+        alert('Un même produit ne peut pas apparaître deux fois. Fusionne les quantités.');
+        return;
+      }
+
+      // Vérifier que la destination != source pour un TRANSFERT
+      if (selectType.value === 'TRANSFERT') {
+        if (selectDepartementDestination.value === selectDepartementSource.value) {
+          event.preventDefault();
+          alert('Le département source et destination doivent être différents.');
+          return;
+        }
+      }
+    }
+
+    // ==========================================
+    // ÉVÉNEMENTS
+    // ==========================================
+    btnAjouterLigne.addEventListener('click', ajouterLigne);
+    selectType.addEventListener('change', mettreAJourAffichageDestination);
+    document.getElementById('form-mouvement').addEventListener('submit', validerFormulaire);
+
+    // ==========================================
+    // INITIALISATION : une ligne au démarrage
+    // ==========================================
+    ajouterLigne();
+  </script>
+
+</body>
+</html>
