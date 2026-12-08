@@ -23,6 +23,10 @@ public class DetailMouvementService {
         return detailMouvementRepository.findById(id);
     }
 
+    public List<DetailMouvement> findByMouvementId(Integer mouvementId) {
+        return detailMouvementRepository.findByMouvementId(mouvementId);
+    }
+
     public DetailMouvement save(DetailMouvement detailMouvement) {
         return detailMouvementRepository.save(detailMouvement);
     }

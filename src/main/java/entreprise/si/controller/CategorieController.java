@@ -38,7 +38,7 @@ public class CategorieController {
     @GetMapping("/{id}/edit")
     public String editForm(@PathVariable Integer id, Model model) {
         model.addAttribute("categorie", findCategorie(id));
-        return "categories/edit";
+        return "categories/modif";
     }
 
     @PostMapping

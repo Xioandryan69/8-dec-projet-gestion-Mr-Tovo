@@ -16,11 +16,11 @@ public class MouvementService {
     }
 
     public List<Mouvement> findAll() {
-        return mouvementRepository.findAll();
+        return mouvementRepository.findAllWithRelations();
     }
 
     public Optional<Mouvement> findById(Integer id) {
-        return mouvementRepository.findById(id);
+        return mouvementRepository.findByIdWithRelations(id);
     }
 
     public Mouvement save(Mouvement mouvement) {

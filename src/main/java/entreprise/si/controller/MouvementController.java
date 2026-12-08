@@ -1,9 +1,13 @@
 package entreprise.si.controller;
 
+import entreprise.si.model.DetailMouvement;
 import entreprise.si.model.Mouvement;
 import entreprise.si.service.DepartementService;
+import entreprise.si.service.DetailMouvementService;
 import entreprise.si.service.MouvementService;
+import entreprise.si.service.ProduitService;
 import entreprise.si.service.UtilisateurService;
+import java.util.Map;
 import org.springframework.beans.BeanUtils;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Controller;
@@ -14,22 +18,24 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.server.ResponseStatusException;
-import entreprise.si.service.ProduitService;
 
 @Controller
 @RequestMapping("/mouvements")
 public class MouvementController {
 
     private final MouvementService mouvementService;
+    private final DetailMouvementService detailMouvementService;
     private final DepartementService departementService;
     private final UtilisateurService utilisateurService;
     private final ProduitService produitService;
 
     public MouvementController(MouvementService mouvementService,
+                               DetailMouvementService detailMouvementService,
                                DepartementService departementService,
                                UtilisateurService utilisateurService,
                                ProduitService produitService) {
         this.mouvementService = mouvementService;
+        this.detailMouvementService = detailMouvementService;
         this.departementService = departementService;
         this.utilisateurService = utilisateurService;
         this.produitService = produitService;
@@ -38,23 +44,38 @@ public class MouvementController {
     @GetMapping
     public String list(Model model) {
         model.addAttribute("mouvements", mouvementService.findAll());
+        model.addAttribute("departements", departementService.findAll());
         return "mouvements/list";
+    }
+
+    @GetMapping("/{id}")
+    public String details(@PathVariable Integer id, Model model) {
+        model.addAttribute("mouvement", findMouvement(id));
+        var details = detailMouvementService.findByMouvementId(id);
+        model.addAttribute("details", details);
+        model.addAttribute("totalQuantites",
+                details.stream().mapToInt(DetailMouvement::getQuantite).sum());
+        return "mouvements/list-detail";
     }
 
     @GetMapping("/new")
     public String createForm(Model model) {
         model.addAttribute("mouvement", new Mouvement());
         addFormData(model);
-         model.addAttribute("produits", produitService.findAll());
         return "mouvements/ajout";
     }
 
     @GetMapping("/{id}/edit")
     public String editForm(@PathVariable Integer id, Model model) {
-        model.addAttribute("mouvement", findMouvement(id));
+        Mouvement mouvement = findMouvement(id);
+        model.addAttribute("mouvement", mouvement);
+        model.addAttribute("detailsExistants", detailMouvementService.findByMouvementId(id).stream()
+                .map(detail -> Map.of(
+                        "id_produit", detail.getProduit().getId(),
+                        "quantite", detail.getQuantite()))
+                .toList());
         addFormData(model);
-         model.addAttribute("produits", produitService.findAll());
-        return "mouvements/form";
+        return "mouvements/modif";
     }
 
     @PostMapping
@@ -86,5 +107,10 @@ public class MouvementController {
     private void addFormData(Model model) {
         model.addAttribute("departements", departementService.findAll());
         model.addAttribute("utilisateurs", utilisateurService.findAll());
+        model.addAttribute("produits", produitService.findAll().stream()
+                .map(produit -> Map.of(
+                        "id", produit.getId(),
+                        "libelle", produit.getLibelle()))
+                .toList());
     }
 }

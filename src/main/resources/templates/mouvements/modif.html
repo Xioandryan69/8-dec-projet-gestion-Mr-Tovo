@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -10,7 +10,7 @@
   <!-- En-tête -->
   <header>
     <h1>Modifier le mouvement</h1>
-    <a href="mouvements.html">
+    <a th:href="@{/mouvements}">
       <button type="button">← Retour à la liste</button>
     </a>
   </header>
@@ -30,10 +30,10 @@
 
   <!-- Formulaire -->
   <section>
-    <form id="form-mouvement" action="mouvement-modifier-traitement.php" method="POST">
+    <form id="form-mouvement" method="POST">
 
       <!-- Champ caché : identifiant du mouvement -->
-      <input type="hidden" id="id" name="id" value="1">
+      <input type="hidden" id="id" name="id" th:value="${mouvement.id}">
 
       <!-- ============================================== -->
       <!-- BLOC 1 : Informations générales                -->
@@ -50,7 +50,7 @@
             name="reference"
             maxlength="100"
             required
-            value="MVT-2024-0001"
+            th:value="${mouvement.reference}"
           >
         </div>
 
@@ -61,9 +61,9 @@
           <label for="type">Type *</label><br>
           <select id="type" name="type" required>
             <option value="">-- Sélectionner un type --</option>
-            <option value="ENTREE" selected>Entrée</option>
-            <option value="SORTIE">Sortie</option>
-            <option value="TRANSFERT">Transfert</option>
+            <option value="ENTREE" th:selected="${mouvement.type == 'ENTREE'}">Entrée</option>
+            <option value="SORTIE" th:selected="${mouvement.type == 'SORTIE'}">Sortie</option>
+            <option value="TRANSFERT" th:selected="${mouvement.type == 'TRANSFERT'}">Transfert</option>
           </select>
         </div>
 
@@ -74,10 +74,10 @@
           <label for="id_departement">Département source *</label><br>
           <select id="id_departement" name="id_departement" required>
             <option value="">-- Sélectionner un département --</option>
-            <option value="1" selected>Informatique</option>
-            <option value="2">Ressources Humaines</option>
-            <option value="3">Comptabilité</option>
-            <option value="4">Logistique</option>
+            <option th:each="departement : ${departements}"
+                    th:value="${departement.id}"
+                    th:text="${departement.libelle}"
+                    th:selected="${mouvement.departement.id == departement.id}"></option>
           </select>
         </div>
 
@@ -88,10 +88,9 @@
           <label for="id_departement_destination">Département destination *</label><br>
           <select id="id_departement_destination" name="id_departement_destination">
             <option value="">-- Sélectionner un département --</option>
-            <option value="1">Informatique</option>
-            <option value="2">Ressources Humaines</option>
-            <option value="3">Comptabilité</option>
-            <option value="4">Logistique</option>
+            <option th:each="departement : ${departements}"
+                    th:value="${departement.id}"
+                    th:text="${departement.libelle}"></option>
           </select>
         </div>
 
@@ -106,7 +105,7 @@
             rows="3"
             cols="50"
             placeholder="Ex : Réapprovisionnement mensuel, retour fournisseur..."
-          >Réapprovisionnement mensuel du parc informatique</textarea>
+            th:text="${mouvement.motif}"></textarea>
         </div>
 
       </fieldset>
@@ -155,9 +154,9 @@
       <!-- BLOC 3 : Actions                               -->
       <!-- ============================================== -->
       <div>
-        <button type="submit">Enregistrer les modifications</button>
+        <button type="button" disabled>Enregistrement des modifications non intégré</button>
 
-        <a href="mouvement-details.html?id=1">
+        <a th:href="@{/mouvements/{id}(id=${mouvement.id})}">
           <button type="button">Annuler</button>
         </a>
       </div>
@@ -190,10 +189,7 @@
     // Détails existants du mouvement (simulés)
     // En production : générés depuis la base via PHP
     // ou chargés par fetch depuis une API
-    const DETAILS_EXISTANTS = [
-      { id_produit: 1, quantite: 5 },
-      { id_produit: 2, quantite: 10 }
-    ];
+    const DETAILS_EXISTANTS = /*[[${detailsExistants}]]*/ [];
 
     // ==========================================
     // RÉFÉRENCES DOM
@@ -384,7 +380,7 @@
     // INITIALISATION
     // ==========================================
 
-    // 1. Charger les détails existants (simulés ici, à remplacer par du PHP)
+    // 1. Charger les détails existants
     DETAILS_EXISTANTS.forEach(detail => {
       ajouterLigne(detail);
     });

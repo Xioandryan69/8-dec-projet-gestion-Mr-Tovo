@@ -1,100 +1,49 @@
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Modifier une catégorie - Gestion de stock</title>
 </head>
 <body>
-
-  <!-- En-tête -->
   <header>
     <h1>Modifier la catégorie</h1>
-    <a href="categories.html">
-      <button type="button">← Retour à la liste</button>
-    </a>
+    <a th:href="@{/categories}">← Retour à la liste</a>
   </header>
 
   <hr>
 
-  <!-- Formulaire de modification -->
-  <section>
-    <form action="categorie-modifier-traitement.php" method="POST">
+  <form th:action="@{/categories/{id}(id=${categorie.id})}"
+        th:object="${categorie}" method="post">
+    <input type="hidden" th:field="*{id}">
 
-      <!-- Champ caché : identifiant de la catégorie à modifier -->
-      <input type="hidden" id="id" name="id" value="1">
+    <div>
+      <label for="libelle">Libellé *</label><br>
+      <input type="text" id="libelle" th:field="*{libelle}"
+             maxlength="150" required>
+    </div>
 
-      <!-- Libellé (pré-rempli) -->
-      <div>
-        <label for="libelle">Libellé *</label><br>
-        <input
-          type="text"
-          id="libelle"
-          name="libelle"
-          maxlength="150"
-          required
-          value="Informatique"
-        >
-      </div>
+    <br>
 
-      <br>
+    <div>
+      <label for="description">Description</label><br>
+      <textarea id="description" th:field="*{description}" rows="4" cols="50"></textarea>
+    </div>
 
-      <!-- Description (pré-remplie) -->
-      <div>
-        <label for="description">Description</label><br>
-        <textarea
-          id="description"
-          name="description"
-          rows="4"
-          cols="50"
-          placeholder="Description de la catégorie..."
-        >Matériel et logiciels informatiques</textarea>
-      </div>
+    <br>
 
-      <br>
+    <div>
+      <label for="statut">Statut *</label><br>
+      <select id="statut" th:field="*{statut}" required>
+        <option value="true">Actif</option>
+        <option value="false">Inactif</option>
+      </select>
+    </div>
 
-      <!-- Statut (présélectionné) -->
-      <div>
-        <label for="statut">Statut *</label><br>
-        <select id="statut" name="statut" required>
-          <option value="1" selected>Actif</option>
-          <option value="0">Inactif</option>
-        </select>
-      </div>
+    <hr>
 
-      <br>
-
-      <!-- Info sur les dépendances -->
-      <div>
-        <p>
-          <em>
-            ⚠️ Attention : cette catégorie est utilisée par
-            <strong>3 produits</strong>. La désactiver ne supprimera pas
-            ces produits, mais ils ne pourront plus être associés à
-            de nouvelles catégories si celle-ci est désactivée.
-          </em>
-        </p>
-      </div>
-
-      <hr>
-
-      <!-- Boutons d'action -->
-      <div>
-        <button type="submit">Enregistrer les modifications</button>
-
-        <a href="categories.html">
-          <button type="button">Annuler</button>
-        </a>
-      </div>
-
-    </form>
-  </section>
-
-  <hr>
-
-  <footer>
-    <p>Les champs marqués d'un * sont obligatoires.</p>
-  </footer>
-
+    <button type="submit">Enregistrer les modifications</button>
+    <a th:href="@{/categories}">Annuler</a>
+  </form>
 </body>
 </html>

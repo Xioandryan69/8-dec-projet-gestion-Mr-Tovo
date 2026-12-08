@@ -1,86 +1,55 @@
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Mouvements de stock - Gestion de stock</title>
 </head>
 <body>
-
-  <!-- En-tête -->
   <header>
     <h1>Mouvements de stock</h1>
-
-    <!-- Bouton Ajouter en haut -->
-    <a href="mouvement-ajouter.html">
-      <button type="button">Ajouter un mouvement</button>
-    </a>
+    <a th:href="@{/mouvements/new}">Ajouter un mouvement</a>
   </header>
 
   <hr>
 
-  <!-- Filtres -->
   <section>
     <h2>Filtres</h2>
+    <form id="filtres-mouvements">
+      <label for="filtre_type">Type :</label>
+      <select id="filtre_type">
+        <option value="">Tous</option>
+        <option value="ENTREE">Entrée</option>
+        <option value="SORTIE">Sortie</option>
+        <option value="TRANSFERT">Transfert</option>
+      </select>
 
-    <form method="GET" action="mouvements.html">
-      <div>
-        <label for="filtre_type">Type :</label>
-        <select id="filtre_type" name="type">
-          <option value="">-- Tous --</option>
-          <option value="ENTREE">Entrée</option>
-          <option value="SORTIE">Sortie</option>
-          <option value="TRANSFERT">Transfert</option>
-        </select>
-      </div>
+      <label for="filtre_statut">Statut :</label>
+      <select id="filtre_statut">
+        <option value="">Tous</option>
+        <option value="BROUILLON">Brouillon</option>
+        <option value="VALIDE">Validé</option>
+        <option value="ANNULE">Annulé</option>
+      </select>
 
-      <div>
-        <label for="filtre_statut">Statut :</label>
-        <select id="filtre_statut" name="statut">
-          <option value="">-- Tous --</option>
-          <option value="BROUILLON">Brouillon</option>
-          <option value="VALIDE">Validé</option>
-          <option value="ANNULE">Annulé</option>
-        </select>
-      </div>
+      <label for="filtre_departement">Département :</label>
+      <select id="filtre_departement">
+        <option value="">Tous</option>
+        <option th:each="departement : ${departements}"
+                th:value="${departement.id}"
+                th:text="${departement.libelle}"></option>
+      </select>
 
-      <div>
-        <label for="filtre_departement">Département :</label>
-        <select id="filtre_departement" name="departement">
-          <option value="">-- Tous --</option>
-          <option value="1">Informatique</option>
-          <option value="2">Ressources Humaines</option>
-          <option value="3">Comptabilité</option>
-          <option value="4">Logistique</option>
-          <!-- Options générées dynamiquement depuis departements -->
-        </select>
-      </div>
-
-      <div>
-        <label for="filtre_recherche">Recherche :</label>
-        <input
-          type="text"
-          id="filtre_recherche"
-          name="q"
-          placeholder="Référence du mouvement..."
-        >
-      </div>
-
-      <div>
-        <button type="submit">Filtrer</button>
-        <a href="mouvements.html">
-          <button type="button">Réinitialiser</button>
-        </a>
-      </div>
+      <label for="filtre_recherche">Recherche :</label>
+      <input type="search" id="filtre_recherche" placeholder="Référence du mouvement...">
+      <button type="reset">Réinitialiser</button>
     </form>
   </section>
 
   <hr>
 
-  <!-- Tableau des mouvements -->
   <section>
     <h2>Liste des mouvements</h2>
-
     <table border="1">
       <thead>
         <tr>
@@ -95,105 +64,37 @@
           <th>Actions</th>
         </tr>
       </thead>
-
-      <tbody>
-        <!-- Mouvement 1 : BROUILLON, ENTREE -->
-        <tr>
-          <td>1</td>
-          <td>MVT-2024-0001</td>
-          <td>Entrée</td>
-          <td>2024-03-01 10:15</td>
-          <td>Informatique</td>
-          <td>admin</td>
-          <td>2</td>
-          <td>Brouillon</td>
+      <tbody id="table-mouvements">
+        <tr class="mouvement-row"
+            th:each="mouvement : ${mouvements}"
+            th:attr="data-type=${mouvement.type},
+                     data-statut=${mouvement.statut},
+                     data-departement=${mouvement.departement.id},
+                     data-reference=${mouvement.reference}">
+          <td th:text="${mouvement.id}"></td>
+          <td th:text="${mouvement.reference}"></td>
+          <td th:text="${mouvement.type == 'ENTREE' ? 'Entrée' : (mouvement.type == 'SORTIE' ? 'Sortie' : 'Transfert')}"></td>
+          <td th:text="${mouvement.dateMouvement}"></td>
+          <td th:text="${mouvement.departement.libelle}"></td>
+          <td th:text="${mouvement.utilisateur != null ? mouvement.utilisateur.login : '—'}"></td>
+          <td th:text="${#lists.size(mouvement.details)}"></td>
+          <td th:text="${mouvement.statut}"></td>
           <td>
-            <a href="mouvement-details.html?id=1">
-              <button type="button">Voir détails</button>
-            </a>
-            <a href="mouvement-modifier.html?id=1">
-              <button type="button">Modifier</button>
-            </a>
-            <button type="button">Valider</button>
-            <button type="button" onclick="return confirm('Supprimer ce brouillon ?')">Supprimer</button>
+            <a th:href="@{/mouvements/{id}(id=${mouvement.id})}">Voir détails</a>
+            <span th:if="${mouvement.statut == 'BROUILLON'}">
+              |
+              <a th:href="@{/mouvements/{id}/edit(id=${mouvement.id})}">Modifier</a>
+              |
+              <form th:action="@{/mouvements/{id}/delete(id=${mouvement.id})}"
+                    method="post" style="display:inline"
+                    onsubmit="return confirm('Supprimer ce brouillon ?')">
+                <button type="submit">Supprimer</button>
+              </form>
+            </span>
           </td>
         </tr>
-
-        <!-- Mouvement 2 : VALIDE, SORTIE -->
-        <tr>
-          <td>2</td>
-          <td>MVT-2024-0002</td>
-          <td>Sortie</td>
-          <td>2024-03-02 14:30</td>
-          <td>Logistique</td>
-          <td>gestionnaire1</td>
-          <td>3</td>
-          <td>Validé</td>
-          <td>
-            <a href="mouvement-details.html?id=2">
-              <button type="button">Voir détails</button>
-            </a>
-            <!-- Pas de Modifier ni Supprimer sur un mouvement validé -->
-            <button type="button" onclick="return confirm('Annuler ce mouvement validé ? (le stock sera recalculé)')">Annuler</button>
-          </td>
-        </tr>
-
-        <!-- Mouvement 3 : VALIDE, TRANSFERT -->
-        <tr>
-          <td>3</td>
-          <td>MVT-2024-0003</td>
-          <td>Transfert</td>
-          <td>2024-03-03 09:00</td>
-          <td>Comptabilité</td>
-          <td>admin</td>
-          <td>1</td>
-          <td>Validé</td>
-          <td>
-            <a href="mouvement-details.html?id=3">
-              <button type="button">Voir détails</button>
-            </a>
-            <button type="button" onclick="return confirm('Annuler ce mouvement validé ? (le stock sera recalculé)')">Annuler</button>
-          </td>
-        </tr>
-
-        <!-- Mouvement 4 : ANNULE, ENTREE -->
-        <tr>
-          <td>4</td>
-          <td>MVT-2024-0004</td>
-          <td>Entrée</td>
-          <td>2024-03-04 11:20</td>
-          <td>Informatique</td>
-          <td>admin</td>
-          <td>5</td>
-          <td>Annulé</td>
-          <td>
-            <a href="mouvement-details.html?id=4">
-              <button type="button">Voir détails</button>
-            </a>
-            <!-- Rien d'autre : un mouvement annulé est en lecture seule -->
-          </td>
-        </tr>
-
-        <!-- Mouvement 5 : BROUILLON, SORTIE -->
-        <tr>
-          <td>5</td>
-          <td>MVT-2024-0005</td>
-          <td>Sortie</td>
-          <td>2024-03-05 16:45</td>
-          <td>Logistique</td>
-          <td>gestionnaire1</td>
-          <td>2</td>
-          <td>Brouillon</td>
-          <td>
-            <a href="mouvement-details.html?id=5">
-              <button type="button">Voir détails</button>
-            </a>
-            <a href="mouvement-modifier.html?id=5">
-              <button type="button">Modifier</button>
-            </a>
-            <button type="button">Valider</button>
-            <button type="button" onclick="return confirm('Supprimer ce brouillon ?')">Supprimer</button>
-          </td>
+        <tr th:if="${#lists.isEmpty(mouvements)}">
+          <td colspan="9">Aucun mouvement enregistré.</td>
         </tr>
       </tbody>
     </table>
@@ -201,10 +102,33 @@
 
   <hr>
 
-  <!-- Pied de page -->
   <footer>
-    <p>Total : 5 mouvements</p>
+    <p>Total : <span th:text="${#lists.size(mouvements)}">0</span> mouvements</p>
   </footer>
 
+  <script>
+    const formFiltres = document.getElementById('filtres-mouvements');
+    const champsFiltres = [
+      document.getElementById('filtre_type'),
+      document.getElementById('filtre_statut'),
+      document.getElementById('filtre_departement'),
+      document.getElementById('filtre_recherche')
+    ];
+
+    function filtrerMouvements() {
+      const [type, statut, departement, recherche] = champsFiltres.map(champ => champ.value.toLowerCase());
+      document.querySelectorAll('.mouvement-row').forEach(ligne => {
+        const visible =
+          (!type || ligne.dataset.type.toLowerCase() === type) &&
+          (!statut || ligne.dataset.statut.toLowerCase() === statut) &&
+          (!departement || ligne.dataset.departement === departement) &&
+          (!recherche || ligne.dataset.reference.toLowerCase().includes(recherche));
+        ligne.hidden = !visible;
+      });
+    }
+
+    champsFiltres.forEach(champ => champ.addEventListener('input', filtrerMouvements));
+    formFiltres.addEventListener('reset', () => requestAnimationFrame(filtrerMouvements));
+  </script>
 </body>
 </html>

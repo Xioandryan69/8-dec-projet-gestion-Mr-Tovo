@@ -56,6 +56,15 @@ public class ProduitController {
         return "produits/modif";
     }
 
+    @GetMapping("/{id}")
+    public String details(@PathVariable Integer id, Model model) {
+        Produit produit = produitService.findByIdWithCategorie(id)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND, "Produit introuvable : " + id));
+        model.addAttribute("produit", produit);
+        return "produits/detail";
+    }
+
     @PostMapping
     public String save(
             @ModelAttribute Produit produit,

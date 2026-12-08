@@ -1,82 +1,38 @@
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Détails du mouvement - Gestion de stock</title>
 </head>
 <body>
-
-  <!-- En-tête -->
   <header>
     <h1>Détails du mouvement</h1>
-
-    <a href="mouvements.html">
-      <button type="button">← Retour à la liste</button>
-    </a>
+    <a th:href="@{/mouvements}">← Retour à la liste</a>
   </header>
 
   <hr>
 
-  <!-- ============================================== -->
-  <!-- BLOC 1 : Informations générales du mouvement -->
-  <!-- ============================================== -->
   <section>
     <h2>Informations générales</h2>
-
     <table border="1">
       <tbody>
-        <tr>
-          <th>ID</th>
-          <td>1</td>
-        </tr>
-
-        <tr>
-          <th>Référence</th>
-          <td>MVT-2024-0001</td>
-        </tr>
-
-        <tr>
-          <th>Type</th>
-          <td>Entrée</td>
-        </tr>
-
-        <tr>
-          <th>Date du mouvement</th>
-          <td>2024-03-01 10:15</td>
-        </tr>
-
-        <tr>
-          <th>Département</th>
-          <td>Informatique</td>
-        </tr>
-
-        <tr>
-          <th>Utilisateur</th>
-          <td>admin</td>
-        </tr>
-
-        <tr>
-          <th>Statut</th>
-          <td>Brouillon</td>
-        </tr>
-
-        <tr>
-          <th>Motif</th>
-          <td>Réapprovisionnement mensuel du parc informatique</td>
-        </tr>
+        <tr><th>ID</th><td th:text="${mouvement.id}"></td></tr>
+        <tr><th>Référence</th><td th:text="${mouvement.reference}"></td></tr>
+        <tr><th>Type</th><td th:text="${mouvement.type}"></td></tr>
+        <tr><th>Date du mouvement</th><td th:text="${mouvement.dateMouvement}"></td></tr>
+        <tr><th>Département</th><td th:text="${mouvement.departement.libelle}"></td></tr>
+        <tr><th>Utilisateur</th><td th:text="${mouvement.utilisateur != null ? mouvement.utilisateur.login : '—'}"></td></tr>
+        <tr><th>Statut</th><td th:text="${mouvement.statut}"></td></tr>
+        <tr><th>Motif</th><td th:text="${mouvement.motif ?: '—'}"></td></tr>
       </tbody>
     </table>
   </section>
 
   <hr>
 
-  <!-- ============================================== -->
-  <!-- BLOC 2 : Détails du mouvement (produits)      -->
-  <!-- ============================================== -->
   <section>
-    <h2>Produits concernés (2)</h2>
-
+    <h2>Produits concernés (<span th:text="${#lists.size(details)}">0</span>)</h2>
     <table border="1">
       <thead>
         <tr>
@@ -86,29 +42,21 @@
           <th>Quantité</th>
         </tr>
       </thead>
-
       <tbody>
-        <!-- Ligne détail 1 -->
-        <tr>
-          <td>1</td>
-          <td>Ordinateur portable HP</td>
-          <td>PC portable 15 pouces, 8 Go RAM</td>
-          <td>5</td>
+        <tr th:each="detail, iteration : ${details}">
+          <td th:text="${iteration.count}"></td>
+          <td th:text="${detail.produit.libelle}"></td>
+          <td th:text="${detail.produit.description ?: '—'}"></td>
+          <td th:text="${detail.quantite}"></td>
         </tr>
-
-        <!-- Ligne détail 2 -->
-        <tr>
-          <td>2</td>
-          <td>Souris sans fil Logitech</td>
-          <td>Souris ergonomique USB</td>
-          <td>10</td>
+        <tr th:if="${#lists.isEmpty(details)}">
+          <td colspan="4">Aucun produit associé à ce mouvement.</td>
         </tr>
       </tbody>
-
       <tfoot>
         <tr>
           <th colspan="3">Total quantités</th>
-          <th>15</th>
+          <th th:text="${totalQuantites}">0</th>
         </tr>
       </tfoot>
     </table>
@@ -116,54 +64,19 @@
 
   <hr>
 
-  <!-- ============================================== -->
-  <!-- BLOC 3 : Actions contextuelles selon statut    -->
-  <!-- ============================================== -->
   <section>
     <h3>Actions</h3>
-
-    <!-- 
-      Les boutons affichés dépendent du statut du mouvement.
-      Dans cette version statique, on montre le cas BROUILLON.
-      En dynamique, tu afficheras conditionnellement selon le statut.
-    -->
-
-    <!-- Cas BROUILLON : Modifier / Valider / Supprimer -->
-    <a href="mouvement-modifier.html?id=1">
-      <button type="button">Modifier ce brouillon</button>
-    </a>
-
-    <button
-      type="button"
-      onclick="return confirm('Valider ce mouvement ? Le stock sera mis à jour.')"
-    >
-      Valider le mouvement
-    </button>
-
-    <button
-      type="button"
-      onclick="return confirm('Supprimer ce brouillon ? Les détails seront aussi supprimés.')"
-    >
-      Supprimer ce brouillon
-    </button>
-
-    <!-- 
-      Cas VALIDE (à décommenter côté back si statut = VALIDE) :
-
-      <button type="button" onclick="return confirm('Annuler ce mouvement validé ? Le stock sera recalculé.')">
-        Annuler le mouvement
-      </button>
-
-      Cas ANNULE (à décommenter côté back si statut = ANNULE) :
-      Aucune action sauf "Retour" — le mouvement est en lecture seule.
-    -->
+    <span th:if="${mouvement.statut == 'BROUILLON'}">
+      <a th:href="@{/mouvements/{id}/edit(id=${mouvement.id})}">Modifier ce brouillon</a>
+      <form th:action="@{/mouvements/{id}/delete(id=${mouvement.id})}"
+            method="post" style="display:inline"
+            onsubmit="return confirm('Supprimer ce brouillon ? Les détails seront aussi supprimés.')">
+        <button type="submit">Supprimer ce brouillon</button>
+      </form>
+    </span>
+    <p th:if="${mouvement.statut != 'BROUILLON'}">
+      Ce mouvement est en lecture seule.
+    </p>
   </section>
-
-  <hr>
-
-  <footer>
-    <p>Fiche mouvement - Gestion de stock</p>
-  </footer>
-
 </body>
 </html>

@@ -1,85 +1,45 @@
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Détails du produit - Gestion de stock</title>
 </head>
 <body>
-
-  <!-- En-tête -->
   <header>
     <h1>Détails du produit</h1>
-
-    <a href="produits.html">
-      <button type="button">← Retour à la liste</button>
-    </a>
+    <a th:href="@{/produits}">← Retour à la liste</a>
   </header>
 
   <hr>
 
-  <!-- Fiche du produit -->
   <section>
-    <h2>Ordinateur portable HP</h2>
-
+    <h2 th:text="${produit.libelle}"></h2>
     <table border="1">
       <tbody>
-        <tr>
-          <th>ID</th>
-          <td>1</td>
-        </tr>
-
-        <tr>
-          <th>Libellé</th>
-          <td>Ordinateur portable HP</td>
-        </tr>
-
-        <tr>
-          <th>Description</th>
-          <td>PC portable 15 pouces, 8 Go RAM, SSD 256 Go</td>
-        </tr>
-
+        <tr><th>ID</th><td th:text="${produit.id}"></td></tr>
+        <tr><th>Libellé</th><td th:text="${produit.libelle}"></td></tr>
+        <tr><th>Description</th><td th:text="${produit.description ?: '—'}"></td></tr>
         <tr>
           <th>Catégorie</th>
-          <td>Informatique</td>
+          <td th:text="${produit.categorie != null ? produit.categorie.libelle : 'Sans catégorie'}"></td>
         </tr>
-
-        <tr>
-          <th>Statut</th>
-          <td>Actif</td>
-        </tr>
-
-        <tr>
-          <th>Date de création</th>
-          <td>2024-01-15 09:30</td>
-        </tr>
+        <tr><th>Statut</th><td th:text="${produit.statut ? 'Actif' : 'Inactif'}"></td></tr>
+        <tr><th>Date de création</th><td th:text="${produit.dateCreation}"></td></tr>
       </tbody>
     </table>
   </section>
 
   <hr>
 
-  <!-- Actions possibles -->
   <section>
     <h3>Actions</h3>
-
-    <a href="produit-modifier.html?id=1">
-      <button type="button">Modifier ce produit</button>
-    </a>
-
-    <button
-      type="button"
-      onclick="return confirm('Supprimer définitivement ce produit ?')"
-    >
-      Supprimer ce produit
-    </button>
+    <a th:href="@{/produits/{id}/edit(id=${produit.id})}">Modifier ce produit</a>
+    <form th:action="@{/produits/{id}/delete(id=${produit.id})}"
+          method="post" style="display:inline"
+          onsubmit="return confirm('Supprimer définitivement ce produit ?')">
+      <button type="submit">Supprimer ce produit</button>
+    </form>
   </section>
-
-  <hr>
-
-  <footer>
-    <p>Fiche produit - Gestion de stock</p>
-  </footer>
-
 </body>
 </html>

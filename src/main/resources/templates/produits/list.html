@@ -42,7 +42,7 @@
 
         <tbody id="table-produits">
 
-            <tr th:each="produit : ${produits}">
+            <tr class="produit-row" th:each="produit : ${produits}">
 
                 <td th:text="${produit.id}"></td>
 
@@ -104,13 +104,9 @@
     recherche.addEventListener('input', function () {
         const valeur = this.value.toLowerCase();
 
-        document.querySelectorAll('#table-produits tr[data-produit], #table-produits tr')
-            .forEach(ligne => {
-                ligne.style.display =
-                    ligne.textContent.toLowerCase().includes(valeur)
-                        ? ''
-                        : 'none';
-            });
+        document.querySelectorAll('.produit-row').forEach(ligne => {
+            ligne.hidden = !ligne.textContent.toLowerCase().includes(valeur);
+        });
     });
 </script>
 
