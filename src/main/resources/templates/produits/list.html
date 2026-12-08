@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Produits - Gestion de stock</title>
+</head>
+<body>
+
+  <!-- En-tête de la page -->
+  <header>
+    <h1>Liste des produits</h1>
+
+    <!-- Bouton Ajouter en haut -->
+    <a href="produit-ajouter.html">
+      <button type="button">Ajouter un produit</button>
+    </a>
+  </header>
+
+  <hr>
+
+  <!-- Zone de recherche (optionnel mais utile) -->
+  <section>
+    <label for="recherche">Rechercher :</label>
+    <input type="text" id="recherche" name="recherche" placeholder="Nom du produit...">
+  </section>
+
+  <hr>
+
+  <!-- Tableau des produits -->
+  <section>
+    <h2>Produits enregistrés</h2>
+
+    <table border="1">
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Libellé</th>
+          <th>Description</th>
+          <th>Catégorie</th>
+          <th>Statut</th>
+          <th>Date de création</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+
+      <tbody>
+        <!-- Exemple de ligne - produit 1 -->
+        <tr>
+          <td>1</td>
+          <td>Ordinateur portable HP</td>
+          <td>PC portable 15 pouces, 8 Go RAM</td>
+          <td>Informatique</td>
+          <td>Actif</td>
+          <td>2024-01-15 09:30</td>
+          <td>
+            <a href="produit-details.html?id=1">
+              <button type="button">Voir détails</button>
+            </a>
+            <a href="produit-modifier.html?id=1">
+              <button type="button">Modifier</button>
+            </a>
+            <button type="button" onclick="return confirm('Supprimer ce produit ?')">Supprimer</button>
+          </td>
+        </tr>
+
+        <!-- Exemple de ligne - produit 2 -->
+        <tr>
+          <td>2</td>
+          <td>Souris sans fil Logitech</td>
+          <td>Souris ergonomique USB</td>
+          <td>Accessoires</td>
+          <td>Actif</td>
+          <td>2024-02-03 14:10</td>
+          <td>
+            <a href="produit-details.html?id=2">
+              <button type="button">Voir détails</button>
+            </a>
+            <a href="produit-modifier.html?id=2">
+              <button type="button">Modifier</button>
+            </a>
+            <button type="button" onclick="return confirm('Supprimer ce produit ?')">Supprimer</button>
+          </td>
+        </tr>
+
+        <!-- Exemple de ligne - produit 3 -->
+        <tr>
+          <td>3</td>
+          <td>Ramette papier A4</td>
+          <td>500 feuilles 80g/m²</td>
+          <td>Fournitures</td>
+          <td>Actif</td>
+          <td>2024-02-20 10:00</td>
+          <td>
+            <a href="produit-details.html?id=3">
+              <button type="button">Voir détails</button>
+            </a>
+            <a href="produit-modifier.html?id=3">
+              <button type="button">Modifier</button>
+            </a>
+            <button type="button" onclick="return confirm('Supprimer ce produit ?')">Supprimer</button>
+          </td>
+        </tr>
+
+        <!-- Exemple de ligne - produit 4 (inactif) -->
+        <tr>
+          <td>4</td>
+          <td>Imprimante Canon LBP</td>
+          <td>Imprimante laser monochrome</td>
+          <td>Informatique</td>
+          <td>Inactif</td>
+          <td>2024-03-05 16:45</td>
+          <td>
+            <a href="produit-details.html?id=4">
+              <button type="button">Voir détails</button>
+            </a>
+            <a href="produit-modifier.html?id=4">
+              <button type="button">Modifier</button>
+            </a>
+            <button type="button" onclick="return confirm('Supprimer ce produit ?')">Supprimer</button>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </section>
+
+  <hr>
+
+  <!-- Pied de page -->
+  <footer>
+    <p>Total : 4 produits</p>
+  </footer>
+
+</body>
+</html>
