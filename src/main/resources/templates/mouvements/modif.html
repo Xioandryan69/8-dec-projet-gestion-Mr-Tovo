@@ -181,17 +181,11 @@
   <!-- ============================================== -->
   <!-- SCRIPT : logique dynamique du formulaire       -->
   <!-- ============================================== -->
-  <script>
+  <script th:inline="javascript">
     // ==========================================
-    // DONNÉES STATIQUES (à remplacer par du PHP/API)
+    // Produits fournis par le contrôleur
     // ==========================================
-    const PRODUITS = [
-      { id: 1, libelle: 'Ordinateur portable HP' },
-      { id: 2, libelle: 'Souris sans fil Logitech' },
-      { id: 3, libelle: 'Ramette papier A4' },
-      { id: 4, libelle: 'Imprimante Canon LBP' },
-      { id: 5, libelle: 'Clavier mécanique' }
-    ];
+    const PRODUITS = /*[[${produits}]]*/ [];
 
     // Détails existants du mouvement (simulés)
     // En production : générés depuis la base via PHP
