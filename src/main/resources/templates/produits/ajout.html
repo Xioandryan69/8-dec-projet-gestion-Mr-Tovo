@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ajouter un produit - Gestion de stock</title>
+</head>
+<body>
+
+  <!-- En-tête -->
+  <header>
+    <h1>Ajouter un produit</h1>
+    <a href="produits.html">
+      <button type="button">← Retour à la liste</button>
+    </a>
+  </header>
+
+  <hr>
+
+  <!-- Formulaire d'ajout -->
+  <section>
+    <form action="produit-ajouter-traitement.php" method="POST">
+
+      <!-- Libellé -->
+      <div>
+        <label for="libelle">Libellé *</label><br>
+        <input
+          type="text"
+          id="libelle"
+          name="libelle"
+          maxlength="150"
+          required
+          placeholder="Ex : Ordinateur portable HP"
+        >
+      </div>
+
+      <br>
+
+      <!-- Description -->
+      <div>
+        <label for="description">Description</label><br>
+        <textarea
+          id="description"
+          name="description"
+          rows="4"
+          cols="50"
+          placeholder="Description détaillée du produit..."
+        ></textarea>
+      </div>
+
+      <br>
+
+      <!-- Catégorie -->
+      <div>
+        <label for="id_categorie">Catégorie *</label><br>
+        <select id="id_categorie" name="id_categorie" required>
+          <option value="">-- Sélectionner une catégorie --</option>
+          <option value="1">Informatique</option>
+          <option value="2">Accessoires</option>
+          <option value="3">Fournitures</option>
+          <option value="4">Mobilier</option>
+          <!-- Les options seront générées dynamiquement depuis la table categories -->
+        </select>
+      </div>
+
+      <br>
+
+      <!-- Statut -->
+      <div>
+        <label for="statut">Statut *</label><br>
+        <select id="statut" name="statut" required>
+          <option value="1" selected>Actif</option>
+          <option value="0">Inactif</option>
+        </select>
+      </div>
+
+      <br>
+
+      <!-- Info sur la date de création -->
+      <div>
+        <p>
+          <em>
+            La date de création sera automatiquement enregistrée
+            lors de la validation (valeur par défaut : CURRENT_TIMESTAMP).
+          </em>
+        </p>
+      </div>
+
+      <hr>
+
+      <!-- Boutons d'action -->
+      <div>
+        <button type="submit">Ajouter le produit</button>
+
+        <a href="produits.html">
+          <button type="button">Annuler</button>
+        </a>
+      </div>
+
+    </form>
+  </section>
+
+  <hr>
+
+  <footer>
+    <p>Les champs marqués d'un * sont obligatoires.</p>
+  </footer>
+
+</body>
+</html>
