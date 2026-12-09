@@ -4,6 +4,7 @@ import entreprise.si.model.Stock;
 import entreprise.si.service.DepartementService;
 import entreprise.si.service.ProduitService;
 import entreprise.si.service.StockService;
+import entreprise.si.service.UtilisateurService;
 import org.springframework.beans.BeanUtils;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Controller;
@@ -22,18 +23,22 @@ public class StockController {
     private final StockService stockService;
     private final ProduitService produitService;
     private final DepartementService departementService;
+    private final UtilisateurService utilisateurService;
 
     public StockController(StockService stockService,
                            ProduitService produitService,
-                           DepartementService departementService) {
+                           DepartementService departementService,
+                           UtilisateurService utilisateurService) {
         this.stockService = stockService;
         this.produitService = produitService;
         this.departementService = departementService;
+        this.utilisateurService = utilisateurService;
     }
 
     @GetMapping
     public String list(Model model) {
         model.addAttribute("stocks", stockService.findAll());
+        model.addAttribute("utilisateurs", utilisateurService.findAll());
         return "stocks/list";
     }
 

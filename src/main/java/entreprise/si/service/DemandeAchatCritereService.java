@@ -35,6 +35,20 @@ public class DemandeAchatCritereService {
     }
 
     @Transactional
+    public Critere creerOuRecupererCritere(String libelle) {
+        String libelleNormalise = libelle == null ? "" : libelle.trim();
+        if (libelleNormalise.isBlank()) {
+            throw new IllegalArgumentException("Le libellé du critère est obligatoire.");
+        }
+        return critereRepository.findByLibelleIgnoreCase(libelleNormalise)
+                .orElseGet(() -> {
+                    Critere critere = new Critere();
+                    critere.setLibelle(libelleNormalise);
+                    return critereRepository.save(critere);
+                });
+    }
+
+    @Transactional
     public DemandeAchatCritere ajouterCritere(Integer ligneId, Integer critereId, String valeur) {
         LigneDemande ligne = ligneDemandeRepository.findCompleteById(ligneId)
                 .orElseThrow(() -> new IllegalArgumentException("Ligne de demande introuvable : " + ligneId));

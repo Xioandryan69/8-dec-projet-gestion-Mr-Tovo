@@ -39,9 +39,8 @@
     </p>
     <div th:if="${demande.id == null}">
         <p>
-            <label>Produit
-                <select name="produitId">
-                    <option value="">Aucun produit</option>
+            <label>Produit demandé
+                <select name="produitId" required>
                     <option th:each="produit : ${produits}"
                             th:value="${produit.id}"
                             th:text="${produit.libelle}">
@@ -51,12 +50,81 @@
         </p>
         <p>
             <label>Quantité demandée
-                <input type="number" name="quantite" min="1">
+                <input type="number" name="quantite" min="1" required>
             </label>
         </p>
+        <h3>Critères du produit</h3>
+        <div id="criteres-draft"></div>
+        <button type="button" id="ajouter-critere-draft">Ajouter un critère</button>
     </div>
     <button type="submit">Enregistrer</button>
     <a th:href="@{/demandes-achat}">Annuler</a>
 </form>
+
+<script th:if="${demande.id == null}">
+(() => {
+    const container = document.getElementById("criteres-draft");
+    const button = document.getElementById("ajouter-critere-draft");
+
+    async function chargerCriteres(select) {
+        const response = await fetch("/demandes-achat/api/criteres");
+        if (!response.ok) return;
+        const criteres = await response.json();
+        select.innerHTML = "";
+        select.add(new Option("Sélectionner un critère", ""));
+        criteres.forEach(critere => {
+            select.add(new Option(critere.libelle, critere.libelle));
+        });
+        select.add(new Option("Créer un nouveau critère", "__nouveau__"));
+    }
+
+    async function ajouterLigne() {
+        const ligne = document.createElement("div");
+        ligne.className = "ligne-critere";
+        ligne.innerHTML = `
+            <select name="critereLibelles" class="select-critere" required></select>
+            <input name="critereNouveau" class="input-nouveau-critere"
+                   placeholder="Nom du nouveau critère" style="display:none">
+            <input name="critereValeurs" class="valeur-critere"
+                   placeholder="Valeur du critère" required>
+            <button type="button" class="supprimer-critere">Supprimer</button>
+        `;
+        container.appendChild(ligne);
+
+        const select = ligne.querySelector(".select-critere");
+        const nouveau = ligne.querySelector(".input-nouveau-critere");
+        await chargerCriteres(select);
+
+        select.addEventListener("change", () => {
+            const creation = select.value === "__nouveau__";
+            nouveau.style.display = creation ? "inline" : "none";
+            nouveau.required = creation;
+            nouveau.disabled = !creation;
+        });
+
+        ligne.querySelector(".supprimer-critere").addEventListener("click", () => ligne.remove());
+    }
+
+    button.addEventListener("click", ajouterLigne);
+    ajouterLigne();
+
+    const form = container.closest("form");
+    form.addEventListener("submit", () => {
+        document.querySelectorAll(".ligne-critere").forEach(ligne => {
+            const select = ligne.querySelector(".select-critere");
+            const nouveau = ligne.querySelector(".input-nouveau-critere");
+            if (select.value === "__nouveau__" && nouveau.value.trim()) {
+                select.disabled = true;
+                nouveau.disabled = false;
+                nouveau.name = "critereLibelles";
+            } else if (select.value) {
+                nouveau.disabled = true;
+            } else {
+                ligne.remove();
+            }
+        });
+    });
+})();
+</script>
 </body>
 </html>

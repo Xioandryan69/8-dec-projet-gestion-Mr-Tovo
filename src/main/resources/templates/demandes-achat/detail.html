@@ -34,32 +34,29 @@
 <h3>Critères par produit</h3>
 <div th:each="ligne : ${demande.lignes}">
     <h4 th:text="${ligne.produit.libelle}"></h4>
-    <ul>
-        <li th:each="critereDemande : ${ligne.criteres}">
+    <ul class="liste-criteres" th:id="${'criteres-ligne-' + ligne.id}">
+        <li th:each="critereDemande : ${ligne.criteres}" th:data-id="${critereDemande.id}">
             <span th:text="${critereDemande.critere.libelle}"></span> :
             <strong th:text="${critereDemande.valeur}"></strong>
+            <button type="button" class="supprimer-critere-ligne"
+                    th:data-id="${critereDemande.id}">Supprimer</button>
         </li>
         <li th:if="${#lists.isEmpty(ligne.criteres)}">Aucun critère renseigné.</li>
     </ul>
-    <form th:action="@{/demandes-achat/lignes/{ligneId}/criteres(ligneId=${ligne.id})}" method="post">
-        <input type="hidden" name="demandeId" th:value="${demande.id}">
-        <select name="critereId" required>
+    <div class="ajout-critere-ligne" th:data-ligne-id="${ligne.id}">
+        <select class="critere-existant" required>
+            <option value="">Sélectionner un critère</option>
             <option th:each="critere : ${criteres}"
                     th:value="${critere.id}"
                     th:text="${critere.libelle}">
             </option>
+            <option value="nouveau">Créer un nouveau critère</option>
         </select>
-        <input name="valeur" placeholder="Valeur du critère" required>
-        <button type="submit">Ajouter le critère</button>
-    </form>
+        <input class="nouveau-critere" placeholder="Nom du nouveau critère" style="display:none">
+        <input class="valeur-critere" placeholder="Valeur du critère" required>
+        <button type="button" class="ajouter-critere-ligne">Ajouter</button>
+    </div>
 </div>
-
-<h3>Créer un critère</h3>
-<form th:action="@{/demandes-achat/criteres}" method="post">
-    <input type="hidden" name="demandeId" th:value="${demande.id}">
-    <input name="libelle" placeholder="Exemple : Prix, Délai, Fiabilité" required>
-    <button type="submit">Créer</button>
-</form>
 
 <h3>Ajouter une ligne</h3>
 <form th:action="@{/demandes-achat/{id}/lignes(id=${demande.id})}" method="post">
@@ -98,5 +95,92 @@
 </form>
 
 <p><a th:href="@{/demandes-achat}">Retour à la liste</a></p>
+
+<script>
+(() => {
+    function bindDelete(button) {
+        button.addEventListener("click", async () => {
+            const response = await fetch(
+                "/demandes-achat/api/criteres-demandes/" + button.dataset.id,
+                { method: "DELETE" }
+            );
+            if (!response.ok) return;
+            button.closest("li").remove();
+        });
+    }
+
+    document.querySelectorAll(".supprimer-critere-ligne").forEach(bindDelete);
+
+    document.querySelectorAll(".ajout-critere-ligne").forEach(async zone => {
+        const select = zone.querySelector(".critere-existant");
+        const nouveau = zone.querySelector(".nouveau-critere");
+        const valeur = zone.querySelector(".valeur-critere");
+        const button = zone.querySelector(".ajouter-critere-ligne");
+
+        select.addEventListener("change", () => {
+            const creation = select.value === "nouveau";
+            nouveau.style.display = creation ? "inline" : "none";
+            nouveau.required = creation;
+        });
+
+        button.addEventListener("click", async () => {
+            let critereId = select.value;
+            const valeurTexte = valeur.value.trim();
+            if (!critereId || !valeurTexte) return;
+
+            if (critereId === "nouveau") {
+                const libelle = nouveau.value.trim();
+                if (!libelle) return;
+                const createResponse = await fetch("/demandes-achat/api/criteres", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+                    body: new URLSearchParams({ libelle })
+                });
+                if (!createResponse.ok) return;
+                const critere = await createResponse.json();
+                critereId = String(critere.id);
+            }
+
+            const params = new URLSearchParams({
+                critereId,
+                valeur: valeurTexte
+            });
+            const ligneId = zone.dataset.ligneId;
+            const response = await fetch(
+                "/demandes-achat/api/lignes/" + ligneId + "/criteres",
+                {
+                    method: "POST",
+                    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+                    body: params
+                }
+            );
+            if (!response.ok) return;
+
+            const lien = await response.json();
+            const liste = document.getElementById("criteres-ligne-" + ligneId);
+            liste.querySelectorAll(":scope > li").forEach(item => {
+                if (item.textContent.includes("Aucun critère renseigné")) item.remove();
+            });
+
+            const item = document.createElement("li");
+            item.dataset.id = lien.id;
+            item.innerHTML =
+                "<span></span> : <strong></strong> " +
+                "<button type=\"button\" class=\"supprimer-critere-ligne\">Supprimer</button>";
+            item.querySelector("span").textContent = lien.libelle;
+            item.querySelector("strong").textContent = lien.valeur;
+            const deleteButton = item.querySelector("button");
+            deleteButton.dataset.id = lien.id;
+            bindDelete(deleteButton);
+            liste.appendChild(item);
+
+            select.value = "";
+            nouveau.value = "";
+            nouveau.style.display = "none";
+            valeur.value = "";
+        });
+    });
+})();
+</script>
 </body>
 </html>

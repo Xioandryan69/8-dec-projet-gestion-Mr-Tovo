@@ -12,14 +12,19 @@ import entreprise.si.service.DepartementService;
 import entreprise.si.service.ProduitService;
 import entreprise.si.service.UtilisateurService;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.server.ResponseStatusException;
+import java.util.List;
+import java.util.Map;
+import java.util.ArrayList;
 
 @Controller
 @RequestMapping("/demandes-achat")
@@ -70,7 +75,12 @@ public class DemandeAchatController {
 
     @GetMapping("/{id}")
     public String detail(@PathVariable Integer id, Model model) {
-        model.addAttribute("demande", findDemande(id));
+        DemandeAchat demande = findDemande(id);
+        for (LigneDemande ligne : demande.getLignes()) {
+            ligne.setCriteres(new ArrayList<>(
+                    demandeAchatCritereService.findCriteresLigne(ligne.getId())));
+        }
+        model.addAttribute("demande", demande);
         model.addAttribute("produits", produitService.findAll());
         model.addAttribute("criteres", demandeAchatCritereService.findAllCriteres());
         return "demandes-achat/detail";
@@ -81,7 +91,9 @@ public class DemandeAchatController {
                        @RequestParam Integer utilisateurId,
                        @RequestParam String motif,
                        @RequestParam(required = false) Integer produitId,
-                       @RequestParam(required = false) Integer quantite) {
+                       @RequestParam(required = false) Integer quantite,
+                       @RequestParam(required = false) List<String> critereLibelles,
+                       @RequestParam(required = false) List<String> critereValeurs) {
         DemandeAchat demande = new DemandeAchat();
         demande.setDepartement(findDepartement(departementId));
         demande.setUtilisateur(findUtilisateur(utilisateurId));
@@ -92,7 +104,25 @@ public class DemandeAchatController {
             LigneDemande ligne = new LigneDemande();
             ligne.setProduit(findProduit(produitId));
             ligne.setQuantite(quantite);
-            demandeAchatService.ajouterLigne(demande, ligne);
+            demande = demandeAchatService.ajouterLigne(demande, ligne);
+
+            if (critereLibelles != null && critereValeurs != null) {
+                LigneDemande ligneEnregistree = demande.getLignes().stream()
+                        .filter(item -> item.getProduit().getId().equals(produitId))
+                        .findFirst()
+                        .orElseThrow(() -> new IllegalStateException(
+                                "Impossible de récupérer la ligne ajoutée."));
+                for (int i = 0; i < critereLibelles.size(); i++) {
+                    String libelle = critereLibelles.get(i).trim();
+                    String valeur = i < critereValeurs.size() ? critereValeurs.get(i).trim() : "";
+                    if (!libelle.isBlank() && !valeur.isBlank()) {
+                        entreprise.si.model.Critere critere =
+                                demandeAchatCritereService.creerOuRecupererCritere(libelle);
+                        demandeAchatCritereService.ajouterCritere(
+                                ligneEnregistree.getId(), critere.getId(), valeur);
+                    }
+                }
+            }
         }
         return "redirect:/demandes-achat/" + demande.getId();
     }
@@ -129,6 +159,50 @@ public class DemandeAchatController {
                                  @RequestParam String valeur) {
         demandeAchatCritereService.ajouterCritere(ligneId, critereId, valeur);
         return "redirect:/demandes-achat/" + demandeId;
+    }
+
+    @PostMapping("/api/lignes/{ligneId}/criteres")
+    @org.springframework.web.bind.annotation.ResponseBody
+    public ResponseEntity<Map<String, Object>> ajouterCritereAjax(
+            @PathVariable Integer ligneId,
+            @RequestParam Integer critereId,
+            @RequestParam String valeur) {
+        entreprise.si.model.DemandeAchatCritere lien =
+                demandeAchatCritereService.ajouterCritere(ligneId, critereId, valeur);
+        return ResponseEntity.ok(Map.of(
+                "id", lien.getId(),
+                "libelle", lien.getCritere().getLibelle(),
+                "valeur", lien.getValeur()));
+    }
+
+    @PostMapping("/api/criteres")
+    @org.springframework.web.bind.annotation.ResponseBody
+    public ResponseEntity<Map<String, Object>> creerCritereAjax(
+            @RequestParam String libelle) {
+        entreprise.si.model.Critere critere =
+                demandeAchatCritereService.creerOuRecupererCritere(libelle);
+        return ResponseEntity.ok(Map.of(
+                "id", critere.getId(),
+                "libelle", critere.getLibelle()));
+    }
+
+    @DeleteMapping("/api/criteres-demandes/{id}")
+    @org.springframework.web.bind.annotation.ResponseBody
+    public ResponseEntity<Void> supprimerCritereAjax(@PathVariable Integer id) {
+        demandeAchatCritereService.supprimerCritere(id);
+        return ResponseEntity.noContent().build();
+    }
+
+    @GetMapping("/api/criteres")
+    @org.springframework.web.bind.annotation.ResponseBody
+    public ResponseEntity<List<Map<String, Object>>> listerCriteresAjax() {
+        List<Map<String, Object>> criteres =
+                demandeAchatCritereService.findAllCriteres().stream()
+                        .map(critere -> Map.<String, Object>of(
+                                "id", critere.getId(),
+                                "libelle", critere.getLibelle()))
+                        .toList();
+        return ResponseEntity.ok(criteres);
     }
 
     @PostMapping("/criteres")
@@ -194,5 +268,6 @@ public class DemandeAchatController {
         model.addAttribute("departements", departementService.findAll());
         model.addAttribute("utilisateurs", utilisateurService.findAll());
         model.addAttribute("produits", produitService.findAll());
+        model.addAttribute("criteres", demandeAchatCritereService.findAllCriteres());
     }
 }
