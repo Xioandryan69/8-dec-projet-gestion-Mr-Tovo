@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Détails des inventaires</title></head>
+<body>
+<header><h1>Détails des inventaires</h1><a th:href="@{/details-inventaires/new}">Ajouter un détail</a> | <a th:href="@{/inventaires}">Inventaires</a></header>
+<table border="1">
+  <thead><tr><th>ID</th><th>Inventaire</th><th>Produit</th><th>Théorique</th><th>Physique</th><th>Écart</th><th>Actions</th></tr></thead>
+  <tbody>
+    <tr th:each="detail : ${detailInventaires}">
+      <td th:text="${detail.id}"></td><td th:text="${detail.inventaire.reference}"></td>
+      <td th:text="${detail.produit.libelle}"></td><td th:text="${detail.quantiteTheorique}"></td>
+      <td th:text="${detail.quantitePhysique}"></td><td th:text="${detail.ecart}"></td>
+      <td><a th:href="@{/details-inventaires/{id}/edit(id=${detail.id})}">Modifier</a>
+        <form th:action="@{/details-inventaires/{id}/delete(id=${detail.id})}" method="post" style="display:inline"><button type="submit">Supprimer</button></form></td>
+    </tr>
+    <tr th:if="${#lists.isEmpty(detailInventaires)}"><td colspan="7">Aucun détail d’inventaire enregistré.</td></tr>
+  </tbody>
+</table>
+</body>
+</html>

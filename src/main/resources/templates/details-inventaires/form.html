@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Détail d’inventaire</title></head>
+<body>
+<h1 th:text="${detailInventaire.id == null ? 'Ajouter un détail' : 'Modifier un détail'}">Détail</h1>
+<a th:href="@{/details-inventaires}">← Retour à la liste</a>
+<form th:action="${detailInventaire.id == null ? '/details-inventaires' : '/details-inventaires/' + detailInventaire.id}" th:object="${detailInventaire}" method="post">
+  <p><label for="inventaire">Inventaire *</label>
+    <select id="inventaire" th:field="*{inventaire.id}" required><option value="">-- Choisir --</option>
+      <option th:each="inventaire : ${inventaires}" th:value="${inventaire.id}" th:text="${inventaire.reference}"></option></select></p>
+  <p><label for="produit">Produit *</label>
+    <select id="produit" th:field="*{produit.id}" required><option value="">-- Choisir --</option>
+      <option th:each="produit : ${produits}" th:value="${produit.id}" th:text="${produit.libelle}"></option></select></p>
+  <p><label for="theorique">Quantité théorique *</label><input id="theorique" type="number" min="0" th:field="*{quantiteTheorique}" required></p>
+  <p><label for="physique">Quantité physique *</label><input id="physique" type="number" min="0" th:field="*{quantitePhysique}" required></p>
+  <button type="submit">Enregistrer</button>
+</form>
+</body>
+</html>

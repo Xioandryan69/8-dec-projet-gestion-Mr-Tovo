@@ -52,15 +52,27 @@ public class DetailInventaireController {
     }
 
     @PostMapping
-    public String save(@ModelAttribute DetailInventaire detailInventaire) {
+    public String save(@ModelAttribute DetailInventaire detailInventaire,
+                       @org.springframework.web.bind.annotation.RequestParam("inventaire.id") Integer inventaireId,
+                       @org.springframework.web.bind.annotation.RequestParam("produit.id") Integer produitId) {
+        detailInventaire.setInventaire(inventaireService.findById(inventaireId).orElseThrow(() ->
+                new ResponseStatusException(HttpStatus.NOT_FOUND, "Inventaire introuvable")));
+        detailInventaire.setProduit(produitService.findById(produitId).orElseThrow(() ->
+                new ResponseStatusException(HttpStatus.NOT_FOUND, "Produit introuvable")));
         detailInventaireService.save(detailInventaire);
         return "redirect:/details-inventaires";
     }
 
     @PostMapping("/{id}")
-    public String update(@PathVariable Integer id, @ModelAttribute DetailInventaire detailInventaire) {
+    public String update(@PathVariable Integer id, @ModelAttribute DetailInventaire detailInventaire,
+                         @org.springframework.web.bind.annotation.RequestParam("inventaire.id") Integer inventaireId,
+                         @org.springframework.web.bind.annotation.RequestParam("produit.id") Integer produitId) {
         DetailInventaire existing = findDetailInventaire(id);
-        BeanUtils.copyProperties(detailInventaire, existing, "id", "ecart");
+        BeanUtils.copyProperties(detailInventaire, existing, "id", "ecart", "inventaire", "produit");
+        existing.setInventaire(inventaireService.findById(inventaireId).orElseThrow(() ->
+                new ResponseStatusException(HttpStatus.NOT_FOUND, "Inventaire introuvable")));
+        existing.setProduit(produitService.findById(produitId).orElseThrow(() ->
+                new ResponseStatusException(HttpStatus.NOT_FOUND, "Produit introuvable")));
         detailInventaireService.save(existing);
         return "redirect:/details-inventaires";
     }

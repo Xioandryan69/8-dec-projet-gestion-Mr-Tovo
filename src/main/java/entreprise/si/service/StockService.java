@@ -19,6 +19,10 @@ public class StockService {
         return stockRepository.findAll();
     }
 
+    public List<Stock> findByDepartementId(Integer departementId) {
+        return stockRepository.findByDepartementId(departementId);
+    }
+
     public Optional<Stock> findById(Integer id) {
         return stockRepository.findById(id);
     }

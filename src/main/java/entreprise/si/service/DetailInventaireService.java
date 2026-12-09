@@ -19,6 +19,10 @@ public class DetailInventaireService {
         return detailInventaireRepository.findAll();
     }
 
+    public List<DetailInventaire> findByInventaireId(Integer inventaireId) {
+        return detailInventaireRepository.findByInventaireId(inventaireId);
+    }
+
     public Optional<DetailInventaire> findById(Integer id) {
         return detailInventaireRepository.findById(id);
     }
