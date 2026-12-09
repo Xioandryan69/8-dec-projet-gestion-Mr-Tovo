@@ -1,0 +1,65 @@
+package entreprise.si.service;
+
+import entreprise.si.model.Critere;
+import entreprise.si.model.DemandeAchatCritere;
+import entreprise.si.model.LigneDemande;
+import entreprise.si.repository.CritereRepository;
+import entreprise.si.repository.DemandeAchatCritereRepository;
+import entreprise.si.repository.LigneDemandeRepository;
+import java.util.List;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+@Service
+public class DemandeAchatCritereService {
+
+    private final LigneDemandeRepository ligneDemandeRepository;
+    private final CritereRepository critereRepository;
+    private final DemandeAchatCritereRepository demandeAchatCritereRepository;
+
+    public DemandeAchatCritereService(LigneDemandeRepository ligneDemandeRepository,
+                                      CritereRepository critereRepository,
+                                      DemandeAchatCritereRepository demandeAchatCritereRepository) {
+        this.ligneDemandeRepository = ligneDemandeRepository;
+        this.critereRepository = critereRepository;
+        this.demandeAchatCritereRepository = demandeAchatCritereRepository;
+    }
+
+    public List<Critere> findAllCriteres() {
+        return critereRepository.findAll();
+    }
+
+    public Critere saveCritere(Critere critere) {
+        critere.setLibelle(critere.getLibelle().trim());
+        return critereRepository.save(critere);
+    }
+
+    @Transactional
+    public DemandeAchatCritere ajouterCritere(Integer ligneId, Integer critereId, String valeur) {
+        LigneDemande ligne = ligneDemandeRepository.findCompleteById(ligneId)
+                .orElseThrow(() -> new IllegalArgumentException("Ligne de demande introuvable : " + ligneId));
+        Critere critere = critereRepository.findById(critereId)
+                .orElseThrow(() -> new IllegalArgumentException("Critère introuvable : " + critereId));
+        if (valeur == null || valeur.isBlank()) {
+            throw new IllegalArgumentException("La valeur du critère est obligatoire.");
+        }
+
+        DemandeAchatCritere lien = ligne.getCriteres().stream()
+                .filter(dc -> dc.getCritere().getId().equals(critereId))
+                .findFirst()
+                .orElse(new DemandeAchatCritere());
+        lien.setLigneDemande(ligne);
+        lien.setCritere(critere);
+        lien.setValeur(valeur.trim());
+        return demandeAchatCritereRepository.save(lien);
+    }
+
+    @Transactional
+    public void supprimerCritere(Integer critereDemandeId) {
+        demandeAchatCritereRepository.deleteById(critereDemandeId);
+    }
+
+    public List<DemandeAchatCritere> findCriteresLigne(Integer ligneId) {
+        return demandeAchatCritereRepository.findByLigneId(ligneId);
+    }
+}

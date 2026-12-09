@@ -5,7 +5,8 @@
     <title th:text="${demande.id == null ? 'Nouvelle demande' : 'Modifier la demande'}"></title>
 </head>
 <body>
-<h1 th:text="${demande.id == null ? 'Nouvelle demande d\'achat' : 'Modifier la demande d\'achat'}"></h1>
+<h1 th:text="${demande.id == null ? &quot;Nouvelle demande d'achat&quot; : &quot;Modifier la demande d'achat&quot;}">
+</h1>
 
 <form th:action="${demande.id == null ? '/demandes-achat' : '/demandes-achat/' + demande.id}"
       method="post">

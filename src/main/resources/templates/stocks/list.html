@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Stocks</title>
+</head>
+<body>
+<h1>Liste des produits en stock</h1>
+<a th:href="@{/stocks/new}">Ajouter un stock</a>
+
+<table border="1">
+    <thead>
+    <tr>
+        <th>Produit</th>
+        <th>Catégorie produit</th>
+        <th>Département</th>
+        <th>Quantité</th>
+        <th>Stock minimum</th>
+        <th>Alerte</th>
+        <th>Action</th>
+    </tr>
+    </thead>
+    <tbody>
+    <tr th:each="stock : ${stocks}">
+        <td th:text="${stock.produit.libelle}"></td>
+        <td th:text="${stock.produit.categorie != null ? stock.produit.categorie.libelle : 'Sans catégorie'}"></td>
+        <td th:text="${stock.departement.libelle}"></td>
+        <td th:text="${stock.quantite}"></td>
+        <td th:text="${stock.stockMinimum}"></td>
+        <td th:text="${stock.quantite <= stock.stockMinimum ? 'Stock bas' : 'Normal'}"></td>
+        <td>
+            <a th:href="@{/stocks/{id}/edit(id=${stock.id})}">Modifier</a>
+            <form th:if="${stock.quantite <= stock.stockMinimum}"
+                  th:action="@{/demandes-achat/depuis-stock/{stockId}(stockId=${stock.id})}"
+                  method="post" style="display:inline">
+                <input type="hidden" name="utilisateurId" value="1">
+                <button type="submit">Demande d'achat produit</button>
+            </form>
+        </td>
+    </tr>
+    <tr th:if="${#lists.isEmpty(stocks)}">
+        <td colspan="7">Aucun stock enregistré.</td>
+    </tr>
+    </tbody>
+</table>
+</body>
+</html>

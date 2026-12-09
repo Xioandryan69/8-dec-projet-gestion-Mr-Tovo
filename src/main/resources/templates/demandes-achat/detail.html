@@ -31,6 +31,36 @@
     </tbody>
 </table>
 
+<h3>Critères par produit</h3>
+<div th:each="ligne : ${demande.lignes}">
+    <h4 th:text="${ligne.produit.libelle}"></h4>
+    <ul>
+        <li th:each="critereDemande : ${ligne.criteres}">
+            <span th:text="${critereDemande.critere.libelle}"></span> :
+            <strong th:text="${critereDemande.valeur}"></strong>
+        </li>
+        <li th:if="${#lists.isEmpty(ligne.criteres)}">Aucun critère renseigné.</li>
+    </ul>
+    <form th:action="@{/demandes-achat/lignes/{ligneId}/criteres(ligneId=${ligne.id})}" method="post">
+        <input type="hidden" name="demandeId" th:value="${demande.id}">
+        <select name="critereId" required>
+            <option th:each="critere : ${criteres}"
+                    th:value="${critere.id}"
+                    th:text="${critere.libelle}">
+            </option>
+        </select>
+        <input name="valeur" placeholder="Valeur du critère" required>
+        <button type="submit">Ajouter le critère</button>
+    </form>
+</div>
+
+<h3>Créer un critère</h3>
+<form th:action="@{/demandes-achat/criteres}" method="post">
+    <input type="hidden" name="demandeId" th:value="${demande.id}">
+    <input name="libelle" placeholder="Exemple : Prix, Délai, Fiabilité" required>
+    <button type="submit">Créer</button>
+</form>
+
 <h3>Ajouter une ligne</h3>
 <form th:action="@{/demandes-achat/{id}/lignes(id=${demande.id})}" method="post">
     <label>Produit
@@ -48,6 +78,9 @@
 </form>
 
 <h2>Actions</h2>
+<a th:href="@{/demandes-achat/{id}/fournisseurs(id=${demande.id})}">
+    Sélectionner et envoyer aux fournisseurs
+</a>
 <form th:action="@{/demandes-achat/{id}/valider(id=${demande.id})}" method="post"
       style="display:inline">
     <button type="submit">Valider</button>

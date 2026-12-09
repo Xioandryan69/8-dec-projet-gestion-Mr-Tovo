@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Fournisseur</title>
+</head>
+<body>
+<h1 th:text="${fournisseur.id == null ? 'Créer un fournisseur' : 'Modifier le fournisseur'}"></h1>
+<form th:action="${fournisseur.id == null ? '/fournisseurs' : '/fournisseurs/' + fournisseur.id}" method="post">
+    <p><label>Nom <input name="nom" th:value="${fournisseur.nom}" required></label></p>
+    <p><label>Email <input type="email" name="email" th:value="${fournisseur.email}" required></label></p>
+    <p><label>Téléphone <input name="telephone" th:value="${fournisseur.telephone}"></label></p>
+    <p><label>Adresse <textarea name="adresse" th:text="${fournisseur.adresse}"></textarea></label></p>
+    <p>
+        <label>Ville
+            <select name="villeId">
+                <option value="">Aucune</option>
+                <option th:each="ville : ${villes}"
+                        th:value="${ville.id}"
+                        th:text="${ville.libelle}"
+                        th:selected="${fournisseur.ville != null and fournisseur.ville.id == ville.id}">
+                </option>
+            </select>
+        </label>
+    </p>
+    <p>
+        <label>Risque
+            <select name="statutRisque">
+                <option value="NORMAL" th:selected="${fournisseur.statutRisque == 'NORMAL'}">NORMAL</option>
+                <option value="A_RISQUE" th:selected="${fournisseur.statutRisque == 'A_RISQUE'}">A_RISQUE</option>
+                <option value="BLOQUE" th:selected="${fournisseur.statutRisque == 'BLOQUE'}">BLOQUE</option>
+            </select>
+        </label>
+    </p>
+    <p th:if="${fournisseur.id == null}">
+        <label>Catégorie fournisseur
+            <select name="categorieId">
+                <option value="">Aucune</option>
+                <option th:each="categorie : ${categories}" th:value="${categorie.id}" th:text="${categorie.libelle}"></option>
+            </select>
+        </label>
+    </p>
+    <button type="submit">Enregistrer</button>
+</form>
+
+<div th:if="${fournisseur.id != null}">
+    <h2>Catégories liées</h2>
+    <form th:action="@{/fournisseurs/{id}/categories(id=${fournisseur.id})}" method="post">
+        <select name="categorieId" required>
+            <option th:each="categorie : ${categories}" th:value="${categorie.id}" th:text="${categorie.libelle}"></option>
+        </select>
+        <button type="submit">Ajouter la catégorie</button>
+    </form>
+</div>
+</body>
+</html>

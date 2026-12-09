@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Fournisseurs</title>
+</head>
+<body>
+<h1>Fournisseurs</h1>
+<a th:href="@{/fournisseurs/new}">Ajouter un fournisseur</a>
+<table border="1">
+    <thead>
+    <tr><th>Nom</th><th>Email</th><th>Téléphone</th><th>Ville</th><th>Catégories</th><th>Risque</th><th>Actions</th></tr>
+    </thead>
+    <tbody>
+    <tr th:each="fournisseur : ${fournisseurs}">
+        <td th:text="${fournisseur.nom}"></td>
+        <td th:text="${fournisseur.email}"></td>
+        <td th:text="${fournisseur.telephone}"></td>
+        <td th:text="${fournisseur.ville != null ? fournisseur.ville.libelle : ''}"></td>
+        <td>
+            <span th:each="lien, iter : ${fournisseur.categories}"
+                  th:text="${lien.categorie.libelle + (!iter.last ? ', ' : '')}"></span>
+        </td>
+        <td th:text="${fournisseur.statutRisque}"></td>
+        <td>
+            <a th:href="@{/fournisseurs/{id}/edit(id=${fournisseur.id})}">Modifier</a>
+            <form th:action="@{/fournisseurs/{id}/delete(id=${fournisseur.id})}" method="post" style="display:inline">
+                <button type="submit">Supprimer</button>
+            </form>
+        </td>
+    </tr>
+    </tbody>
+</table>
+</body>
+</html>

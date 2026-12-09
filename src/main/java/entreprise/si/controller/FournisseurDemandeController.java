@@ -1,0 +1,107 @@
+package entreprise.si.controller;
+
+import entreprise.si.model.Fournisseur;
+import entreprise.si.model.FournisseurDemande;
+import entreprise.si.model.FournisseurReponse;
+import entreprise.si.model.LigneDemande;
+import entreprise.si.service.DemandeAchatService;
+import entreprise.si.service.FournisseurDemandeService;
+import entreprise.si.service.FournisseurService;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.server.ResponseStatusException;
+
+@Controller
+@RequestMapping("/demandes-achat")
+public class FournisseurDemandeController {
+
+    private final DemandeAchatService demandeAchatService;
+    private final FournisseurService fournisseurService;
+    private final FournisseurDemandeService fournisseurDemandeService;
+
+    public FournisseurDemandeController(DemandeAchatService demandeAchatService,
+                                        FournisseurService fournisseurService,
+                                        FournisseurDemandeService fournisseurDemandeService) {
+        this.demandeAchatService = demandeAchatService;
+        this.fournisseurService = fournisseurService;
+        this.fournisseurDemandeService = fournisseurDemandeService;
+    }
+
+    @GetMapping("/{id}/fournisseurs")
+    public String dispatch(@PathVariable Integer id, Model model) {
+        model.addAttribute("demande",
+                demandeAchatService.getDemandeAvecLignes(id).orElseThrow(
+                        () -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Demande introuvable")));
+        model.addAttribute("fournisseurs", fournisseurService.findAll());
+        model.addAttribute("envois", fournisseurDemandeService.findByDemande(id));
+        Map<Integer, entreprise.si.model.FournisseurReponse> responses = new HashMap<>();
+        for (FournisseurDemande envoi : fournisseurDemandeService.findByDemande(id)) {
+            fournisseurDemandeService.findResponseByDemandeFournisseur(envoi.getId())
+                    .ifPresent(response -> responses.put(envoi.getId(), response));
+        }
+        model.addAttribute("responses", responses);
+        return "demandes-achat/envoi-fournisseurs";
+    }
+
+    @PostMapping("/{id}/envoyer")
+    public String envoyer(@PathVariable Integer id,
+                          @RequestParam(required = false) List<Integer> fournisseurIds,
+                          @RequestParam(required = false) List<Integer> ligneIds) {
+        if (fournisseurIds == null || fournisseurIds.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "Sélectionnez au moins un fournisseur.");
+        }
+        if (ligneIds == null || ligneIds.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "Sélectionnez au moins une ligne de produit.");
+        }
+
+        var demande = demandeAchatService.getDemandeAvecLignes(id)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND, "Demande introuvable"));
+        List<LigneDemande> lignes = new ArrayList<>();
+        for (LigneDemande ligne : demande.getLignes()) {
+            if (ligneIds.contains(ligne.getId())) {
+                lignes.add(ligne);
+            }
+        }
+
+        for (Integer fournisseurId : fournisseurIds) {
+            Fournisseur fournisseur = fournisseurService.findById(fournisseurId)
+                    .orElseThrow(() -> new ResponseStatusException(
+                            HttpStatus.NOT_FOUND, "Fournisseur introuvable"));
+            fournisseurDemandeService.envoyer(id, fournisseur, lignes);
+        }
+        return "redirect:/demandes-achat/" + id + "/fournisseurs";
+    }
+
+    @PostMapping("/fournisseur-demandes/{id}/recevoir")
+    public String recevoir(@PathVariable Integer id,
+                           @RequestParam(required = false) String pathDocument) {
+        FournisseurDemande fd = fournisseurDemandeService.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND, "Envoi introuvable"));
+        FournisseurReponse reponse = fournisseurDemandeService.recevoirResponse(id, pathDocument);
+        return "redirect:/demandes-achat/" + fd.getDemandeAchat().getId()
+                + "/fournisseurs#reponse-" + reponse.getId();
+    }
+
+    @PostMapping("/reponses/{id}/valider")
+    public String valider(@PathVariable Integer id,
+                          @RequestParam(defaultValue = "false") boolean retenue) {
+        // reponseId is validated here because retenue is the explicit final decision.
+        FournisseurReponse reponse = fournisseurDemandeService.validerResponse(id, retenue);
+        Integer demandeId = reponse.getFournisseurDemande().getDemandeAchat().getId();
+        return "redirect:/demandes-achat/" + demandeId + "/fournisseurs";
+    }
+}

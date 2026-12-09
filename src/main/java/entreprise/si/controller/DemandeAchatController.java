@@ -7,6 +7,7 @@ import entreprise.si.model.Produit;
 import entreprise.si.model.Utilisateur;
 import entreprise.si.repository.StockRepository;
 import entreprise.si.service.DemandeAchatService;
+import entreprise.si.service.DemandeAchatCritereService;
 import entreprise.si.service.DepartementService;
 import entreprise.si.service.ProduitService;
 import entreprise.si.service.UtilisateurService;
@@ -29,17 +30,20 @@ public class DemandeAchatController {
     private final UtilisateurService utilisateurService;
     private final ProduitService produitService;
     private final StockRepository stockRepository;
+    private final DemandeAchatCritereService demandeAchatCritereService;
 
     public DemandeAchatController(DemandeAchatService demandeAchatService,
                                   DepartementService departementService,
                                   UtilisateurService utilisateurService,
                                   ProduitService produitService,
-                                  StockRepository stockRepository) {
+                                  StockRepository stockRepository,
+                                  DemandeAchatCritereService demandeAchatCritereService) {
         this.demandeAchatService = demandeAchatService;
         this.departementService = departementService;
         this.utilisateurService = utilisateurService;
         this.produitService = produitService;
         this.stockRepository = stockRepository;
+        this.demandeAchatCritereService = demandeAchatCritereService;
     }
 
     @GetMapping
@@ -68,6 +72,7 @@ public class DemandeAchatController {
     public String detail(@PathVariable Integer id, Model model) {
         model.addAttribute("demande", findDemande(id));
         model.addAttribute("produits", produitService.findAll());
+        model.addAttribute("criteres", demandeAchatCritereService.findAllCriteres());
         return "demandes-achat/detail";
     }
 
@@ -115,6 +120,24 @@ public class DemandeAchatController {
         ligne.setQuantite(quantite);
         demandeAchatService.ajouterLigne(demande, ligne);
         return "redirect:/demandes-achat/" + id;
+    }
+
+    @PostMapping("/lignes/{ligneId}/criteres")
+    public String ajouterCritere(@PathVariable Integer ligneId,
+                                 @RequestParam Integer demandeId,
+                                 @RequestParam Integer critereId,
+                                 @RequestParam String valeur) {
+        demandeAchatCritereService.ajouterCritere(ligneId, critereId, valeur);
+        return "redirect:/demandes-achat/" + demandeId;
+    }
+
+    @PostMapping("/criteres")
+    public String creerCritere(@RequestParam Integer demandeId,
+                               @RequestParam String libelle,
+                               entreprise.si.model.Critere critere) {
+        critere.setLibelle(libelle);
+        demandeAchatCritereService.saveCritere(critere);
+        return "redirect:/demandes-achat/" + demandeId;
     }
 
     @PostMapping("/{id}/valider")

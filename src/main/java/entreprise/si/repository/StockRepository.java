@@ -11,6 +11,16 @@ public interface StockRepository extends JpaRepository<Stock, Integer> {
     @Query("""
         SELECT s
         FROM Stock s
+        JOIN FETCH s.produit p
+        LEFT JOIN FETCH p.categorie
+        JOIN FETCH s.departement
+        ORDER BY s.departement.libelle, p.libelle
+    """)
+    List<Stock> findAllAvecRelations();
+
+    @Query("""
+        SELECT s
+        FROM Stock s
         JOIN FETCH s.produit
         JOIN FETCH s.departement
         WHERE s.quantite <= s.stockMinimum
