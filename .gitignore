@@ -39,3 +39,5 @@ src/main/resources/application.properties
 
 ### application.properties ###
 src/main/resources/application.properties
+source.txt
+export.sh
