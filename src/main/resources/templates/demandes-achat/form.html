@@ -2,10 +2,12 @@
 <html lang="fr" xmlns:th="http://www.thymeleaf.org">
 <head>
     <meta charset="UTF-8">
-    <title th:text="${demande.id == null ? 'Nouvelle demande' : 'Modifier la demande'}"></title>
+    <title th:if="${demande.id == null}">Nouvelle demande d'achat</title>
+    <title th:unless="${demande.id == null}">Modifier la demande d'achat</title>
 </head>
 <body>
-<h1 th:text="${demande.id == null ? 'Nouvelle demande d\'achat' : 'Modifier la demande d\'achat'}"></h1>
+<h1 th:if="${demande.id == null}">Nouvelle demande d'achat</h1>
+<h1 th:unless="${demande.id == null}">Modifier la demande d'achat</h1>
 
 <form th:action="${demande.id == null ? '/demandes-achat' : '/demandes-achat/' + demande.id}"
       method="post">
@@ -15,7 +17,7 @@
                 <option th:each="departement : ${departements}"
                         th:value="${departement.id}"
                         th:text="${departement.libelle}"
-                        th:selected="${demande.departement != null and demande.departement.id == departement.id}">
+                        th:selected="${demande.departementId == departement.id}">
                 </option>
             </select>
         </label>
@@ -26,7 +28,7 @@
                 <option th:each="utilisateur : ${utilisateurs}"
                         th:value="${utilisateur.id}"
                         th:text="${utilisateur.login}"
-                        th:selected="${demande.utilisateur != null and demande.utilisateur.id == utilisateur.id}">
+                        th:selected="${demande.utilisateurId == utilisateur.id}">
                 </option>
             </select>
         </label>
@@ -37,25 +39,132 @@
         </label>
     </p>
     <div th:if="${demande.id == null}">
-        <p>
-            <label>Produit
-                <select name="produitId">
-                    <option value="">Aucun produit</option>
-                    <option th:each="produit : ${produits}"
-                            th:value="${produit.id}"
-                            th:text="${produit.libelle}">
-                    </option>
-                </select>
-            </label>
-        </p>
-        <p>
-            <label>Quantité demandée
-                <input type="number" name="quantite" min="1">
-            </label>
-        </p>
+        <h2>Produits demandés</h2>
+        <button type="button" id="ajouter-ligne">Ajouter un produit</button>
+        <div id="lignes-demande">
+            <div class="ligne-demande" th:each="ligne, ligneStat : ${demande.lignes}">
+                <label>Produit
+                    <select data-field="produitId"
+                            th:name="|lignes[${ligneStat.index}].produitId|">
+                        <option value="">Sélectionner un produit</option>
+                        <option th:each="produit : ${produits}"
+                                th:value="${produit.id}"
+                                th:text="${produit.libelle}">
+                        </option>
+                    </select>
+                </label>
+                <label>Quantité demandée
+                    <input type="number" data-field="quantiteDemandee"
+                           th:name="|lignes[${ligneStat.index}].quantiteDemandee|"
+                           th:value="${ligne.quantiteDemandee}" min="1">
+                </label>
+                <button type="button" data-action="supprimer-ligne">Retirer le produit</button>
+                <div class="criteres-demande">
+                    <h3>Critères pour ce produit</h3>
+                    <button type="button" data-action="ajouter-critere">Ajouter un critère</button>
+                    <div class="critere-demande"
+                         th:each="critereForm, critereStat : ${ligne.criteres}">
+                        <label>Critère
+                            <select data-field="critereId"
+                                    th:name="|lignes[${ligneStat.index}].criteres[${critereStat.index}].critereId|">
+                                <option value="">Sélectionner un critère</option>
+                                <option th:each="critere : ${criteres}"
+                                        th:value="${critere.id}"
+                                        th:text="${critere.libelle}"
+                                        th:selected="${critereForm.critereId == critere.id}">
+                                </option>
+                            </select>
+                        </label>
+                        <label>Valeur
+                            <input type="text" data-field="valeur"
+                                   th:name="|lignes[${ligneStat.index}].criteres[${critereStat.index}].valeur|"
+                                   th:value="${critereForm.valeur}" maxlength="255">
+                        </label>
+                        <button type="button" data-action="supprimer-critere">Retirer le critère</button>
+                    </div>
+                </div>
+            </div>
+        </div>
     </div>
     <button type="submit">Enregistrer</button>
     <a th:href="@{/demandes-achat}">Annuler</a>
 </form>
+<script>
+    const lignesDemande = document.getElementById('lignes-demande');
+    const boutonAjouterLigne = document.getElementById('ajouter-ligne');
+
+    if (lignesDemande && boutonAjouterLigne) {
+        const reindexer = () => {
+            lignesDemande.querySelectorAll('.ligne-demande').forEach((ligne, ligneIndex) => {
+                ligne.querySelectorAll('[data-field="produitId"], [data-field="quantiteDemandee"]')
+                    .forEach((champ) => {
+                        champ.name = `lignes[${ligneIndex}].${champ.dataset.field}`;
+                    });
+                ligne.querySelectorAll('.critere-demande').forEach((critere, critereIndex) => {
+                    critere.querySelectorAll('[data-field]').forEach((champ) => {
+                        champ.name = `lignes[${ligneIndex}].criteres[${critereIndex}].${champ.dataset.field}`;
+                    });
+                });
+            });
+        };
+
+        boutonAjouterLigne.addEventListener('click', () => {
+            const nouvelleLigne = lignesDemande.querySelector('.ligne-demande').cloneNode(true);
+            nouvelleLigne.querySelector('[data-field="produitId"]').selectedIndex = 0;
+            nouvelleLigne.querySelector('[data-field="quantiteDemandee"]').value = '';
+            const criteres = nouvelleLigne.querySelector('.criteres-demande');
+            criteres.querySelectorAll('.critere-demande').forEach((row, index) => {
+                if (index > 0) {
+                    row.remove();
+                }
+            });
+            criteres.querySelector('.critere-demande select').selectedIndex = 0;
+            criteres.querySelector('.critere-demande input').value = '';
+            lignesDemande.appendChild(nouvelleLigne);
+            reindexer();
+        });
+
+        lignesDemande.addEventListener('click', (event) => {
+            const action = event.target.dataset.action;
+            if (!action) {
+                return;
+            }
+            if (action === 'ajouter-critere') {
+                const container = event.target.closest('.criteres-demande');
+                const nouveauCritere = container.querySelector('.critere-demande').cloneNode(true);
+                nouveauCritere.querySelector('select').selectedIndex = 0;
+                nouveauCritere.querySelector('input').value = '';
+                container.appendChild(nouveauCritere);
+            } else if (action === 'supprimer-critere') {
+                const container = event.target.closest('.criteres-demande');
+                const row = event.target.closest('.critere-demande');
+                if (container.querySelectorAll('.critere-demande').length > 1) {
+                    row.remove();
+                } else {
+                    row.querySelector('select').selectedIndex = 0;
+                    row.querySelector('input').value = '';
+                }
+            } else if (action === 'supprimer-ligne') {
+                const row = event.target.closest('.ligne-demande');
+                if (lignesDemande.querySelectorAll('.ligne-demande').length > 1) {
+                    row.remove();
+                } else {
+                    row.querySelector('[data-field="produitId"]').selectedIndex = 0;
+                    row.querySelector('[data-field="quantiteDemandee"]').value = '';
+                    const criteres = row.querySelector('.criteres-demande');
+                    criteres.querySelectorAll('.critere-demande').forEach((criterion, index) => {
+                        if (index > 0) {
+                            criterion.remove();
+                        }
+                    });
+                    criteres.querySelector('.critere-demande select').selectedIndex = 0;
+                    criteres.querySelector('.critere-demande input').value = '';
+                }
+            }
+            reindexer();
+        });
+        reindexer();
+    }
+</script>
 </body>
 </html>

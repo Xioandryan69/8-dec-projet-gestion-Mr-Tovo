@@ -5,9 +5,10 @@
     <title th:text="'Demande #' + ${demande.id}"></title>
 </head>
 <body>
-<h1 th:text="'Demande #' + ${demande.id}"></h1>
+<h1 th:text="'Demande ' + ${demande.reference}"></h1>
 <p>Statut : <strong th:text="${demande.statut}"></strong></p>
 <p>Date : <span th:text="${demande.dateDemande}"></span></p>
+<p>Référence : <span th:text="${demande.reference}"></span></p>
 <p>Département : <span th:text="${demande.departement.libelle}"></span></p>
 <p>Utilisateur : <span th:text="${demande.utilisateur.login}"></span></p>
 <p>Motif : <span th:text="${demande.motif}"></span></p>
@@ -18,50 +19,116 @@
     <tr>
         <th>Produit</th>
         <th>Quantité demandée</th>
+        <th>Critères</th>
     </tr>
     </thead>
     <tbody>
     <tr th:each="ligne : ${demande.lignes}">
         <td th:text="${ligne.produit.libelle}"></td>
-        <td th:text="${ligne.quantite}"></td>
+        <td th:text="${ligne.quantiteDemandee}"></td>
+        <td>
+            <ul>
+                <li th:each="critere : ${ligne.criteres}"
+                    th:text="${critere.critere.libelle + ' : ' + critere.valeur}"></li>
+                <li th:if="${#sets.isEmpty(ligne.criteres)}">Aucun critère</li>
+            </ul>
+        </td>
     </tr>
     <tr th:if="${#lists.isEmpty(demande.lignes)}">
-        <td colspan="2">Aucune ligne.</td>
+        <td colspan="3">Aucune ligne.</td>
     </tr>
     </tbody>
 </table>
 
-<h3>Ajouter une ligne</h3>
+<h3 th:if="${demande.statut == 'BROUILLON'}">Ajouter une ligne</h3>
 <form th:action="@{/demandes-achat/{id}/lignes(id=${demande.id})}" method="post">
-    <label>Produit
-        <select name="produitId" required>
-            <option th:each="produit : ${produits}"
-                    th:value="${produit.id}"
-                    th:text="${produit.libelle}">
-            </option>
-        </select>
-    </label>
-    <label>Quantité
-        <input type="number" name="quantite" min="1" required>
-    </label>
-    <button type="submit">Ajouter</button>
+    <div th:if="${demande.statut == 'BROUILLON'}">
+        <label>Produit
+            <select name="produitId" required>
+                <option value="">Sélectionner un produit</option>
+                <option th:each="produit : ${produits}"
+                        th:value="${produit.id}"
+                        th:text="${produit.libelle}">
+                </option>
+            </select>
+        </label>
+        <label>Quantité
+            <input type="number" name="quantiteDemandee" min="1" required>
+        </label>
+        <div id="criteres-ligne">
+            <h4>Critères de cette ligne</h4>
+            <button type="button" id="ajouter-critere-ligne">Ajouter un critère</button>
+            <div class="critere-demande">
+                <label>Critère
+                    <select name="criteres[0].critereId">
+                        <option value="">Sélectionner un critère</option>
+                        <option th:each="critere : ${criteres}"
+                                th:value="${critere.id}"
+                                th:text="${critere.libelle}">
+                        </option>
+                    </select>
+                </label>
+                <label>Valeur
+                    <input type="text" name="criteres[0].valeur" maxlength="255">
+                </label>
+                <button type="button" data-action="supprimer-critere">Retirer le critère</button>
+            </div>
+        </div>
+        <button type="submit">Ajouter</button>
+    </div>
 </form>
 
+<script>
+    const criteresLigne = document.getElementById('criteres-ligne');
+    const ajouterCritereLigne = document.getElementById('ajouter-critere-ligne');
+    if (criteresLigne && ajouterCritereLigne) {
+        const reindexerCriteres = () => {
+            criteresLigne.querySelectorAll('.critere-demande').forEach((row, index) => {
+                row.querySelector('select').name = `criteres[${index}].critereId`;
+                row.querySelector('input').name = `criteres[${index}].valeur`;
+            });
+        };
+        ajouterCritereLigne.addEventListener('click', () => {
+            const row = criteresLigne.querySelector('.critere-demande').cloneNode(true);
+            row.querySelector('select').selectedIndex = 0;
+            row.querySelector('input').value = '';
+            criteresLigne.appendChild(row);
+            reindexerCriteres();
+        });
+        criteresLigne.addEventListener('click', (event) => {
+            if (event.target.dataset.action !== 'supprimer-critere') {
+                return;
+            }
+            const row = event.target.closest('.critere-demande');
+            if (criteresLigne.querySelectorAll('.critere-demande').length > 1) {
+                row.remove();
+            } else {
+                row.querySelector('select').selectedIndex = 0;
+                row.querySelector('input').value = '';
+            }
+            reindexerCriteres();
+        });
+    }
+</script>
+
 <h2>Actions</h2>
-<form th:action="@{/demandes-achat/{id}/valider(id=${demande.id})}" method="post"
+<form th:if="${demande.statut == 'BROUILLON'}"
+      th:action="@{/demandes-achat/{id}/soumettre(id=${demande.id})}" method="post"
+      style="display:inline">
+    <button type="submit">Soumettre</button>
+</form>
+<form th:if="${demande.statut == 'SOUMISE'}"
+      th:action="@{/demandes-achat/{id}/valider(id=${demande.id})}" method="post"
       style="display:inline">
     <button type="submit">Valider</button>
 </form>
-<form th:action="@{/demandes-achat/{id}/statut(id=${demande.id})}" method="post"
+<form th:if="${demande.statut == 'VALIDEE' or demande.statut == 'ENVOYEE_FOURNISSEURS'}"
+      th:action="@{/demandes-achat/{id}/statut(id=${demande.id})}" method="post"
       style="display:inline">
-    <select name="statut">
-        <option value="BROUILLON">BROUILLON</option>
-        <option value="ENVOYEE">ENVOYEE</option>
-        <option value="EN_EVALUATION">EN_EVALUATION</option>
-        <option value="CLOTUREE">CLOTUREE</option>
-        <option value="ANNULEE">ANNULEE</option>
-    </select>
-    <button type="submit">Changer le statut</button>
+    <input type="hidden" name="statut"
+           th:value="${demande.statut == 'VALIDEE' ? 'ENVOYEE_FOURNISSEURS' : 'CLOTUREE'}">
+    <button type="submit"
+            th:text="${demande.statut == 'VALIDEE' ? 'Envoyée aux fournisseurs' : 'Clôturer'}"></button>
 </form>
 
 <p><a th:href="@{/demandes-achat}">Retour à la liste</a></p>

@@ -22,6 +22,14 @@ VALUES
     (4, 'Mobilier', 'Bureaux, chaises et armoires', FALSE)
 ON CONFLICT DO NOTHING;
 
+INSERT INTO criteres (libelle)
+VALUES
+    ('Prix (Mora)'),
+    ('Proximité (Akaiky)'),
+    ('Délai de livraison'),
+    ('Fiabilité')
+ON CONFLICT DO NOTHING;
+
 INSERT INTO produits (id, libelle, description, id_categorie, statut)
 VALUES
     (1, 'Ordinateur portable HP', 'PC portable de demonstration', 1, TRUE),

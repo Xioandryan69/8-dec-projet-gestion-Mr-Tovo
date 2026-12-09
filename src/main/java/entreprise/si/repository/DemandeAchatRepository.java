@@ -16,6 +16,8 @@ public interface DemandeAchatRepository extends JpaRepository<DemandeAchat, Inte
         LEFT JOIN FETCH d.utilisateur
         LEFT JOIN FETCH d.lignes l
         LEFT JOIN FETCH l.produit
+        LEFT JOIN FETCH l.criteres dc
+        LEFT JOIN FETCH dc.critere
         ORDER BY d.dateDemande DESC
     """)
     List<DemandeAchat> findAllAvecLignes();
@@ -27,6 +29,8 @@ public interface DemandeAchatRepository extends JpaRepository<DemandeAchat, Inte
         LEFT JOIN FETCH d.utilisateur
         LEFT JOIN FETCH d.lignes l
         LEFT JOIN FETCH l.produit
+        LEFT JOIN FETCH l.criteres dc
+        LEFT JOIN FETCH dc.critere
         WHERE d.id = :id
     """)
     Optional<DemandeAchat> findAvecLignesById(@Param("id") Integer id);

@@ -12,6 +12,7 @@
 <table border="1">
     <thead>
     <tr>
+        <th>Référence</th>
         <th>ID</th>
         <th>Date</th>
         <th>Département</th>
@@ -23,6 +24,7 @@
     </thead>
     <tbody>
     <tr th:each="demande : ${demandes}">
+        <td th:text="${demande.reference}"></td>
         <td th:text="${demande.id}"></td>
         <td th:text="${demande.dateDemande}"></td>
         <td th:text="${demande.departement.libelle}"></td>
@@ -31,18 +33,20 @@
         <td th:text="${#lists.size(demande.lignes)}"></td>
         <td>
             <a th:href="@{/demandes-achat/{id}(id=${demande.id})}">Voir</a>
-            |
-            <a th:href="@{/demandes-achat/{id}/edit(id=${demande.id})}">Modifier</a>
-            |
-            <form th:action="@{/demandes-achat/{id}/delete(id=${demande.id})}"
+            <th:block th:if="${demande.statut == 'BROUILLON'}">
+                |
+                <a th:href="@{/demandes-achat/{id}/edit(id=${demande.id})}">Modifier</a>
+                |
+                <form th:action="@{/demandes-achat/{id}/delete(id=${demande.id})}"
                   method="post" style="display:inline"
                   onsubmit="return confirm('Supprimer cette demande ?')">
-                <button type="submit">Supprimer</button>
-            </form>
+                    <button type="submit">Supprimer</button>
+                </form>
+            </th:block>
         </td>
     </tr>
     <tr th:if="${#lists.isEmpty(demandes)}">
-        <td colspan="7">Aucune demande enregistrée.</td>
+        <td colspan="8">Aucune demande enregistrée.</td>
     </tr>
     </tbody>
 </table>

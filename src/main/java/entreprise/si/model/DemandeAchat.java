@@ -11,9 +11,13 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.Table;
+import jakarta.persistence.Transient;
+import jakarta.persistence.PostLoad;
+import jakarta.persistence.PostPersist;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
@@ -29,6 +33,9 @@ public class DemandeAchat {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Integer id;
+
+    @Transient
+    private String reference;
 
     @CreationTimestamp
     @Column(name = "date_demande", nullable = false)
@@ -59,5 +66,13 @@ public class DemandeAchat {
     public void retirerLigne(LigneDemande ligne) {
         lignes.remove(ligne);
         ligne.setDemandeAchat(null);
+    }
+
+    @PostLoad
+    @PostPersist
+    private void genererReference() {
+        if (id != null) {
+            reference = "DA-" + String.format(Locale.ROOT, "%010d", id);
+        }
     }
 }
