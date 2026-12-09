@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Modifier un inventaire - Gestion de stock</title>
+</head>
+<body>
+
+  <!-- En-tête -->
+  <header>
+    <h1>Modifier l'inventaire</h1>
+    <a href="inventaires.html">
+      <button type="button">← Retour à la liste</button>
+    </a>
+  </header>
+
+  <hr>
+
+  <!-- Avertissement : modification uniquement EN_COURS -->
+  <section>
+    <p>
+      <strong>⚠️ Attention :</strong> seuls les inventaires au statut
+      <strong>EN_COURS</strong> peuvent être modifiés.
+      Un inventaire validé est en lecture seule (la validation a écrasé le stock).
+    </p>
+  </section>
+
+  <hr>
+
+  <!-- Formulaire -->
+  <section>
+    <form id="form-inventaire" action="inventaire-modifier-traitement.php" method="POST">
+
+      <!-- Champ caché : identifiant de l'inventaire -->
+      <input type="hidden" id="id" name="id" value="1">
+
+      <!-- ============================================== -->
+      <!-- BLOC 1 : Informations générales                -->
+      <!-- ============================================== -->
+      <fieldset>
+        <legend>Informations générales</legend>
+
+        <!-- Référence (pré-remplie) -->
+        <div>
+          <label for="reference">Référence *</label><br>
+          <input
+            type="text"
+            id="reference"
+            name="reference"
+            maxlength="100"
+            required
+            value="INV-2024-0001"
+          >
+        </div>
+
+        <br>
+
+        <!-- Département (présélectionné, non modifiable) -->
+        <div>
+          <label for="id_departement">Département *</label><br>
+          <select id="id_departement" name="id_departement" required disabled>
+            <option value="1" selected>Informatique</option>
+            <option value="2">Ressources Humaines</option>
+            <option value="3">Comptabilité</option>
+            <option value="4">Logistique</option>
+          </select>
+          <input type="hidden" name="id_departement" value="1">
+          <p>
+            <em>
+              Le département n'est pas modifiable : les produits déjà inventoriés
+              appartiennent à ce département.
+            </em>
+          </p>
+        </div>
+
+        <br>
+
+        <!-- Observation (pré-remplie) -->
+        <div>
+          <label for="observation">Observation</label><br>
+          <textarea
+            id="observation"
+            name="observation"
+            rows="3"
+            cols="50"
+            placeholder="Ex : Inventaire trimestriel de mars 2024"
+          >Inventaire trimestriel de mars 2024</textarea>
+        </div>
+
+      </fieldset>
+
+      <hr>
+
+      <!-- ============================================== -->
+      <!-- BLOC 2 : Produits inventoriés                  -->
+      <!-- ============================================== -->
+      <fieldset>
+        <legend>Produits inventoriés</legend>
+
+        <p>
+          Modifie les quantités physiques comptées. L'écart est recalculé automatiquement.
+        </p>
+
+        <table border="1" id="table-details">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Produit *</th>
+              <th>Quantité théorique</th>
+              <th>Quantité physique *</th>
+              <th>Écart</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="tbody-details">
+            <!-- Les lignes seront ajoutées par JS au chargement -->
+          </tbody>
+          <tfoot>
+            <tr>
+              <th colspan="3">Total quantités physiques</th>
+              <th id="total-physique">0</th>
+              <th colspan="2"></th>
+            </tr>
+            <tr>
+              <th colspan="4">Nombre d'écarts</th>
+              <th id="total-ecarts" colspan="2">0</th>
+            </tr>
+          </tfoot>
+        </table>
+
+        <br>
+
+        <button type="button" id="btn-ajouter-ligne">+ Ajouter un produit</button>
+      </fieldset>
+
+      <hr>
+
+      <!-- ============================================== -->
+      <!-- BLOC 3 : Actions                               -->
+      <!-- ============================================== -->
+      <div>
+        <button type="submit">Enregistrer les modifications</button>
+
+        <a href="inventaire-details.html?id=1">
+          <button type="button">Annuler</button>
+        </a>
+      </div>
+
+      <p>
+        <em>
+          Les modifications ne changent pas le statut de l'inventaire :
+          il reste en <strong>EN_COURS</strong>.
+        </em>
+      </p>
+
+    </form>
+  </section>
+
+  <hr>
+
+  <footer>
+    <p>Les champs marqués d'un * sont obligatoires.</p>
+  </footer>
+
+  <!-- ============================================== -->
+  <!-- SCRIPT : logique dynamique du formulaire       -->
+  <!-- ============================================== -->
+  <script>
+    // ==========================================
+    // DONNÉES STATIQUES (à remplacer par Thymeleaf)
+    //
+    // ⚠️ INTÉGRATION THYMELEAF :
+    //   <script th:inline="javascript">
+    //     const PRODUITS = /*[[${produits}]]*/ [];
+    //     const DETAILS_EXISTANTS = /*[[${details}]]*/ [];
+    //   </script>
+    //
+    // Format attendu de PRODUITS :
+    // [
+    //   { id: 1, libelle: "Ordinateur portable HP", quantite_theorique: 12 },
+    //   ...
+    // ]
+    //
+    // Format attendu de DETAILS_EXISTANTS :
+    // [
+    //   { id_produit: 1, quantite_theorique: 12, quantite_physique: 10 },
+    //   { id_produit: 2, quantite_theorique: 30, quantite_physique: 30 },
+    //   ...
+    // ]
+    // ==========================================
+    const PRODUITS = [
+      { id: 1, libelle: 'Ordinateur portable HP', quantite_theorique: 12 },
+      { id: 2, libelle: 'Souris sans fil Logitech', quantite_theorique: 30 },
+      { id: 3, libelle: 'Clavier mécanique', quantite_theorique: 15 },
+      { id: 4, libelle: 'Imprimante Canon LBP', quantite_theorique: 5 },
+      { id: 5, libelle: 'Écran Dell 24 pouces', quantite_theorique: 8 }
+    ];
+
+    // Détails existants de l'inventaire (simulés)
+    const DETAILS_EXISTANTS = [
+      { id_produit: 1, quantite_theorique: 12, quantite_physique: 10 },
+      { id_produit: 2, quantite_theorique: 30, quantite_physique: 30 },
+      { id_produit: 3, quantite_theorique: 15, quantite_physique: 17 }
+    ];
+
+    // ==========================================
+    // ÉTAT
+    // ==========================================
+    let compteurLignes = 0;
+
+    // ==========================================
+    // RÉFÉRENCES DOM
+    // ==========================================
+    const tbodyDetails = document.getElementById('tbody-details');
+    const btnAjouterLigne = document.getElementById('btn-ajouter-ligne');
+    const totalPhysiqueEl = document.getElementById('total-physique');
+    const totalEcartsEl = document.getElementById('total-ecarts');
+    const formInventaire = document.getElementById('form-inventaire');
+
+    // ==========================================
+    // AJOUT D'UNE LIGNE
+    // ==========================================
+    function ajouterLigne(donneesInitiales = null) {
+      compteurLignes++;
+      const tr = document.createElement('tr');
+      tr.dataset.ligneId = compteurLignes;
+
+      // Numéro
+      const tdNum = document.createElement('td');
+      tdNum.textContent = compteurLignes;
+      tdNum.className = 'col-num';
+      tr.appendChild(tdNum);
+
+      // Produit (select)
+      const tdProduit = document.createElement('td');
+      const selectProduit = document.createElement('select');
+      selectProduit.name = `details[${compteurLignes}][id_produit]`;
+      selectProduit.required = true;
+      selectProduit.className = 'select-produit';
+
+      const optVide = document.createElement('option');
+      optVide.value = '';
+      optVide.textContent = '-- Choisir un produit --';
+      selectProduit.appendChild(optVide);
+
+      PRODUITS.forEach(p => {
+        const opt = document.createElement('option');
+        opt.value = p.id;
+        opt.textContent = p.libelle;
+        opt.dataset.theorique = p.quantite_theorique;
+
+        if (donneesInitiales && donneesInitiales.id_produit === p.id) {
+          opt.selected = true;
+        }
+
+        selectProduit.appendChild(opt);
+      });
+
+      // Quand on change de produit, on met à jour la théorique
+      selectProduit.addEventListener('change', () => {
+        const optionChoisie = selectProduit.options[selectProduit.selectedIndex];
+        const theorique = optionChoisie.dataset.theorique || '0';
+        const tdTheorique = tr.querySelector('.col-theorique');
+        tdTheorique.textContent = theorique;
+        tdTheorique.dataset.theorique = theorique;
+
+        const inputPhysique = tr.querySelector('.input-physique');
+        mettreAJourEcartLigne(tr, inputPhysique, parseInt(theorique, 10));
+        recalculerTotaux();
+      });
+
+      tdProduit.appendChild(selectProduit);
+      tr.appendChild(tdProduit);
+
+      // Quantité théorique (lecture seule)
+      const tdTheorique = document.createElement('td');
+      tdTheorique.className = 'col-theorique';
+      if (donneesInitiales) {
+        tdTheorique.textContent = donneesInitiales.quantite_theorique;
+        tdTheorique.dataset.theorique = donneesInitiales.quantite_theorique;
+      } else {
+        tdTheorique.textContent = '—';
+        tdTheorique.dataset.theorique = '0';
+      }
+      tr.appendChild(tdTheorique);
+
+      // Quantité physique (input)
+      const tdPhysique = document.createElement('td');
+      const inputPhysique = document.createElement('input');
+      inputPhysique.type = 'number';
+      inputPhysique.name = `details[${compteurLignes}][quantite_physique]`;
+      inputPhysique.min = 0;
+      inputPhysique.required = true;
+      inputPhysique.className = 'input-physique';
+
+      if (donneesInitiales) {
+        inputPhysique.value = donneesInitiales.quantite_physique;
+      } else {
+        inputPhysique.value = 0;
+      }
+
+      inputPhysique.addEventListener('input', () => {
+        const theorique = parseInt(tr.querySelector('.col-theorique').dataset.theorique, 10) || 0;
+        mettreAJourEcartLigne(tr, inputPhysique, theorique);
+        recalculerTotaux();
+      });
+
+      tdPhysique.appendChild(inputPhysique);
+      tr.appendChild(tdPhysique);
+
+      // Écart
+      const tdEcart = document.createElement('td');
+      tdEcart.className = 'col-ecart';
+      tdEcart.textContent = '—';
+      tr.appendChild(tdEcart);
+
+      // Action (supprimer)
+      const tdAction = document.createElement('td');
+      const btnSupprimer = document.createElement('button');
+      btnSupprimer.type = 'button';
+      btnSupprimer.textContent = 'Supprimer';
+      btnSupprimer.addEventListener('click', () => {
+        tr.remove();
+        recalculerTotaux();
+        renumeroterLignes();
+      });
+      tdAction.appendChild(btnSupprimer);
+      tr.appendChild(tdAction);
+
+      tbodyDetails.appendChild(tr);
+
+      // Si données initiales, calculer l'écart tout de suite
+      if (donneesInitiales) {
+        mettreAJourEcartLigne(
+          tr,
+          inputPhysique,
+          donneesInitiales.quantite_theorique
+        );
+      }
+
+      recalculerTotaux();
+    }
+
+    // ==========================================
+    // MISE À JOUR DE L'ÉCART
+    // ==========================================
+    function mettreAJourEcartLigne(tr, inputPhysique, theorique) {
+      const tdEcart = tr.querySelector('.col-ecart');
+      const valeurSaisie = inputPhysique.value;
+
+      if (valeurSaisie === '' || valeurSaisie === null) {
+        tdEcart.textContent = '—';
+        tdEcart.style.color = '';
+        tdEcart.style.fontWeight = '';
+        return;
+      }
+
+      const physique = parseInt(valeurSaisie, 10);
+      if (isNaN(physique)) {
+        tdEcart.textContent = '—';
+        return;
+      }
+
+      const ecart = physique - theorique;
+      tdEcart.textContent = ecart > 0 ? `+${ecart}` : ecart;
+
+      if (ecart === 0) {
+        tdEcart.style.color = '#0e9f6e';
+        tdEcart.style.fontWeight = 'normal';
+      } else if (ecart > 0) {
+        tdEcart.style.color = '#2563eb';
+        tdEcart.style.fontWeight = 'bold';
+      } else {
+        tdEcart.style.color = '#b91c1c';
+        tdEcart.style.fontWeight = 'bold';
+      }
+    }
+
+    // ==========================================
+    // RENUMÉROTATION
+    // ==========================================
+    function renumeroterLignes() {
+      const lignes = tbodyDetails.querySelectorAll('tr');
+      lignes.forEach((tr, index) => {
+        const cellNum = tr.querySelector('.col-num');
+        if (cellNum) {
+          cellNum.textContent = index + 1;
+        }
+      });
+    }
+
+    // ==========================================
+    // RECALCUL DES TOTAUX
+    // ==========================================
+    function recalculerTotaux() {
+      let totalPhysique = 0;
+      let nbEcarts = 0;
+
+      const lignes = tbodyDetails.querySelectorAll('tr');
+
+      lignes.forEach(tr => {
+        const input = tr.querySelector('.input-physique');
+        const theorique = parseInt(tr.querySelector('.col-theorique').dataset.theorique, 10) || 0;
+
+        if (input && input.value !== '') {
+          const physique = parseInt(input.value, 10);
+          if (!isNaN(physique)) {
+            totalPhysique += physique;
+            if (physique !== theorique) {
+              nbEcarts++;
+            }
+          }
+        }
+      });
+
+      totalPhysiqueEl.textContent = totalPhysique;
+      totalEcartsEl.textContent = nbEcarts;
+    }
+
+    // ==========================================
+    // VALIDATION AVANT SUBMIT
+    // ==========================================
+    function validerFormulaire(event) {
+      const lignes = tbodyDetails.querySelectorAll('tr');
+
+      if (lignes.length === 0) {
+        event.preventDefault();
+        alert('Ajoute au moins un produit à l\'inventaire.');
+        return;
+      }
+
+      const produitsSelectionnes = [];
+      let doublonDetecte = false;
+
+      lignes.forEach(tr => {
+        const selectProduit = tr.querySelector('.select-produit');
+        const val = selectProduit.value;
+
+        if (val) {
+          if (produitsSelectionnes.includes(val)) {
+            doublonDetecte = true;
+          } else {
+            produitsSelectionnes.push(val);
+          }
+        }
+      });
+
+      if (doublonDetecte) {
+        event.preventDefault();
+        alert('Un même produit ne peut pas apparaître deux fois. Fusionne les quantités.');
+      }
+    }
+
+    // ==========================================
+    // ÉVÉNEMENTS
+    // ==========================================
+    btnAjouterLigne.addEventListener('click', () => ajouterLigne());
+    formInventaire.addEventListener('submit', validerFormulaire);
+
+    // ==========================================
+    // INITIALISATION
+    // ==========================================
+
+    // Charger les détails existants (simulés ici, à remplacer par du PHP)
+    DETAILS_EXISTANTS.forEach(detail => {
+      ajouterLigne(detail);
+    });
+  </script>
+
+</body>
+</html>
