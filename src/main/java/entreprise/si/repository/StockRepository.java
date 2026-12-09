@@ -3,7 +3,18 @@ package entreprise.si.repository;
 import entreprise.si.model.Stock;
 import java.util.List;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
 
 public interface StockRepository extends JpaRepository<Stock, Integer> {
     List<Stock> findByDepartementId(Integer departementId);
+
+    @Query("""
+        SELECT s
+        FROM Stock s
+        JOIN FETCH s.produit
+        JOIN FETCH s.departement
+        WHERE s.quantite <= s.stockMinimum
+        ORDER BY s.departement.libelle, s.produit.libelle
+    """)
+    List<Stock> findStocksEnAlerte();
 }

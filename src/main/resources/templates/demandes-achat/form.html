@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title th:text="${demande.id == null ? 'Nouvelle demande' : 'Modifier la demande'}"></title>
+</head>
+<body>
+<h1 th:text="${demande.id == null ? 'Nouvelle demande d\'achat' : 'Modifier la demande d\'achat'}"></h1>
+
+<form th:action="${demande.id == null ? '/demandes-achat' : '/demandes-achat/' + demande.id}"
+      method="post">
+    <p>
+        <label>Département
+            <select name="departementId" required>
+                <option th:each="departement : ${departements}"
+                        th:value="${departement.id}"
+                        th:text="${departement.libelle}"
+                        th:selected="${demande.departement != null and demande.departement.id == departement.id}">
+                </option>
+            </select>
+        </label>
+    </p>
+    <p>
+        <label>Utilisateur
+            <select name="utilisateurId" required>
+                <option th:each="utilisateur : ${utilisateurs}"
+                        th:value="${utilisateur.id}"
+                        th:text="${utilisateur.login}"
+                        th:selected="${demande.utilisateur != null and demande.utilisateur.id == utilisateur.id}">
+                </option>
+            </select>
+        </label>
+    </p>
+    <p>
+        <label>Motif
+            <textarea name="motif" required th:text="${demande.motif}"></textarea>
+        </label>
+    </p>
+    <div th:if="${demande.id == null}">
+        <p>
+            <label>Produit
+                <select name="produitId">
+                    <option value="">Aucun produit</option>
+                    <option th:each="produit : ${produits}"
+                            th:value="${produit.id}"
+                            th:text="${produit.libelle}">
+                    </option>
+                </select>
+            </label>
+        </p>
+        <p>
+            <label>Quantité demandée
+                <input type="number" name="quantite" min="1">
+            </label>
+        </p>
+    </div>
+    <button type="submit">Enregistrer</button>
+    <a th:href="@{/demandes-achat}">Annuler</a>
+</form>
+</body>
+</html>
