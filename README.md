@@ -110,4 +110,4 @@ Gère la clôture du cycle d'achat : livraison, anomalies et comptabilité.
 
 * [ ] **Schéma SQL (`table.sql` / `data.sql`)** : Synchroniser toutes les nouvelles tables avant le merge car `spring.jpa.hibernate.ddl-auto=validate` fera échouer le démarrage si une entité ne correspond pas exactement à la base PostgreSQL.
 * [ ] **Requêtes JPA** : Toujours utiliser `JOIN FETCH` ou `@EntityGraph` dans les repositories pour les relations affichées dans Thymeleaf (`spring.jpa.open-in-view=false`).
-* [ ] **Sécurité & Rôles** : Vérifier chaque écran créé avec la checklist des 6 rôles (`ADMIN`, `RH`, `MANAGER`, `GESTIONNAIRE_STOCK`, `ACHETEUR`, `COMPTABLE`).
+* [ ] **Sécurité & Rôles** : Vérifier chaque écran créé avec la checklist des 6 rôles (`ADMIN`, `RH`, `MANAGER`, `GESTIONNAIRE_STOCK`, `ACHETEUR`, `COMPTABLE`)
