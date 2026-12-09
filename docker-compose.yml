@@ -1,7 +1,7 @@
 services:
   postgres:
     image: postgres:17
-    container_name: entreprise-postgres
+    container_name: stock-postgres
     restart: unless-stopped
 
     environment:
