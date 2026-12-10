@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Tableau de bord gestionnaire</title>
+</head>
+<body>
+<h1>Tableau de bord gestionnaire</h1>
+<p th:if="${userConnecte != null}">
+    Connecté : <span th:text="${userConnecte.login}"></span>
+    | <a th:href="@{/logout}">Déconnexion</a>
+</p>
+
+<h2>À traiter</h2>
+<p>Demandes en attente de validation :
+    <strong th:text="${nombreDemandesEnAttente}">0</strong>
+</p>
+<p>Alertes de stock : <strong th:text="${stocksEnAlerte}">0</strong></p>
+
+<h2>Demandes à valider</h2>
+<table>
+    <thead>
+    <tr>
+        <th>Numéro</th>
+        <th>Date</th>
+        <th>Département</th>
+        <th>Demandeur</th>
+        <th>Produits</th>
+        <th>Action</th>
+    </tr>
+    </thead>
+    <tbody>
+    <tr th:each="demande : ${demandesEnAttente}">
+        <td th:text="${demande.id}"></td>
+        <td th:text="${demande.dateDemande}"></td>
+        <td th:text="${demande.departement.libelle}"></td>
+        <td th:text="${demande.utilisateur.login}"></td>
+        <td>
+            <ul>
+                <li th:each="ligne : ${demande.lignes}"
+                    th:text="${ligne.produit.libelle + ' — quantité : ' + ligne.quantite}"></li>
+            </ul>
+        </td>
+        <td><a th:href="@{/demandes-achat/{id}(id=${demande.id})}">Ouvrir la demande</a></td>
+    </tr>
+    <tr th:if="${#lists.isEmpty(demandesEnAttente)}">
+        <td colspan="6">Aucune demande en attente de validation.</td>
+    </tr>
+    </tbody>
+</table>
+
+<h2>Liens utiles</h2>
+<ul>
+    <li><a th:href="@{/demandes-achat}">Toutes les demandes d’achat</a></li>
+    <li><a th:href="@{/stocks}">Stocks</a></li>
+    <li><a th:href="@{/produits}">Produits</a></li>
+</ul>
+</body>
+</html>

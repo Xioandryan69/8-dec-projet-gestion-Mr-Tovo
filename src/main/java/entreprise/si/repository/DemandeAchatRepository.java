@@ -18,6 +18,18 @@ public interface DemandeAchatRepository extends JpaRepository<DemandeAchat, Inte
         LEFT JOIN FETCH d.utilisateur
         LEFT JOIN FETCH d.lignes l
         LEFT JOIN FETCH l.produit
+        WHERE d.statut = :statut
+        ORDER BY d.dateDemande
+    """)
+    List<DemandeAchat> findAllByStatutAvecLignes(@Param("statut") String statut);
+
+    @Query("""
+        SELECT DISTINCT d
+        FROM DemandeAchat d
+        LEFT JOIN FETCH d.departement
+        LEFT JOIN FETCH d.utilisateur
+        LEFT JOIN FETCH d.lignes l
+        LEFT JOIN FETCH l.produit
         ORDER BY d.dateDemande DESC
     """)
     List<DemandeAchat> findAllAvecLignes();
