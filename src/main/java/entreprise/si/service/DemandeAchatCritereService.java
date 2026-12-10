@@ -96,6 +96,18 @@ public class DemandeAchatCritereService {
     }
 
     @Transactional
+    public DemandeAchatCritere modifierValeur(Integer critereDemandeId, String valeur) {
+        if (valeur == null || valeur.isBlank()) {
+            throw new IllegalArgumentException("La valeur du critère est obligatoire.");
+        }
+        DemandeAchatCritere lien = demandeAchatCritereRepository.findById(critereDemandeId)
+                .orElseThrow(() -> new IllegalArgumentException(
+                        "Critère de demande introuvable : " + critereDemandeId));
+        lien.setValeur(valeur.trim());
+        return demandeAchatCritereRepository.save(lien);
+    }
+
+    @Transactional
     public void supprimerCritere(Integer critereDemandeId) {
         demandeAchatCritereRepository.deleteById(critereDemandeId);
     }

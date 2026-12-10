@@ -101,38 +101,80 @@ public class DemandeAchatController {
     @PostMapping
     public String save(@RequestParam Integer departementId,
             @RequestParam String motif,
-            @RequestParam(required = false) Integer produitId,
-            @RequestParam(required = false) Integer quantite,
+            @RequestParam(required = false) List<Integer> produitIds,
+            @RequestParam(required = false) List<Integer> quantites,
+            @RequestParam(required = false) List<Integer> critereLigneIndexes,
             @RequestParam(required = false) List<String> critereLibelles,
             @RequestParam(required = false) List<String> critereValeurs,
             HttpSession session) {
+        int nombreLignes = produitIds == null ? 0 : produitIds.size();
+        if (nombreLignes == 0 || quantites == null || quantites.size() != nombreLignes) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST, "Ajoutez au moins un produit avec une quantité valide.");
+        }
+        if ((critereLigneIndexes == null ? 0 : critereLigneIndexes.size())
+                != (critereLibelles == null ? 0 : critereLibelles.size())
+                || (critereLigneIndexes == null ? 0 : critereLigneIndexes.size())
+                != (critereValeurs == null ? 0 : critereValeurs.size())) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST, "Les critères des produits sont incomplets.");
+        }
+        if (new java.util.HashSet<>(produitIds).size() != nombreLignes) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST, "Un même produit ne peut apparaître qu'une seule fois.");
+        }
+        for (int i = 0; i < nombreLignes; i++) {
+            if (produitIds.get(i) == null || quantites.get(i) == null || quantites.get(i) <= 0) {
+                throw new ResponseStatusException(
+                        HttpStatus.BAD_REQUEST, "Chaque produit doit avoir une quantité supérieure à zéro.");
+            }
+        }
+        if (critereLigneIndexes != null) {
+            for (Integer index : critereLigneIndexes) {
+                if (index == null || index < 0 || index >= nombreLignes) {
+                    throw new ResponseStatusException(
+                            HttpStatus.BAD_REQUEST, "Un critère est associé à un produit invalide.");
+                }
+            }
+            for (int i = 0; i < critereLigneIndexes.size(); i++) {
+                if (critereLibelles.get(i) == null || critereValeurs.get(i) == null) {
+                    throw new ResponseStatusException(
+                            HttpStatus.BAD_REQUEST, "Chaque critère doit avoir un nom et une valeur.");
+                }
+            }
+        }
+
+        List<Produit> produitsDemandes = produitIds.stream().map(this::findProduit).toList();
         DemandeAchat demande = new DemandeAchat();
         demande.setDepartement(findDepartement(departementId));
         demande.setUtilisateur(utilisateurConnecte(session));
         demande.setMotif(motif);
         demande = demandeAchatService.save(demande);
 
-        if (produitId != null && quantite != null) {
+        List<LigneDemande> lignesEnregistrees = new ArrayList<>();
+        for (int i = 0; i < nombreLignes; i++) {
             LigneDemande ligne = new LigneDemande();
-            ligne.setProduit(findProduit(produitId));
-            ligne.setQuantite(quantite);
+            ligne.setProduit(produitsDemandes.get(i));
+            ligne.setQuantite(quantites.get(i));
             demande = demandeAchatService.ajouterLigne(demande, ligne);
+            Integer produitId = produitsDemandes.get(i).getId();
+            lignesEnregistrees.add(demande.getLignes().stream()
+                    .filter(item -> item.getProduit().getId().equals(produitId))
+                    .findFirst()
+                    .orElseThrow(() -> new IllegalStateException(
+                            "Impossible de récupérer la ligne ajoutée.")));
+        }
 
-            if (critereLibelles != null && critereValeurs != null) {
-                LigneDemande ligneEnregistree = demande.getLignes().stream()
-                        .filter(item -> item.getProduit().getId().equals(produitId))
-                        .findFirst()
-                        .orElseThrow(() -> new IllegalStateException(
-                                "Impossible de récupérer la ligne ajoutée."));
-                for (int i = 0; i < critereLibelles.size(); i++) {
-                    String libelle = critereLibelles.get(i).trim();
-                    String valeur = i < critereValeurs.size() ? critereValeurs.get(i).trim() : "";
-                    if (!libelle.isBlank() && !valeur.isBlank()) {
-                        entreprise.si.model.Critere critere = demandeAchatCritereService
-                                .creerOuRecupererCritere(libelle);
-                        demandeAchatCritereService.ajouterCritere(
-                                ligneEnregistree.getId(), critere.getId(), valeur);
-                    }
+        if (critereLigneIndexes != null) {
+            for (int i = 0; i < critereLigneIndexes.size(); i++) {
+                String libelle = critereLibelles.get(i).trim();
+                String valeur = critereValeurs.get(i).trim();
+                if (!libelle.isBlank() && !valeur.isBlank()) {
+                    entreprise.si.model.Critere critere = demandeAchatCritereService
+                            .creerOuRecupererCritere(libelle);
+                    demandeAchatCritereService.ajouterCritere(
+                            lignesEnregistrees.get(critereLigneIndexes.get(i)).getId(),
+                            critere.getId(), valeur);
                 }
             }
         }
@@ -187,6 +229,16 @@ public class DemandeAchatController {
                 "id", lien.getId(),
                 "libelle", lien.getCritere().getLibelle(),
                 "valeur", lien.getValeur()));
+    }
+
+    @org.springframework.web.bind.annotation.PutMapping("/api/criteres-demandes/{id}")
+    @org.springframework.web.bind.annotation.ResponseBody
+    public ResponseEntity<Map<String, Object>> modifierCritereAjax(
+            @PathVariable Integer id,
+            @RequestParam String valeur) {
+        entreprise.si.model.DemandeAchatCritere lien =
+                demandeAchatCritereService.modifierValeur(id, valeur);
+        return ResponseEntity.ok(Map.of("id", lien.getId(), "valeur", lien.getValeur()));
     }
 
     @PostMapping("/api/criteres")
