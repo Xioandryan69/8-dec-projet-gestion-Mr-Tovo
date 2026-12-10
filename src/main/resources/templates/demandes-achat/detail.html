@@ -75,24 +75,25 @@
 </form>
 
 <h2>Actions</h2>
-<a th:href="@{/demandes-achat/{id}/fournisseurs(id=${demande.id})}">
+<form th:if="${demande.statut == 'BROUILLON' and session.userConnecte != null
+               and session.userConnecte.id == demande.utilisateur.id}"
+      th:action="@{/demandes-achat/{id}/soumettre(id=${demande.id})}" method="post"
+      style="display:inline">
+    <button type="submit">Soumettre au gestionnaire</button>
+</form>
+<form th:if="${demande.statut == 'EN_ATTENTE_GESTIONNAIRE'
+               and session.userConnecte != null
+               and (session.userConnecte.role.libelle == 'GESTIONNAIRE'
+                    or session.userConnecte.role.libelle == 'ADMIN'
+                    or session.userConnecte.role.libelle == 'ADMINISTRATEUR')}"
+      th:action="@{/demandes-achat/{id}/valider-gestionnaire(id=${demande.id})}"
+      method="post" style="display:inline">
+    <button type="submit">Valider (Gestionnaire)</button>
+</form>
+<a th:if="${demande.statut == 'VALIDEE_GESTIONNAIRE' or demande.statut == 'ENVOYEE'}"
+   th:href="@{/demandes-achat/{id}/fournisseurs(id=${demande.id})}">
     Sélectionner et envoyer aux fournisseurs
 </a>
-<form th:action="@{/demandes-achat/{id}/valider(id=${demande.id})}" method="post"
-      style="display:inline">
-    <button type="submit">Valider</button>
-</form>
-<form th:action="@{/demandes-achat/{id}/statut(id=${demande.id})}" method="post"
-      style="display:inline">
-    <select name="statut">
-        <option value="BROUILLON">BROUILLON</option>
-        <option value="ENVOYEE">ENVOYEE</option>
-        <option value="EN_EVALUATION">EN_EVALUATION</option>
-        <option value="CLOTUREE">CLOTUREE</option>
-        <option value="ANNULEE">ANNULEE</option>
-    </select>
-    <button type="submit">Changer le statut</button>
-</form>
 
 <p><a th:href="@{/demandes-achat}">Retour à la liste</a></p>
 

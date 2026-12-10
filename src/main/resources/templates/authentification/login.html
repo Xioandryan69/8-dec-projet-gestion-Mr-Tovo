@@ -11,27 +11,19 @@
         <div class="login-card">
             <h1>Connexion</h1>
 
-            <!-- Message d'erreur -->
-            <div th:if="${param.error}" class="alert alert-error">
-                Identifiant ou mot de passe incorrect.
-            </div>
+            <!-- Message d'erreur (renvoyé par le controller) -->
+            <div th:if="${errorMessage}" class="alert alert-error" th:text="${errorMessage}"></div>
 
-            <!-- Message de déconnexion -->
-            <div th:if="${param.logout}" class="alert alert-success">
-                Vous avez été déconnecté avec succès.
-            </div>
-
-            <!-- Message de session expirée -->
-            <div th:if="${param.expired}" class="alert alert-warning">
-                Votre session a expiré, veuillez vous reconnecter.
-            </div>
+            <!-- Message de déconnexion (via ?logout=true dans l'URL) -->
+            <div th:if="${logoutMessage}" class="alert alert-success" th:text="${logoutMessage}"></div>
 
             <form th:action="@{/login}" method="post" class="login-form">
+
                 <div class="form-group">
                     <label for="username">Nom d'utilisateur</label>
                     <input type="text"
                            id="username"
-                           name="username"
+                           name="login"
                            placeholder="Entrez votre identifiant"
                            required
                            autofocus>
@@ -41,14 +33,9 @@
                     <label for="password">Mot de passe</label>
                     <input type="password"
                            id="password"
-                           name="password"
+                           name="motDePasse"
                            placeholder="Entrez votre mot de passe"
                            required>
-                </div>
-
-                <div class="form-group form-check">
-                    <input type="checkbox" id="remember-me" name="remember-me">
-                    <label for="remember-me">Se souvenir de moi</label>
                 </div>
 
                 <button type="submit" class="btn-login">Se connecter</button>
