@@ -38,17 +38,23 @@
         <li th:each="critereDemande : ${ligne.criteres}" th:data-id="${critereDemande.id}">
             <span th:text="${critereDemande.critere.libelle}"></span> :
             <strong class="valeur-critere-affichee" th:text="${critereDemande.valeur}"></strong>
-            <input class="valeur-critere-modifiee" th:value="${critereDemande.valeur}"
+            <input th:if="${demande.statut == 'BROUILLON'}"
+                   class="valeur-critere-modifiee" th:value="${critereDemande.valeur}"
                    style="display:none">
-            <button type="button" class="modifier-critere-ligne">Modifier</button>
-            <button type="button" class="enregistrer-critere-ligne" style="display:none">Enregistrer</button>
-            <button type="button" class="annuler-modification-critere" style="display:none">Annuler</button>
-            <button type="button" class="supprimer-critere-ligne"
+            <button th:if="${demande.statut == 'BROUILLON'}"
+                    type="button" class="modifier-critere-ligne">Modifier</button>
+            <button th:if="${demande.statut == 'BROUILLON'}"
+                    type="button" class="enregistrer-critere-ligne" style="display:none">Enregistrer</button>
+            <button th:if="${demande.statut == 'BROUILLON'}"
+                    type="button" class="annuler-modification-critere" style="display:none">Annuler</button>
+            <button th:if="${demande.statut == 'BROUILLON'}"
+                    type="button" class="supprimer-critere-ligne"
                     th:data-id="${critereDemande.id}">Supprimer</button>
         </li>
         <li th:if="${#lists.isEmpty(ligne.criteres)}">Aucun critère renseigné.</li>
     </ul>
-    <div class="ajout-critere-ligne" th:data-ligne-id="${ligne.id}">
+    <div th:if="${demande.statut == 'BROUILLON'}"
+         class="ajout-critere-ligne" th:data-ligne-id="${ligne.id}">
         <select class="critere-existant" required>
             <option value="">Sélectionner un critère</option>
             <option th:each="critere : ${criteres}"
@@ -64,8 +70,9 @@
     <p class="message-criteres" role="status" aria-live="polite"></p>
 </div>
 
-<h3>Ajouter une ligne</h3>
-<form th:action="@{/demandes-achat/{id}/lignes(id=${demande.id})}" method="post">
+<h3 th:if="${demande.statut == 'BROUILLON'}">Ajouter une ligne</h3>
+<form th:if="${demande.statut == 'BROUILLON'}"
+      th:action="@{/demandes-achat/{id}/lignes(id=${demande.id})}" method="post">
     <label>Produit
         <select name="produitId" required>
             <option th:each="produit : ${produits}"
@@ -80,58 +87,6 @@
     <button type="submit">Ajouter</button>
 </form>
 
-<h2>Satisfaction depuis le stock interne</h2>
-<form th:if="${demande.statut != 'CLOTUREE' and demande.statut != 'ANNULEE'}"
-      th:action="@{/demandes-achat/{id}/satisfaire-stock(id=${demande.id})}" method="post">
-    <label>Utilisateur gestionnaire
-        <select name="utilisateurId">
-            <option value="">Non renseigné</option>
-            <option th:each="utilisateur : ${utilisateurs}"
-                    th:value="${utilisateur.id}"
-                    th:text="${utilisateur.login}"></option>
-        </select>
-    </label>
-    <button type="submit"
-            onclick="return confirm('Vérifier la disponibilité et satisfaire cette demande depuis le stock ?')">
-        Vérifier / satisfaire depuis le stock
-    </button>
-</form>
-
-<h2>Enregistrer une livraison</h2>
-<form th:if="${demande.statut != 'CLOTUREE'}"
-      th:action="@{/demandes-achat/{id}/livraison(id=${demande.id})}" method="post">
-    <label>Utilisateur ayant réceptionné
-        <select name="utilisateurId">
-            <option value="">Non renseigné</option>
-            <option th:each="utilisateur : ${utilisateurs}"
-                    th:value="${utilisateur.id}"
-                    th:text="${utilisateur.login}"></option>
-        </select>
-    </label>
-    <table border="1">
-        <thead>
-        <tr>
-            <th>Produit</th>
-            <th>Quantité demandée</th>
-            <th>Quantité livrée</th>
-        </tr>
-        </thead>
-        <tbody>
-        <tr th:each="ligne : ${demande.lignes}">
-            <td th:text="${ligne.produit.libelle}"></td>
-            <td th:text="${ligne.quantite}"></td>
-            <td>
-                <input type="hidden" name="produitIds" th:value="${ligne.produit.id}">
-                <input type="number" name="quantitesLivrees" min="1"
-                       th:max="${ligne.quantite}" required>
-            </td>
-        </tr>
-        </tbody>
-    </table>
-    <button type="submit">Enregistrer la livraison</button>
-</form>
-<p th:if="${demande.statut == 'CLOTUREE'}">Cette demande est déjà clôturée.</p>
-
 <h2>Actions</h2>
 
 <a th:href="@{/fournisseurs/comparaison/{id}(id=${demande.id})}">
@@ -145,19 +100,6 @@
       th:action="@{/demandes-achat/{id}/soumettre(id=${demande.id})}" method="post"
       style="display:inline">
     <button type="submit">Valider</button>
-</form>
-<form th:action="@{/demandes-achat/{id}/statut(id=${demande.id})}" method="post"
-      style="display:inline">
-    <select name="statut">
-        <option value="BROUILLON">BROUILLON</option>
-        <option value="ENVOYEE">ENVOYEE</option>
-        <option value="EN_EVALUATION">EN_EVALUATION</option>
-        <option value="VALIDEE_GESTIONNAIRE">VALIDEE_GESTIONNAIRE</option>
-        <option value="LIVREE">LIVREE</option>
-        <option value="CLOTUREE">CLOTUREE</option>
-        <option value="ANNULEE">ANNULEE</option>
-    </select>
-    <button type="submit">Changer le statut</button>
 </form>
 <a th:if="${demande.statut == 'VALIDEE_GESTIONNAIRE' or demande.statut == 'ENVOYEE'}"
    th:href="@{/demandes-achat/{id}/fournisseurs(id=${demande.id})}">
