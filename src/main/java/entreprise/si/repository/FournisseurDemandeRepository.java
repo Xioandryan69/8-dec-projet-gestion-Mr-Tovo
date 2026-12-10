@@ -26,6 +26,14 @@ public interface FournisseurDemandeRepository extends JpaRepository<FournisseurD
                        @Param("statut") String statut,
                        @Param("dateEnvoi") LocalDateTime dateEnvoi);
 
+    @Modifying
+    @Query("""
+        UPDATE FournisseurDemande fd
+        SET fd.statut = 'EN_COURS', fd.dateEnvoi = null
+        WHERE fd.id = :id AND fd.statut = 'ECHEC'
+    """)
+    int marquerEnCoursSiEchec(@Param("id") Integer id);
+
     @Query("""
         SELECT DISTINCT fd
         FROM FournisseurDemande fd

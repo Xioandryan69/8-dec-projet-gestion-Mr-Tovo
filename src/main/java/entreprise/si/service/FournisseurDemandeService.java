@@ -133,6 +133,39 @@ public class FournisseurDemandeService {
             fd.getLignes().add(detailFournisseurDemandeRepository.save(detail));
         }
 
+        fd.setStatut("EN_COURS");
+        fd = fournisseurDemandeRepository.save(fd);
+        planifierEnvoi(fd, demande, lignesSelectionnees);
+        return fd;
+    }
+
+    @Transactional
+    public FournisseurDemande reenvoyer(Integer fournisseurDemandeId) {
+        FournisseurDemande fd = fournisseurDemandeRepository.findCompletById(fournisseurDemandeId)
+                .orElseThrow(() -> new IllegalArgumentException(
+                        "Demande fournisseur introuvable : " + fournisseurDemandeId));
+        if (!"ECHEC".equals(fd.getStatut())) {
+            throw new IllegalStateException("Seuls les envois en échec peuvent être renvoyés.");
+        }
+        if (fournisseurReponseRepository.findByFournisseurDemandeId(fournisseurDemandeId).isPresent()) {
+            throw new IllegalStateException("Une réponse fournisseur existe déjà pour cet envoi.");
+        }
+        if (fournisseurDemandeRepository.marquerEnCoursSiEchec(fournisseurDemandeId) == 0) {
+            throw new IllegalStateException("L'envoi a déjà été relancé ou son statut a changé.");
+        }
+
+        fd.setStatut("EN_COURS");
+        fd.setDateEnvoi(null);
+        List<LigneDemande> lignes = fd.getLignes().stream()
+                .map(DetailFournisseurDemande::getLigneDemande)
+                .toList();
+        planifierEnvoi(fd, fd.getDemandeAchat(), lignes);
+        return fd;
+    }
+
+    private void planifierEnvoi(FournisseurDemande fd,
+                               DemandeAchat demande,
+                               List<LigneDemande> lignesSelectionnees) {
         List<DemandeAchatCritere> criteres = lignesSelectionnees.stream()
                 .flatMap(ligne -> demandeAchatCritereRepository.findByLigneId(ligne.getId()).stream())
                 .toList();
@@ -147,10 +180,8 @@ public class FournisseurDemandeService {
                                 .reduce((left, right) -> left + "; " + right)
                                 .orElse("")))
                 .toList();
-        fd.setStatut("EN_COURS");
-        fd = fournisseurDemandeRepository.save(fd);
         Integer fournisseurDemandeId = fd.getId();
-        String emailFournisseur = fournisseur.getEmail();
+        String emailFournisseur = fd.getFournisseur().getEmail();
         Integer idDemande = demande.getId();
         String motif = demande.getMotif();
         String reference = fd.getReference();
@@ -169,7 +200,6 @@ public class FournisseurDemandeService {
                 }
             }
         });
-        return fd;
     }
 
     private void finaliserEnvoiAsynchrone(Integer fournisseurDemandeId, Throwable failure) {

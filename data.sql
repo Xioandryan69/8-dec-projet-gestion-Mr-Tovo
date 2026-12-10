@@ -180,7 +180,7 @@ VALUES
  'Adresse de test', 1, 'NORMAL'),
 
 (2, 'TEST - Fournisseur a risque',
- 'test.risque@example.test', '0340000002',
+ 'nyandomm6@gmail.com', '0340000002',
  'Adresse de test', 2, 'A_RISQUE'),
 
 (3, 'TEST - Sans reponse',

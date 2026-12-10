@@ -56,6 +56,11 @@
                         style="color: red;">
                     Échec de l'envoi par email. Veuillez réessayer.
                 </strong>
+                <form th:if="${envoi.statut == 'ECHEC' and reponse == null}"
+                      th:action="@{/demandes-achat/fournisseur-demandes/{id}/renvoyer(id=${envoi.id})}"
+                      method="post">
+                    <button type="submit">Renvoyer le courriel</button>
+                </form>
                 <form th:if="${reponse == null}"
                       th:action="@{/demandes-achat/fournisseur-demandes/{id}/recevoir(id=${envoi.id})}"
                       method="post" enctype="multipart/form-data">

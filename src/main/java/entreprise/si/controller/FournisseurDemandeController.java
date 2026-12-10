@@ -92,6 +92,19 @@ public class FournisseurDemandeController {
         return "redirect:/demandes-achat/" + id + "/fournisseurs";
     }
 
+    @PostMapping("/fournisseur-demandes/{id}/renvoyer")
+    public String renvoyer(@PathVariable Integer id) {
+        FournisseurDemande envoi;
+        try {
+            envoi = fournisseurDemandeService.reenvoyer(id);
+        } catch (IllegalArgumentException exception) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, exception.getMessage(), exception);
+        } catch (IllegalStateException exception) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, exception.getMessage(), exception);
+        }
+        return "redirect:/demandes-achat/" + envoi.getDemandeAchat().getId() + "/fournisseurs";
+    }
+
     @GetMapping("/fournisseur-demandes/{id}/proforma")
     public String formulaireProforma(@PathVariable Integer id, Model model) {
         FournisseurDemande envoi = fournisseurDemandeService.findById(id)
