@@ -151,6 +151,7 @@ class FournisseurDemandeAsyncTest {
                 .thenReturn(new byte[] {1});
 
         Fournisseur fournisseur = new Fournisseur();
+        fournisseur.setId(7);
         fournisseur.setEmail("fournisseur@example.test");
         FournisseurDemandeService service = new FournisseurDemandeService(
                 repository,

@@ -117,6 +117,12 @@ public class FournisseurDemandeService {
         if (lignesSelectionnees == null || lignesSelectionnees.isEmpty()) {
             throw new IllegalArgumentException("Sélectionnez au moins une ligne de demande.");
         }
+        Optional<FournisseurDemande> envoiExistant =
+                fournisseurDemandeRepository.findByDemandeAchatIdAndFournisseurId(
+                        demandeId, fournisseur.getId());
+        if (envoiExistant.isPresent()) {
+            return envoiExistant.get();
+        }
 
         FournisseurDemande fd = new FournisseurDemande();
         fd.setReference("DA-" + demande.getId() + "-" + UUID.randomUUID().toString().substring(0, 8));
