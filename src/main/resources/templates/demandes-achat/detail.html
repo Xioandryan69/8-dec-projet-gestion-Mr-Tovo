@@ -74,6 +74,41 @@
     <button type="submit">Ajouter</button>
 </form>
 
+<h2>Enregistrer une livraison</h2>
+<form th:if="${demande.statut != 'CLOTUREE'}"
+      th:action="@{/demandes-achat/{id}/livraison(id=${demande.id})}" method="post">
+    <label>Utilisateur ayant réceptionné
+        <select name="utilisateurId">
+            <option value="">Non renseigné</option>
+            <option th:each="utilisateur : ${utilisateurs}"
+                    th:value="${utilisateur.id}"
+                    th:text="${utilisateur.login}"></option>
+        </select>
+    </label>
+    <table border="1">
+        <thead>
+        <tr>
+            <th>Produit</th>
+            <th>Quantité demandée</th>
+            <th>Quantité livrée</th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr th:each="ligne : ${demande.lignes}">
+            <td th:text="${ligne.produit.libelle}"></td>
+            <td th:text="${ligne.quantite}"></td>
+            <td>
+                <input type="hidden" name="produitIds" th:value="${ligne.produit.id}">
+                <input type="number" name="quantitesLivrees" min="1"
+                       th:max="${ligne.quantite}" required>
+            </td>
+        </tr>
+        </tbody>
+    </table>
+    <button type="submit">Enregistrer la livraison</button>
+</form>
+<p th:if="${demande.statut == 'CLOTUREE'}">Cette demande est déjà clôturée.</p>
+
 <h2>Actions</h2>
 <a th:href="@{/demandes-achat/{id}/fournisseurs(id=${demande.id})}">
     Sélectionner et envoyer aux fournisseurs
@@ -88,6 +123,7 @@
         <option value="BROUILLON">BROUILLON</option>
         <option value="ENVOYEE">ENVOYEE</option>
         <option value="EN_EVALUATION">EN_EVALUATION</option>
+        <option value="LIVREE">LIVREE</option>
         <option value="CLOTUREE">CLOTUREE</option>
         <option value="ANNULEE">ANNULEE</option>
     </select>

@@ -8,6 +8,7 @@ import entreprise.si.model.Utilisateur;
 import entreprise.si.repository.StockRepository;
 import entreprise.si.service.DemandeAchatService;
 import entreprise.si.service.DemandeAchatCritereService;
+import entreprise.si.service.LivraisonService;
 import entreprise.si.service.DepartementService;
 import entreprise.si.service.ProduitService;
 import entreprise.si.service.UtilisateurService;
@@ -24,6 +25,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.server.ResponseStatusException;
 import java.util.List;
 import java.util.Map;
+import java.util.HashMap;
 import java.util.ArrayList;
 
 @Controller
@@ -36,19 +38,22 @@ public class DemandeAchatController {
     private final ProduitService produitService;
     private final StockRepository stockRepository;
     private final DemandeAchatCritereService demandeAchatCritereService;
+    private final LivraisonService livraisonService;
 
     public DemandeAchatController(DemandeAchatService demandeAchatService,
                                   DepartementService departementService,
                                   UtilisateurService utilisateurService,
                                   ProduitService produitService,
                                   StockRepository stockRepository,
-                                  DemandeAchatCritereService demandeAchatCritereService) {
+                                  DemandeAchatCritereService demandeAchatCritereService,
+                                  LivraisonService livraisonService) {
         this.demandeAchatService = demandeAchatService;
         this.departementService = departementService;
         this.utilisateurService = utilisateurService;
         this.produitService = produitService;
         this.stockRepository = stockRepository;
         this.demandeAchatCritereService = demandeAchatCritereService;
+        this.livraisonService = livraisonService;
     }
 
     @GetMapping
@@ -82,6 +87,7 @@ public class DemandeAchatController {
         }
         model.addAttribute("demande", demande);
         model.addAttribute("produits", produitService.findAll());
+        model.addAttribute("utilisateurs", utilisateurService.findAll());
         model.addAttribute("criteres", demandeAchatCritereService.findAllCriteres());
         return "demandes-achat/detail";
     }
@@ -232,6 +238,30 @@ public class DemandeAchatController {
                                     @RequestParam Integer utilisateurId) {
         DemandeAchat demande = demandeAchatService.creerDepuisAlerteStock(stockId, utilisateurId);
         return "redirect:/demandes-achat/" + demande.getId();
+    }
+
+    @PostMapping("/{id}/livraison")
+    public String enregistrerLivraison(@PathVariable Integer id,
+                                       @RequestParam(required = false) Integer utilisateurId,
+                                       @RequestParam List<Integer> produitIds,
+                                       @RequestParam List<Integer> quantitesLivrees) {
+        if (produitIds.size() != quantitesLivrees.size()) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Les listes de produits et de quantités doivent avoir la même taille.");
+        }
+
+        Map<Integer, Integer> quantites = new HashMap<>();
+        for (int i = 0; i < produitIds.size(); i++) {
+            Integer produitId = produitIds.get(i);
+            Integer quantite = quantitesLivrees.get(i);
+            if (quantite != null) {
+                quantites.put(produitId, quantite);
+            }
+        }
+
+        livraisonService.enregistrerLivraison(id, quantites, utilisateurId);
+        return "redirect:/demandes-achat/" + id;
     }
 
     @PostMapping("/{id}/delete")
