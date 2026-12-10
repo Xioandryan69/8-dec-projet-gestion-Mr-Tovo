@@ -26,8 +26,22 @@ public interface DemandeAchatRepository extends JpaRepository<DemandeAchat, Inte
         LEFT JOIN FETCH d.departement
         LEFT JOIN FETCH d.utilisateur
         LEFT JOIN FETCH d.lignes l
-        LEFT JOIN FETCH l.produit
+        LEFT JOIN FETCH l.produit p
+        LEFT JOIN FETCH p.categorie
         WHERE d.id = :id
     """)
     Optional<DemandeAchat> findAvecLignesById(@Param("id") Integer id);
+
+    @Query("""
+        SELECT DISTINCT d
+        FROM DemandeAchat d
+        LEFT JOIN FETCH d.departement dep
+        LEFT JOIN FETCH dep.ville v
+        LEFT JOIN FETCH v.province
+        LEFT JOIN FETCH d.lignes l
+        LEFT JOIN FETCH l.produit p
+        LEFT JOIN FETCH p.categorie
+        WHERE d.id = :id
+    """)
+    Optional<DemandeAchat> findContexteEvaluationById(@Param("id") Integer id);
 }

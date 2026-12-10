@@ -6,19 +6,57 @@
 </head>
 <body>
 <h1>Fournisseurs</h1>
-<a th:href="@{/fournisseurs/new}">Ajouter un fournisseur</a>
+<p><a th:href="@{/fournisseurs/new}">Ajouter un fournisseur</a></p>
+
+<form th:action="@{/fournisseurs/recherche}" method="get">
+    <label>Nom
+        <input name="nom" th:value="${nomRecherche}">
+    </label>
+    <label>Ville
+        <select name="villeId">
+            <option value="">Toutes</option>
+            <option th:each="ville : ${villes}" th:value="${ville.id}"
+                    th:text="${ville.libelle}"
+                    th:selected="${villeSelectionnee != null and villeSelectionnee == ville.id}"></option>
+        </select>
+    </label>
+    <label>Catégorie
+        <select name="categorieId">
+            <option value="">Toutes</option>
+            <option th:each="categorie : ${categories}" th:value="${categorie.id}"
+                    th:text="${categorie.libelle}"
+                    th:selected="${categorieSelectionnee != null and categorieSelectionnee == categorie.id}"></option>
+        </select>
+    </label>
+    <label>Risque
+        <select name="statutRisque">
+            <option value="">Tous</option>
+            <option value="NORMAL" th:selected="${statutSelectionne == 'NORMAL'}">NORMAL</option>
+            <option value="A_RISQUE" th:selected="${statutSelectionne == 'A_RISQUE'}">A_RISQUE</option>
+            <option value="BLOQUE" th:selected="${statutSelectionne == 'BLOQUE'}">BLOQUE</option>
+        </select>
+    </label>
+    <button type="submit">Filtrer</button>
+    <a th:href="@{/fournisseurs}">Réinitialiser</a>
+</form>
+
 <table border="1">
     <thead>
-    <tr><th>Nom</th><th>Email</th><th>Téléphone</th><th>Ville</th><th>Catégories</th><th>Risque</th><th>Actions</th></tr>
+    <tr>
+        <th>Nom</th><th>Email</th><th>Téléphone</th><th>Ville</th>
+        <th>Province</th><th>Catégories</th><th>Risque</th><th>Actions</th>
+    </tr>
     </thead>
     <tbody>
     <tr th:each="fournisseur : ${fournisseurs}">
-        <td th:text="${fournisseur.nom}"></td>
+        <td><a th:href="@{/fournisseurs/{id}(id=${fournisseur.id})}" th:text="${fournisseur.nom}"></a></td>
         <td th:text="${fournisseur.email}"></td>
         <td th:text="${fournisseur.telephone}"></td>
-        <td th:text="${fournisseur.ville != null ? fournisseur.ville.libelle : ''}"></td>
+        <td th:text="${fournisseur.ville != null ? fournisseur.ville.libelle : '—'}"></td>
+        <td th:text="${fournisseur.ville != null and fournisseur.ville.province != null ? fournisseur.ville.province.libelle : '—'}"></td>
         <td>
             <span th:each="lien, iter : ${fournisseur.categories}"
+                  th:if="${lien.categorie != null}"
                   th:text="${lien.categorie.libelle + (!iter.last ? ', ' : '')}"></span>
         </td>
         <td th:text="${fournisseur.statutRisque}"></td>
@@ -29,7 +67,19 @@
             </form>
         </td>
     </tr>
+    <tr th:if="${#lists.isEmpty(fournisseurs)}"><td colspan="8">Aucun fournisseur trouvé.</td></tr>
     </tbody>
 </table>
+<nav th:if="${page.totalPages > 1}" aria-label="Pagination des fournisseurs">
+    <a th:if="${page.hasPrevious()}"
+       th:href="@{/fournisseurs(pageNumber=${page.number - 1},nom=${nomRecherche},villeId=${villeSelectionnee},categorieId=${categorieSelectionnee},statutRisque=${statutSelectionne})}">
+        Précédent
+    </a>
+    <span th:text="${'Page ' + (page.number + 1) + ' / ' + page.totalPages}"></span>
+    <a th:if="${page.hasNext()}"
+       th:href="@{/fournisseurs(pageNumber=${page.number + 1},nom=${nomRecherche},villeId=${villeSelectionnee},categorieId=${categorieSelectionnee},statutRisque=${statutSelectionne})}">
+        Suivant
+    </a>
+</nav>
 </body>
 </html>

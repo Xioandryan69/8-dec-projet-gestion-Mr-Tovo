@@ -127,6 +127,13 @@
 <p th:if="${demande.statut == 'CLOTUREE'}">Cette demande est déjà clôturée.</p>
 
 <h2>Actions</h2>
+
+<a th:href="@{/fournisseurs/comparaison/{id}(id=${demande.id})}">
+    Comparer les offres des fournisseurs
+</a>
+<a th:href="@{/demandes-achat/{id}/fournisseurs(id=${demande.id})}">
+    Sélectionner et envoyer aux fournisseurs
+</a>
 <form th:if="${demande.statut == 'BROUILLON' and session.userConnecte != null
                and session.userConnecte.id == demande.utilisateur.id}"
       th:action="@{/demandes-achat/{id}/soumettre(id=${demande.id})}" method="post"

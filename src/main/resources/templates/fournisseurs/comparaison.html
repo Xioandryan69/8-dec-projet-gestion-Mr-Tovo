@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Comparaison des fournisseurs</title>
+    <style>
+        .meilleur-fournisseur { background-color: #e8f5e9; }
+    </style>
+</head>
+<body>
+<h1>Comparaison des offres</h1>
+<p>Demande <strong th:text="${demande.id}"></strong> — <span th:text="${demande.motif}"></span></p>
+<p th:if="${!#lists.isEmpty(resultats)}"
+   th:text="${nombreFournisseurs + ' fournisseur(s) sollicité(s) et éligible(s) au classement.'}"></p>
+<div th:if="${#lists.isEmpty(resultats)}">
+    <p><strong>Aucun fournisseur éligible à comparer pour cette demande.</strong></p>
+    <p>La comparaison ne prend en compte que les fournisseurs réellement sollicités pour cette demande.
+        Si aucun envoi n'a encore été effectué, commencez par sélectionner les fournisseurs.
+        Les fournisseurs bloqués, les sollicitations annulées et les réponses rejetées sont exclus.</p>
+    <a th:href="@{/demandes-achat/{id}/fournisseurs(id=${demande.id})}">
+        Sélectionner et envoyer la demande aux fournisseurs
+    </a>
+</div>
+
+<table border="1" th:if="${!#lists.isEmpty(resultats)}">
+    <thead>
+    <tr>
+        <th>Rang</th><th>Fournisseur</th><th>Montant proposé</th><th>Prix</th>
+        <th>Proximité</th><th>Délai</th><th>Spécialité</th><th>Score global</th>
+        <th>Offre</th><th>Conformité</th><th>Justification et avertissements</th>
+    </tr>
+    </thead>
+    <tbody>
+    <tr th:each="resultat, iter : ${resultats}" th:classappend="${iter.first ? 'meilleur-fournisseur' : ''}">
+        <td th:text="${iter.index + 1}"></td>
+        <td>
+            <a th:href="@{/fournisseurs/{id}(id=${resultat.fournisseurId})}"
+               th:text="${resultat.nomFournisseur}"></a>
+            <span th:if="${resultat.ville != null}"
+                  th:text="${' — ' + resultat.ville + (resultat.province != null ? ', ' + resultat.province : '')}"></span>
+        </td>
+        <td>
+            <span th:text="${resultat.montantTotal != null ? resultat.montantTotal : 'Non disponible'}"></span>
+            <span th:if="${resultat.montantTotal != null and !resultat.offreComplete}">(partiel)</span>
+        </td>
+        <td th:text="${resultat.scorePrix}"></td>
+        <td th:text="${resultat.scoreProximite}"></td>
+        <td th:text="${resultat.scoreDelai}"></td>
+        <td th:text="${resultat.scoreSpecialite}"></td>
+        <td><strong th:text="${resultat.scoreTotal}"></strong></td>
+        <td th:text="${resultat.montantTotal == null ? 'Sans réponse' : (resultat.offreComplete ? 'Complète' : 'Partielle')}"></td>
+        <td th:text="${resultat.conforme ? 'Conforme' : 'À vérifier'}"></td>
+        <td>
+            <p th:text="${resultat.justification}"></p>
+            <ul>
+                <li th:each="avantage : ${resultat.avantages}" th:text="${avantage}"></li>
+                <li th:each="avertissement : ${resultat.avertissements}"
+                    th:text="${avertissement}"></li>
+            </ul>
+        </td>
+    </tr>
+    </tbody>
+</table>
+<p>Les fournisseurs bloqués, les sollicitations annulées et les réponses rejetées sont exclus. Les fournisseurs à risque restent classés avec un avertissement.</p>
+<a th:href="@{/demandes-achat/{id}(id=${demande.id})}">Retour à la demande</a>
+</body>
+</html>
