@@ -97,6 +97,12 @@
     <a class="button secondary" th:href="@{/inventaires}">Retour</a>
     <a class="button" th:if="${inventaire.statut == 'EN_COURS'}"
        th:href="@{/inventaires/{id}/edit(id=${inventaire.id})}">Modifier l'inventaire</a>
+    <form th:if="${inventaire.statut == 'EN_COURS'}"
+          th:action="@{/inventaires/{id}/valider(id=${inventaire.id})}"
+          method="post"
+          onsubmit="return confirm('La validation appliquera les écarts au stock et créera les mouvements correspondants. Cette action est irréversible. Continuer ?')">
+      <button class="button" type="submit">Valider et réajuster le stock</button>
+    </form>
   </div>
 </body>
 </html>

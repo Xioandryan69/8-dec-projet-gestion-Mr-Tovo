@@ -21,6 +21,7 @@ import org.springframework.beans.BeanUtils;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -96,24 +97,55 @@ public class InventaireController {
     }
 
     @PostMapping
+    @Transactional
     public String save(@ModelAttribute Inventaire inventaire,
                        @RequestParam(value = "produitIds", required = false) List<Integer> produitIds,
                        @RequestParam(value = "quantitesPhysiques", required = false) List<Integer> quantitesPhysiques) {
-        saveInventaire(inventaire, produitIds, quantitesPhysiques);
+        inventaire.setStatut("EN_COURS");
+        saveInventaire(inventaire, produitIds, quantitesPhysiques, Map.of());
         return "redirect:/inventaires";
     }
 
     @PostMapping("/{id}")
+    @Transactional
     public String update(@PathVariable Integer id,
                          @ModelAttribute Inventaire inventaire,
                          @RequestParam(value = "produitIds", required = false) List<Integer> produitIds,
                          @RequestParam(value = "quantitesPhysiques", required = false) List<Integer> quantitesPhysiques) {
         Inventaire existing = findInventaire(id);
-        BeanUtils.copyProperties(inventaire, existing, "id", "dateInventaire", "utilisateur");
+        if (!"EN_COURS".equals(existing.getStatut())) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT, "Seul un inventaire en cours peut être modifié.");
+        }
+
+        Integer ancienDepartementId = existing.getDepartement().getId();
+        Map<Integer, Integer> quantitesTheoriquesExistantes = detailInventaireService
+                .findByInventaireId(id).stream()
+                .collect(Collectors.toMap(
+                        detail -> detail.getProduit().getId(),
+                        DetailInventaire::getQuantiteTheorique));
+        BeanUtils.copyProperties(inventaire, existing, "id", "dateInventaire", "utilisateur", "statut");
+        if (inventaire.getDepartement() == null
+                || !ancienDepartementId.equals(inventaire.getDepartement().getId())) {
+            quantitesTheoriquesExistantes = Map.of();
+        }
+
         detailInventaireService.findByInventaireId(id)
                 .forEach(detail -> detailInventaireService.deleteById(detail.getId()));
-        saveInventaire(existing, produitIds, quantitesPhysiques);
-        return "redirect:/inventaires";
+        saveInventaire(existing, produitIds, quantitesPhysiques, quantitesTheoriquesExistantes);
+        return "redirect:/inventaires/" + id;
+    }
+
+    @PostMapping("/{id}/valider")
+    public String valider(@PathVariable Integer id) {
+        try {
+            inventaireService.validerEtAjuster(id);
+        } catch (IllegalArgumentException exception) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, exception.getMessage(), exception);
+        } catch (IllegalStateException exception) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, exception.getMessage(), exception);
+        }
+        return "redirect:/inventaires/" + id;
     }
 
     @PostMapping("/{id}/delete")
@@ -139,9 +171,26 @@ public class InventaireController {
                         : detail.getEcart());
     }
 
-    private void saveInventaire(Inventaire inventaire, List<Integer> produitIds, List<Integer> quantitesPhysiques) {
+    private void saveInventaire(Inventaire inventaire,
+                                List<Integer> produitIds,
+                                List<Integer> quantitesPhysiques,
+                                Map<Integer, Integer> quantitesTheoriquesExistantes) {
         if (inventaire.getDepartement() == null || inventaire.getDepartement().getId() == null) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Département obligatoire");
+        }
+        if ((produitIds == null) != (quantitesPhysiques == null)
+                || (produitIds != null && produitIds.size() != quantitesPhysiques.size())) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST, "Chaque produit doit avoir une quantité physique.");
+        }
+        if (produitIds != null && produitIds.stream().distinct().count() != produitIds.size()) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST, "Un produit ne peut apparaître qu'une seule fois dans l'inventaire.");
+        }
+        if (quantitesPhysiques != null
+                && quantitesPhysiques.stream().anyMatch(quantite -> quantite == null || quantite < 0)) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST, "Les quantités physiques doivent être positives ou nulles.");
         }
 
         Departement departement = departementService.findById(inventaire.getDepartement().getId())
@@ -179,7 +228,8 @@ public class InventaireController {
             DetailInventaire detail = new DetailInventaire();
             detail.setInventaire(saved);
             detail.setProduit(produit);
-            detail.setQuantiteTheorique(stock == null || stock.getQuantite() == null ? 0 : stock.getQuantite());
+            detail.setQuantiteTheorique(quantitesTheoriquesExistantes.getOrDefault(
+                    produitId, stock == null || stock.getQuantite() == null ? 0 : stock.getQuantite()));
             detail.setQuantitePhysique(physique);
             detailInventaireService.save(detail);
         }

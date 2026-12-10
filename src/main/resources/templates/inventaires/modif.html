@@ -45,13 +45,10 @@
                     th:text="${departement.libelle}"></option>
           </select>
         </label>
-        <label for="statut">Statut
-          <select id="statut" th:field="*{statut}">
-            <option value="EN_COURS">EN_COURS</option>
-            <option value="VALIDE">VALIDE</option>
-            <option value="ANNULE">ANNULE</option>
-          </select>
-        </label>
+        <div>
+          <span class="note">Statut</span>
+          <p><strong th:text="*{statut}">EN_COURS</strong></p>
+        </div>
       </div>
       <p>
         <label for="observation">Observation
