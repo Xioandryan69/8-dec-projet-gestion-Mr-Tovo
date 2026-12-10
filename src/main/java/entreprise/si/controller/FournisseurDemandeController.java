@@ -96,13 +96,11 @@ public class FournisseurDemandeController {
 
     @PostMapping("/fournisseur-demandes/{id}/renvoyer")
     public String renvoyer(@PathVariable Integer id) {
-        FournisseurDemande envoi = fournisseurDemandeService.findById(id)
-                .orElseThrow(() -> new ResponseStatusException(
-                        HttpStatus.NOT_FOUND, "Envoi introuvable"));
+        FournisseurDemande envoi;
         try {
-            fournisseurDemandeService.renvoyer(id);
+            envoi = fournisseurDemandeService.reenvoyer(id);
         } catch (IllegalArgumentException exception) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, exception.getMessage(), exception);
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, exception.getMessage(), exception);
         } catch (IllegalStateException exception) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, exception.getMessage(), exception);
         }

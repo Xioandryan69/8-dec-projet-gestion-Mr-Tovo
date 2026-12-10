@@ -141,37 +141,37 @@ public class FournisseurDemandeService {
 
         fd.setStatut("EN_COURS");
         fd = fournisseurDemandeRepository.save(fd);
-        programmerEnvoi(fd, demande, lignesSelectionnees);
+        planifierEnvoi(fd, demande, lignesSelectionnees);
         return fd;
     }
 
     @Transactional
-    public FournisseurDemande renvoyer(Integer fournisseurDemandeId) {
+    public FournisseurDemande reenvoyer(Integer fournisseurDemandeId) {
         FournisseurDemande fd = fournisseurDemandeRepository.findCompletById(fournisseurDemandeId)
                 .orElseThrow(() -> new IllegalArgumentException(
                         "Demande fournisseur introuvable : " + fournisseurDemandeId));
         if (!"ECHEC".equals(fd.getStatut())) {
-            throw new IllegalStateException("Seul un envoi en échec peut être renvoyé.");
+            throw new IllegalStateException("Seuls les envois en échec peuvent être renvoyés.");
         }
         if (fournisseurReponseRepository.findByFournisseurDemandeId(fournisseurDemandeId).isPresent()) {
-            throw new IllegalStateException("Une réponse existe déjà pour cet envoi.");
+            throw new IllegalStateException("Une réponse fournisseur existe déjà pour cet envoi.");
         }
+        if (fournisseurDemandeRepository.marquerEnCoursSiEchec(fournisseurDemandeId) == 0) {
+            throw new IllegalStateException("L'envoi a déjà été relancé ou son statut a changé.");
+        }
+
+        fd.setStatut("EN_COURS");
+        fd.setDateEnvoi(null);
         List<LigneDemande> lignes = fd.getLignes().stream()
                 .map(DetailFournisseurDemande::getLigneDemande)
                 .toList();
-        if (lignes.isEmpty()) {
-            throw new IllegalStateException("Cet envoi ne contient aucune ligne de produit.");
-        }
-        fd.setStatut("EN_COURS");
-        fd.setDateEnvoi(null);
-        fd = fournisseurDemandeRepository.save(fd);
-        programmerEnvoi(fd, fd.getDemandeAchat(), lignes);
+        planifierEnvoi(fd, fd.getDemandeAchat(), lignes);
         return fd;
     }
 
-    private void programmerEnvoi(FournisseurDemande fd,
-                                 DemandeAchat demande,
-                                 List<LigneDemande> lignesSelectionnees) {
+    private void planifierEnvoi(FournisseurDemande fd,
+                               DemandeAchat demande,
+                               List<LigneDemande> lignesSelectionnees) {
         List<DemandeAchatCritere> criteres = lignesSelectionnees.stream()
                 .flatMap(ligne -> demandeAchatCritereRepository.findByLigneId(ligne.getId()).stream())
                 .toList();

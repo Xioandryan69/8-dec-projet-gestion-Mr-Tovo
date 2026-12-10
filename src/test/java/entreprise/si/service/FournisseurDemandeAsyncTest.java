@@ -10,6 +10,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import entreprise.si.model.DemandeAchat;
+import entreprise.si.model.DetailFournisseurDemande;
 import entreprise.si.model.Fournisseur;
 import entreprise.si.model.FournisseurDemande;
 import entreprise.si.model.LigneDemande;
@@ -71,20 +72,40 @@ class FournisseurDemandeAsyncTest {
     }
 
     @Test
-    void neCreePasUnSecondEnvoiPourLeMemeFournisseurEtLaMemeDemande() {
-        Fixture fixture = fixture(CompletableFuture.completedFuture(null));
-        FournisseurDemande existing = new FournisseurDemande();
-        existing.setId(100);
-        when(fixture.repository.findByDemandeAchatIdAndFournisseurId(42, 7))
-                .thenReturn(Optional.of(existing));
+    void renvoieUnEnvoiEnEchecEtLeMarqueEnCours() {
+        Fixture fixture = fixture(new CompletableFuture<>());
+        FournisseurDemande envoi = new FournisseurDemande();
+        envoi.setId(100);
+        envoi.setReference("DA-42-RETRY");
+        envoi.setStatut("ECHEC");
+        envoi.setFournisseur(fixture.fournisseur);
+        DemandeAchat demande = new DemandeAchat();
+        demande.setId(42);
+        demande.setMotif("Fournitures");
+        envoi.setDemandeAchat(demande);
+        DetailFournisseurDemande detail = new DetailFournisseurDemande();
+        detail.setFournisseurDemande(envoi);
+        detail.setLigneDemande(fixture.ligne);
+        envoi.getLignes().add(detail);
+        when(fixture.repository.findCompletById(100)).thenReturn(Optional.of(envoi));
+        when(fixture.repository.marquerEnCoursSiEchec(100)).thenReturn(1);
 
-        FournisseurDemande result = fixture.service.envoyer(
-                42, fixture.fournisseur, List.of(fixture.ligne));
+        TransactionSynchronizationManager.initSynchronization();
+        try {
+            FournisseurDemande relance = fixture.service.reenvoyer(100);
 
-        assertEquals(100, result.getId());
-        verify(fixture.repository, never()).save(any(FournisseurDemande.class));
-        verify(fixture.emailService, never()).envoyerDemandeAchatFournisseur(
-                any(), any(), any(), any(), any());
+            assertEquals("EN_COURS", relance.getStatut());
+            verify(fixture.repository).marquerEnCoursSiEchec(100);
+            afterCommit();
+            verify(fixture.emailService).envoyerDemandeAchatFournisseur(
+                    eq("fournisseur@example.test"),
+                    eq(42),
+                    eq("[REFERENCE=DA-42-RETRY]Fournitures"),
+                    any(),
+                    any());
+        } finally {
+            TransactionSynchronizationManager.clearSynchronization();
+        }
     }
 
     private Fixture fixture(CompletableFuture<Void> emailFuture) {
