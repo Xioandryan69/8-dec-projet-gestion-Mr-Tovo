@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Connexion</title>
+    <link rel="stylesheet" th:href="@{/css/login.css}">
+</head>
+<body>
+    <div class="login-container">
+        <div class="login-card">
+            <h1>Connexion</h1>
+
+            <!-- Message d'erreur -->
+            <div th:if="${param.error}" class="alert alert-error">
+                Identifiant ou mot de passe incorrect.
+            </div>
+
+            <!-- Message de déconnexion -->
+            <div th:if="${param.logout}" class="alert alert-success">
+                Vous avez été déconnecté avec succès.
+            </div>
+
+            <!-- Message de session expirée -->
+            <div th:if="${param.expired}" class="alert alert-warning">
+                Votre session a expiré, veuillez vous reconnecter.
+            </div>
+
+            <form th:action="@{/login}" method="post" class="login-form">
+                <div class="form-group">
+                    <label for="username">Nom d'utilisateur</label>
+                    <input type="text"
+                           id="username"
+                           name="username"
+                           placeholder="Entrez votre identifiant"
+                           required
+                           autofocus>
+                </div>
+
+                <div class="form-group">
+                    <label for="password">Mot de passe</label>
+                    <input type="password"
+                           id="password"
+                           name="password"
+                           placeholder="Entrez votre mot de passe"
+                           required>
+                </div>
+
+                <div class="form-group form-check">
+                    <input type="checkbox" id="remember-me" name="remember-me">
+                    <label for="remember-me">Se souvenir de moi</label>
+                </div>
+
+                <button type="submit" class="btn-login">Se connecter</button>
+            </form>
+        </div>
+    </div>
+</body>
+</html>

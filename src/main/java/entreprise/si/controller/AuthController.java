@@ -1,11 +1,18 @@
 package entreprise.si.controller;
 
-import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.stereotype.Controller;
+import org.springframework.web.bind.annotation.GetMapping;
 
-@Controller 
-@RequestMapping("/auth")
+@Controller
 public class AuthController {
-    private final AuthService authService;
 
-    
+    @GetMapping("/login")
+    public String loginPage() {
+        return "authentification/login";
+    }
+
+    @GetMapping("/dashboard")
+    public String dashboard() {
+        return "produits/list";
+    }
 }
