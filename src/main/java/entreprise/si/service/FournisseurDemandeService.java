@@ -83,6 +83,10 @@ public class FournisseurDemandeService {
         return fournisseurReponseRepository.findByFournisseurDemandeId(fournisseurDemandeId);
     }
 
+    public java.util.List<DemandeAchatCritere> findCriteresLigne(Integer ligneDemandeId) {
+        return demandeAchatCritereRepository.findByLigneId(ligneDemandeId);
+    }
+
     @Transactional
     public FournisseurDemande envoyer(Integer demandeId,
                                       Fournisseur fournisseur,

@@ -94,9 +94,17 @@ public class FournisseurDemandeController {
         FournisseurDemande envoi = fournisseurDemandeService.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(
                         HttpStatus.NOT_FOUND, "Envoi introuvable"));
+        Map<Integer, List<entreprise.si.model.DemandeAchatCritere>> criteresParLigne =
+                new HashMap<>();
+        for (var detail : envoi.getLignes()) {
+            criteresParLigne.put(
+                    detail.getLigneDemande().getId(),
+                    fournisseurDemandeService.findCriteresLigne(detail.getLigneDemande().getId()));
+        }
         model.addAttribute("envoi", envoi);
         model.addAttribute("demande", envoi.getDemandeAchat());
         model.addAttribute("lignes", envoi.getLignes());
+        model.addAttribute("criteresParLigne", criteresParLigne);
         return "demandes-achat/proforma";
     }
 

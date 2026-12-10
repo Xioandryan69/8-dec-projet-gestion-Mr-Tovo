@@ -37,12 +37,12 @@
                        th:name="${'delai_' + detail.ligneDemande.id}" required>
             </td>
             <td>
-                <div th:each="critereDemande : ${detail.ligneDemande.criteres}">
+                <div th:each="critereDemande : ${criteresParLigne[detail.ligneDemande.id]}">
                     <label th:text="${critereDemande.critere.libelle + ' (attendu : ' + critereDemande.valeur + ')'}"></label>
                     <input th:name="${'critere_' + detail.ligneDemande.id + '_' + critereDemande.critere.id}"
                            th:value="${critereDemande.valeur}">
                 </div>
-                <span th:if="${#lists.isEmpty(detail.ligneDemande.criteres)}">Aucun critère demandé.</span>
+                <span th:if="${#lists.isEmpty(criteresParLigne[detail.ligneDemande.id])}">Aucun critère demandé.</span>
             </td>
         </tr>
         </tbody>
