@@ -15,6 +15,9 @@ import java.util.List;
 import java.util.Map;
 import java.util.Properties;
 import org.springframework.stereotype.Service;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.core.io.Resource;
+import org.springframework.core.io.ResourceLoader;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 
@@ -25,6 +28,24 @@ public class GroqComparaisonService {
             .connectTimeout(Duration.ofSeconds(20))
             .build();
     private final ObjectMapper objectMapper = new ObjectMapper();
+    private final String apiKey;
+    private final String apiUrl;
+    private final String model;
+    private final String rulesPath;
+    private final ResourceLoader resourceLoader;
+
+    public GroqComparaisonService(
+            @Value("${app.ia.groq.api-key:}") String apiKey,
+            @Value("${app.ia.groq.api-url:}") String apiUrl,
+            @Value("${app.ia.groq.model:}") String model,
+            @Value("${app.ia.comparaison.regle-path:classpath:ia/regleComparaison.txt}") String rulesPath,
+            ResourceLoader resourceLoader) {
+        this.apiKey = apiKey;
+        this.apiUrl = apiUrl;
+        this.model = model;
+        this.rulesPath = rulesPath;
+        this.resourceLoader = resourceLoader;
+    }
 
     public ResultatComparaison analyser(String donneesJson) {
         Configuration configuration = lireConfiguration();
@@ -81,10 +102,8 @@ public class GroqComparaisonService {
     }
 
     private String lireRegles() {
-        try (InputStream input = getClass().getResourceAsStream("/ia/regleComparaison.txt")) {
-            if (input == null) {
-                throw new IllegalStateException("Le fichier de règles IA est introuvable.");
-            }
+        Resource resource = resourceLoader.getResource(rulesPath);
+        try (InputStream input = resource.getInputStream()) {
             return new String(input.readAllBytes(), StandardCharsets.UTF_8);
         } catch (IOException exception) {
             throw new IllegalStateException("Impossible de lire les règles IA.", exception);
@@ -92,13 +111,17 @@ public class GroqComparaisonService {
     }
 
     private Configuration lireConfiguration() {
-        String url = lireValeur("GROQ_API_URL");
-        String cleApi = lireValeur("GROQ_API_KEY");
-        String modele = lireValeur("GROQ_MODEL");
+        String url = lireValeur(apiUrl, "GROQ_API_URL",
+                "https://api.groq.com/openai/v1/chat/completions");
+        String cleApi = lireValeur(apiKey, "GROQ_API_KEY", null);
+        String modele = lireValeur(model, "GROQ_MODEL", "llama-3.3-70b-versatile");
         return new Configuration(url, cleApi, modele);
     }
 
-    private String lireValeur(String nom) {
+    private String lireValeur(String valeurConfiguree, String nom, String valeurDefaut) {
+        if (valeurConfiguree != null && !valeurConfiguree.isBlank()) {
+            return valeurConfiguree.trim();
+        }
         String valeur = System.getenv(nom);
         if (valeur != null && !valeur.isBlank()) {
             return valeur.trim();
@@ -119,6 +142,9 @@ public class GroqComparaisonService {
             if (valeur != null && !valeur.isBlank()) {
                 return valeur.trim();
             }
+        }
+        if (valeurDefaut != null) {
+            return valeurDefaut;
         }
         throw new IllegalStateException("Configuration Groq manquante : " + nom + ".");
     }
