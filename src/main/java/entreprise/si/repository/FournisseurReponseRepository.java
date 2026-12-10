@@ -7,7 +7,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
-public interface FournisseurReponseRepository extends JpaRepository<FournisseurReponse, Integer> {
+public interface FournisseurReponseRepository extends JpaRepository<FournisseurReponse, Long> {
 
     @Query("""
         SELECT r
@@ -19,7 +19,7 @@ public interface FournisseurReponseRepository extends JpaRepository<FournisseurR
         LEFT JOIN FETCH ld.produit
         WHERE r.id = :id
     """)
-    Optional<FournisseurReponse> findCompletById(@Param("id") Integer id);
+    Optional<FournisseurReponse> findCompletById(@Param("id") Long id);
 
     Optional<FournisseurReponse> findByFournisseurDemandeId(Integer fournisseurDemandeId);
 

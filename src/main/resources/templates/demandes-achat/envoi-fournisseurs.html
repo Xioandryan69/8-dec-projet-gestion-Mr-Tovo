@@ -54,9 +54,14 @@
                 </span>
                 <form th:if="${reponse == null}"
                       th:action="@{/demandes-achat/fournisseur-demandes/{id}/recevoir(id=${envoi.id})}"
-                      method="post">
-                    <input name="pathDocument" placeholder="Chemin ou référence de la proforma">
-                    <button type="submit">Marquer reçue</button>
+                      method="post" enctype="multipart/form-data">
+                    <label>Modèle Excel complété
+                        <input type="file" name="fichierReponse" accept=".xlsx" required>
+                    </label>
+                    <label>Référence de la proforma
+                        <input name="pathDocument" placeholder="Facultatif">
+                    </label>
+                    <button type="submit">Importer la réponse Excel</button>
                 </form>
                 <form th:if="${reponse != null and reponse.statut == 'RECUE'}"
                       th:action="@{/demandes-achat/reponses/{id}/valider(id=${reponse.id})}"

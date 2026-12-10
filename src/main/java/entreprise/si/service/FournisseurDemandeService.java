@@ -2,21 +2,30 @@ package entreprise.si.service;
 
 import entreprise.si.model.DetailFournisseurDemande;
 import entreprise.si.model.DetailFournisseurReponse;
+import entreprise.si.model.DemandeAchatCritere;
+import entreprise.si.model.FournisseurReponseCritere;
 import entreprise.si.model.Fournisseur;
 import entreprise.si.model.FournisseurDemande;
 import entreprise.si.model.FournisseurReponse;
 import entreprise.si.model.LigneDemande;
 import entreprise.si.model.DemandeAchat;
+import entreprise.si.repository.CritereRepository;
+import entreprise.si.repository.DemandeAchatCritereRepository;
 import entreprise.si.repository.DetailFournisseurDemandeRepository;
 import entreprise.si.repository.DetailFournisseurReponseRepository;
+import entreprise.si.repository.FournisseurReponseCritereRepository;
 import entreprise.si.repository.FournisseurDemandeRepository;
 import entreprise.si.repository.FournisseurReponseRepository;
+import java.io.IOException;
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
-import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.ExecutionException;
+import org.springframework.web.multipart.MultipartFile;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -27,21 +36,33 @@ public class FournisseurDemandeService {
     private final DetailFournisseurDemandeRepository detailFournisseurDemandeRepository;
     private final FournisseurReponseRepository fournisseurReponseRepository;
     private final DetailFournisseurReponseRepository detailFournisseurReponseRepository;
+    private final FournisseurReponseCritereRepository fournisseurReponseCritereRepository;
+    private final DemandeAchatCritereRepository demandeAchatCritereRepository;
+    private final CritereRepository critereRepository;
     private final EmailService emailService;
     private final DemandeAchatService demandeAchatService;
+    private final FournisseurReponseExcelService excelService;
 
     public FournisseurDemandeService(FournisseurDemandeRepository fournisseurDemandeRepository,
                                      DetailFournisseurDemandeRepository detailFournisseurDemandeRepository,
                                      FournisseurReponseRepository fournisseurReponseRepository,
                                      DetailFournisseurReponseRepository detailFournisseurReponseRepository,
+                                     FournisseurReponseCritereRepository fournisseurReponseCritereRepository,
+                                     DemandeAchatCritereRepository demandeAchatCritereRepository,
+                                     CritereRepository critereRepository,
                                      EmailService emailService,
-                                     DemandeAchatService demandeAchatService) {
+                                     DemandeAchatService demandeAchatService,
+                                     FournisseurReponseExcelService excelService) {
         this.fournisseurDemandeRepository = fournisseurDemandeRepository;
         this.detailFournisseurDemandeRepository = detailFournisseurDemandeRepository;
         this.fournisseurReponseRepository = fournisseurReponseRepository;
         this.detailFournisseurReponseRepository = detailFournisseurReponseRepository;
+        this.fournisseurReponseCritereRepository = fournisseurReponseCritereRepository;
+        this.demandeAchatCritereRepository = demandeAchatCritereRepository;
+        this.critereRepository = critereRepository;
         this.emailService = emailService;
         this.demandeAchatService = demandeAchatService;
+        this.excelService = excelService;
     }
 
     public List<FournisseurDemande> findByDemande(Integer demandeId) {
@@ -84,54 +105,124 @@ public class FournisseurDemandeService {
             fd.getLignes().add(detailFournisseurDemandeRepository.save(detail));
         }
 
+        List<DemandeAchatCritere> criteres = lignesSelectionnees.stream()
+                .flatMap(ligne -> demandeAchatCritereRepository.findByLigneId(ligne.getId()).stream())
+                .toList();
+        byte[] fichierExcel = excelService.generer(
+                demande.getId(), demande.getMotif(), lignesSelectionnees, criteres);
+        List<EmailService.LigneDemandeEmail> lignesEmail = lignesSelectionnees.stream()
+                .map(ligne -> new EmailService.LigneDemandeEmail(
+                        ligne.getProduit().getLibelle(), ligne.getQuantite()))
+                .toList();
         try {
             emailService.envoyerDemandeAchatFournisseur(
-                    fournisseur, demande, lignesSelectionnees).get();
+                    fournisseur.getEmail(), demande.getId(), demande.getMotif(), lignesEmail, fichierExcel).get();
             fd.setStatut("ENVOYEE");
             fd.setDateEnvoi(LocalDateTime.now());
         } catch (InterruptedException exception) {
             Thread.currentThread().interrupt();
-            fd.setStatut("A_ENVOYER");
+            throw new IllegalStateException("Envoi du courriel fournisseur interrompu.", exception);
         } catch (ExecutionException exception) {
-            fd.setStatut("A_ENVOYER");
+            throw new IllegalStateException("Impossible d'envoyer le courriel au fournisseur.",
+                    exception.getCause());
         }
         return fournisseurDemandeRepository.save(fd);
     }
 
     @Transactional
-    public FournisseurReponse recevoirResponse(Integer fournisseurDemandeId, String pathDocument) {
+    public FournisseurReponse recevoirResponse(Integer fournisseurDemandeId,
+                                               String pathDocument,
+                                               MultipartFile fichierReponse) {
         FournisseurDemande fd = fournisseurDemandeRepository.findCompletById(fournisseurDemandeId)
                 .orElseThrow(() -> new IllegalArgumentException(
                         "Demande fournisseur introuvable : " + fournisseurDemandeId));
 
+        if (fichierReponse == null || fichierReponse.isEmpty()) {
+            throw new IllegalArgumentException("Le fichier Excel complété par le fournisseur est obligatoire.");
+        }
+        List<LigneDemande> lignes = fd.getLignes().stream()
+                .map(DetailFournisseurDemande::getLigneDemande)
+                .toList();
+        List<DemandeAchatCritere> criteresDemandes = lignes.stream()
+                .flatMap(ligne -> demandeAchatCritereRepository.findByLigneId(ligne.getId()).stream())
+                .toList();
+        FournisseurReponseExcelService.ReponseImport reponseImport;
+        try (var input = fichierReponse.getInputStream()) {
+            reponseImport = excelService.lire(input, lignes, criteresDemandes);
+        } catch (IOException exception) {
+            throw new IllegalArgumentException("Impossible de lire le fichier Excel du fournisseur.", exception);
+        }
+
         Optional<FournisseurReponse> existing = fournisseurReponseRepository
                 .findByFournisseurDemandeId(fournisseurDemandeId);
-        FournisseurReponse reponse = existing.orElseGet(FournisseurReponse::new);
+        FournisseurReponse reponse = existing
+                .map(current -> fournisseurReponseRepository.findCompletById(current.getId())
+                        .orElseThrow(() -> new IllegalStateException(
+                                "La réponse fournisseur n'a pas pu être rechargée.")))
+                .orElseGet(FournisseurReponse::new);
+        if (existing.isPresent() && !"RECUE".equals(reponse.getStatut())) {
+            throw new IllegalStateException("Une réponse déjà retenue ou rejetée ne peut pas être remplacée.");
+        }
         reponse.setFournisseurDemande(fd);
-        reponse.setPathDocument(pathDocument);
+        reponse.setPathDocument(nomFichier(fichierReponse, pathDocument));
         reponse.setStatut("RECUE");
+        reponse.setDateValidite(reponseImport.dateValidite());
+        reponse.setMontantTotal(BigDecimal.ZERO);
+
+        if (existing.isPresent()) {
+            reponse.getLignes().clear();
+            fournisseurReponseRepository.saveAndFlush(reponse);
+        }
         reponse = fournisseurReponseRepository.save(reponse);
 
-        if (reponse.getLignes() == null) {
-            reponse.setLignes(new ArrayList<>());
-        }
-        reponse.getLignes().clear();
-        for (DetailFournisseurDemande detail : fd.getLignes()) {
+        Map<Integer, LigneDemande> lignesParId = new HashMap<>();
+        lignes.forEach(ligne -> lignesParId.put(ligne.getId(), ligne));
+        Map<Integer, DetailFournisseurReponse> reponsesParLigne = new HashMap<>();
+        for (FournisseurReponseExcelService.OffreLigne offre : reponseImport.lignes()) {
+            LigneDemande ligne = lignesParId.get(offre.ligneDemandeId());
             DetailFournisseurReponse ligneReponse = new DetailFournisseurReponse();
             ligneReponse.setFournisseurReponse(reponse);
-            ligneReponse.setLigneDemande(detail.getLigneDemande());
+            ligneReponse.setLigneDemande(ligne);
             ligneReponse.setStatut("PROPOSE");
-            reponse.getLignes().add(detailFournisseurReponseRepository.save(ligneReponse));
+            ligneReponse.setQuantiteProposee(offre.quantiteProposee());
+            ligneReponse.setPrixUnitaire(offre.prixUnitaire());
+            ligneReponse.setDelaiLivraisonJours(offre.delaiLivraisonJours());
+            ligneReponse.setPrixLivraison(offre.prixLivraison());
+            ligneReponse = detailFournisseurReponseRepository.save(ligneReponse);
+            reponse.getLignes().add(ligneReponse);
+            reponsesParLigne.put(ligne.getId(), ligneReponse);
+            reponse.setMontantTotal(reponse.getMontantTotal()
+                    .add(offre.quantiteProposee().multiply(offre.prixUnitaire()))
+                    .add(offre.prixLivraison()));
+        }
+
+        for (FournisseurReponseExcelService.ReponseCritere valeur : reponseImport.criteres()) {
+            DetailFournisseurReponse ligneReponse = reponsesParLigne.get(valeur.ligneDemandeId());
+            var critere = valeur.critereId() == null
+                    ? critereRepository.findByLibelleIgnoreCase(valeur.critere())
+                        .orElseGet(() -> {
+                            entreprise.si.model.Critere nouveau = new entreprise.si.model.Critere();
+                            nouveau.setLibelle(valeur.critere());
+                            return critereRepository.save(nouveau);
+                        })
+                    : critereRepository.findById(valeur.critereId())
+                        .orElseThrow(() -> new IllegalArgumentException(
+                                "Critère du modèle introuvable : " + valeur.critereId()));
+            FournisseurReponseCritere critereReponse = new FournisseurReponseCritere();
+            critereReponse.setDetailFournisseurReponse(ligneReponse);
+            critereReponse.setCritere(critere);
+            critereReponse.setValeur(valeur.valeur());
+            fournisseurReponseCritereRepository.save(critereReponse);
         }
 
         fd.setStatut("REPONDU");
-        detailFournisseurDemandeRepository.flush();
         fournisseurDemandeRepository.save(fd);
+        fournisseurReponseRepository.save(reponse);
         return reponse;
     }
 
     @Transactional
-    public FournisseurReponse validerResponse(Integer reponseId, boolean retenue) {
+    public FournisseurReponse validerResponse(Long reponseId, boolean retenue) {
         FournisseurReponse reponse = fournisseurReponseRepository.findCompletById(reponseId)
                 .orElseThrow(() -> new IllegalArgumentException("Réponse introuvable : " + reponseId));
         reponse.setStatut(retenue ? "RETENUE" : "REJETEE");
@@ -143,5 +234,18 @@ public class FournisseurDemandeService {
             reponse.getFournisseurDemande().setStatut("REPONDU");
         }
         return fournisseurReponseRepository.save(reponse);
+    }
+
+    private String nomFichier(MultipartFile fichier, String pathDocument) {
+        if (pathDocument != null && !pathDocument.isBlank()) {
+            return pathDocument.trim().substring(0, Math.min(pathDocument.trim().length(), 500));
+        }
+        String originalFilename = fichier.getOriginalFilename();
+        if (originalFilename == null || originalFilename.isBlank()) {
+            return "reponse-fournisseur.xlsx";
+        }
+        String normalized = originalFilename.replace('\\', '/');
+        String filename = normalized.substring(normalized.lastIndexOf('/') + 1);
+        return filename.substring(0, Math.min(filename.length(), 500));
     }
 }

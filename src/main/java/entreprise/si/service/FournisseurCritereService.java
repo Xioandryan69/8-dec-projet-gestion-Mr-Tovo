@@ -100,11 +100,11 @@ public class FournisseurCritereService {
                         .collect(Collectors.toMap(
                                 r -> r.getFournisseurDemande().getId(), r -> r, (first, ignored) -> first));
 
-        List<Integer> ligneReponseIds = reponsesParSollicitation.values().stream()
+        List<Long> ligneReponseIds = reponsesParSollicitation.values().stream()
                 .flatMap(reponse -> reponse.getLignes().stream())
                 .map(DetailFournisseurReponse::getId)
                 .toList();
-        Map<Integer, List<FournisseurReponseCritere>> criteresParLigneReponse = ligneReponseIds.isEmpty()
+        Map<Long, List<FournisseurReponseCritere>> criteresParLigneReponse = ligneReponseIds.isEmpty()
                 ? Map.of()
                 : fournisseurReponseCritereRepository.findByDetailReponseIds(ligneReponseIds).stream()
                         .collect(Collectors.groupingBy(c -> c.getDetailFournisseurReponse().getId()));
@@ -169,7 +169,7 @@ public class FournisseurCritereService {
     private Offre construireOffre(FournisseurDemande sollicitation,
                                   FournisseurReponse reponse,
                                   List<LigneDemande> lignesAttendues,
-                                  Map<Integer, List<FournisseurReponseCritere>> criteresParLigneReponse) {
+                                  Map<Long, List<FournisseurReponseCritere>> criteresParLigneReponse) {
         Offre offre = new Offre(sollicitation, reponse, lignesAttendues);
         if (reponse == null) {
             offre.avertissements.add("Aucune réponse reçue.");
@@ -204,7 +204,8 @@ public class FournisseurCritereService {
                 }
             }
 
-            BigDecimal prix = lirePrix(valeursParRole.get("prix"));
+            BigDecimal prixCritere = lirePrix(valeursParRole.get("prix"));
+            BigDecimal prix = prixCritere != null ? prixCritere : detail.getPrixUnitaire();
             if (prix == null) {
                 prixComplets = false;
                 reponseComplete = false;
@@ -212,7 +213,21 @@ public class FournisseurCritereService {
                 offre.avertissements.add("Prix absent ou invalide pour " + ligne.getProduit().getLibelle() + ".");
             } else {
                 BigDecimal montantLigne = prix.multiply(BigDecimal.valueOf(ligne.getQuantite()));
+                if (detail.getPrixLivraison() != null) {
+                    montantLigne = montantLigne.add(detail.getPrixLivraison());
+                }
                 total = total.add(montantLigne);
+            }
+            if (detail.getQuantiteProposee() != null && detail.getQuantiteProposee().signum() > 0
+                    && detail.getQuantiteProposee().compareTo(BigDecimal.valueOf(ligne.getQuantite())) < 0) {
+                prixComplets = false;
+                reponseComplete = false;
+                offre.conforme = false;
+                offre.avertissements.add("Quantité proposée insuffisante pour "
+                        + ligne.getProduit().getLibelle() + ".");
+            }
+            if (detail.getDelaiLivraisonJours() != null && detail.getDelaiLivraisonJours() > 0) {
+                offre.delaisParLigne.put(ligne.getId(), detail.getDelaiLivraisonJours());
             }
 
             List<DemandeAchatCritere> criteresDemandes = ligne.getCriteres();
@@ -241,7 +256,10 @@ public class FournisseurCritereService {
                 }
                 if ("délai".equals(role)) {
                     Integer delaiDemande = lireDelai(critereDemande.getValeur());
-                    Integer delaiPropose = lireDelai(valeurProposee);
+                    Integer delaiPropose = detail.getDelaiLivraisonJours() != null
+                            && detail.getDelaiLivraisonJours() > 0
+                            ? detail.getDelaiLivraisonJours()
+                            : lireDelai(valeurProposee);
                     if (delaiPropose == null) {
                         reponseComplete = false;
                         offre.conforme = false;

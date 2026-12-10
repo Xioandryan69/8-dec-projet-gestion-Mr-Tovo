@@ -7,6 +7,7 @@ import entreprise.si.model.LigneDemande;
 import entreprise.si.service.DemandeAchatService;
 import entreprise.si.service.FournisseurDemandeService;
 import entreprise.si.service.FournisseurService;
+import org.springframework.web.multipart.MultipartFile;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -87,17 +88,25 @@ public class FournisseurDemandeController {
 
     @PostMapping("/fournisseur-demandes/{id}/recevoir")
     public String recevoir(@PathVariable Integer id,
-                           @RequestParam(required = false) String pathDocument) {
+                           @RequestParam(required = false) String pathDocument,
+                           @RequestParam("fichierReponse") MultipartFile fichierReponse) {
         FournisseurDemande fd = fournisseurDemandeService.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(
                         HttpStatus.NOT_FOUND, "Envoi introuvable"));
-        FournisseurReponse reponse = fournisseurDemandeService.recevoirResponse(id, pathDocument);
+        FournisseurReponse reponse;
+        try {
+            reponse = fournisseurDemandeService.recevoirResponse(id, pathDocument, fichierReponse);
+        } catch (IllegalArgumentException exception) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, exception.getMessage(), exception);
+        } catch (IllegalStateException exception) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, exception.getMessage(), exception);
+        }
         return "redirect:/demandes-achat/" + fd.getDemandeAchat().getId()
                 + "/fournisseurs#reponse-" + reponse.getId();
     }
 
     @PostMapping("/reponses/{id}/valider")
-    public String valider(@PathVariable Integer id,
+    public String valider(@PathVariable Long id,
                           @RequestParam(defaultValue = "false") boolean retenue) {
         // reponseId is validated here because retenue is the explicit final decision.
         FournisseurReponse reponse = fournisseurDemandeService.validerResponse(id, retenue);

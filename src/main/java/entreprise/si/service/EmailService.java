@@ -1,11 +1,10 @@
 package entreprise.si.service;
 
-import entreprise.si.model.DemandeAchat;
-import entreprise.si.model.Fournisseur;
-import entreprise.si.model.LigneDemande;
 import jakarta.mail.MessagingException;
 import jakarta.mail.internet.MimeMessage;
+import org.springframework.core.io.ByteArrayResource;
 import java.util.concurrent.CompletableFuture;
+import java.util.List;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.mail.javamail.MimeMessageHelper;
@@ -26,31 +25,37 @@ public class EmailService {
 
     @Async
     public CompletableFuture<Void> envoyerDemandeAchatFournisseur(
-            Fournisseur fournisseur,
-            DemandeAchat demande,
-            java.util.List<LigneDemande> lignes) {
+            String emailFournisseur,
+            Integer demandeId,
+            String motif,
+            List<LigneDemandeEmail> lignes,
+            byte[] fichierExcel) {
         try {
             MimeMessage message = mailSender.createMimeMessage();
             MimeMessageHelper helper = new MimeMessageHelper(message, true, "UTF-8");
             helper.setFrom(from);
-            helper.setTo(fournisseur.getEmail());
-            helper.setSubject("Demande d'achat #" + demande.getId());
+            helper.setTo(emailFournisseur);
+            helper.setSubject("Demande d'achat #" + demandeId);
 
             StringBuilder lignesHtml = new StringBuilder();
-            for (LigneDemande ligne : lignes) {
+            for (LigneDemandeEmail ligne : lignes) {
                 lignesHtml.append("<tr><td>")
-                        .append(echapper(ligne.getProduit().getLibelle()))
+                        .append(echapper(ligne.produit()))
                         .append("</td><td>")
-                        .append(ligne.getQuantite())
+                        .append(ligne.quantite())
                         .append("</td></tr>");
             }
 
-            String html = "<h2>Demande d'achat #" + demande.getId() + "</h2>"
-                    + "<p><strong>Motif :</strong> " + echapper(demande.getMotif()) + "</p>"
+            String html = "<h2>Demande d'achat #" + demandeId + "</h2>"
+                    + "<p><strong>Motif :</strong> " + echapper(motif) + "</p>"
                     + "<table border=\"1\"><tr><th>Produit</th><th>Quantité</th></tr>"
                     + lignesHtml + "</table>"
-                    + "<p>Veuillez répondre avec votre proforma.</p>";
+                    + "<p>Veuillez compléter le modèle Excel joint avec vos prix, délais "
+                    + "et réponses aux critères, puis nous le retourner avec votre proforma.</p>";
             helper.setText(html, true);
+            helper.addAttachment(
+                    "demande-achat-" + demandeId + "-reponse.xlsx",
+                    new ByteArrayResource(fichierExcel));
             mailSender.send(message);
             return CompletableFuture.completedFuture(null);
         } catch (MessagingException | RuntimeException exception) {
@@ -67,5 +72,8 @@ public class EmailService {
         return value.replace("&", "&amp;")
                 .replace("<", "&lt;")
                 .replace(">", "&gt;");
+    }
+
+    public record LigneDemandeEmail(String produit, int quantite) {
     }
 }

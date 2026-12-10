@@ -89,6 +89,9 @@
 
 <h2>Actions</h2>
 
+<a th:href="@{/demandes-achat/{id}/exporter-excel(id=${demande.id})}">
+    Exporter la demande en Excel
+</a>
 <a th:if="${demande.statut == 'VALIDEE'}"
    th:href="@{/fournisseurs/comparaison/{id}(id=${demande.id})}">
     Comparer les offres des fournisseurs

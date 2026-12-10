@@ -15,5 +15,5 @@ public interface FournisseurReponseCritereRepository
         JOIN FETCH frc.critere
         WHERE frc.detailFournisseurReponse.id IN :detailIds
     """)
-    List<FournisseurReponseCritere> findByDetailReponseIds(@Param("detailIds") List<Integer> detailIds);
+    List<FournisseurReponseCritere> findByDetailReponseIds(@Param("detailIds") List<Long> detailIds);
 }

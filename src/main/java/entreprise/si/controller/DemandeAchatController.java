@@ -1,6 +1,7 @@
 package entreprise.si.controller;
 
 import entreprise.si.model.DemandeAchat;
+import entreprise.si.model.DemandeAchatCritere;
 import entreprise.si.model.Departement;
 import entreprise.si.model.LigneDemande;
 import entreprise.si.model.Produit;
@@ -9,12 +10,17 @@ import entreprise.si.security.AuthInterceptor;
 import entreprise.si.repository.StockRepository;
 import entreprise.si.service.DemandeAchatService;
 import entreprise.si.service.DemandeAchatCritereService;
+import entreprise.si.service.FournisseurReponseExcelService;
 import entreprise.si.service.LivraisonService;
 import entreprise.si.service.SatisfactionStockService;
 import entreprise.si.service.DepartementService;
 import entreprise.si.service.ProduitService;
 import jakarta.servlet.http.HttpSession;
+import java.nio.charset.StandardCharsets;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ContentDisposition;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -41,6 +47,7 @@ public class DemandeAchatController {
     private final DemandeAchatCritereService demandeAchatCritereService;
     private final LivraisonService livraisonService;
     private final SatisfactionStockService satisfactionStockService;
+    private final FournisseurReponseExcelService fournisseurReponseExcelService;
 
     public DemandeAchatController(DemandeAchatService demandeAchatService,
             DepartementService departementService,
@@ -48,7 +55,8 @@ public class DemandeAchatController {
             StockRepository stockRepository,
             DemandeAchatCritereService demandeAchatCritereService,
             LivraisonService livraisonService,
-            SatisfactionStockService satisfactionStockService) {
+            SatisfactionStockService satisfactionStockService,
+            FournisseurReponseExcelService fournisseurReponseExcelService) {
         this.demandeAchatService = demandeAchatService;
         this.departementService = departementService;
         this.produitService = produitService;
@@ -56,6 +64,7 @@ public class DemandeAchatController {
         this.demandeAchatCritereService = demandeAchatCritereService;
         this.livraisonService = livraisonService;
         this.satisfactionStockService = satisfactionStockService;
+        this.fournisseurReponseExcelService = fournisseurReponseExcelService;
     }
 
     @GetMapping
@@ -99,6 +108,24 @@ public class DemandeAchatController {
                 && (estGestionnaireOuAdmin(utilisateur)
                 || demande.getUtilisateur().getId().equals(utilisateur.getId()))));
         return "demandes-achat/detail";
+    }
+
+    @GetMapping("/{id}/exporter-excel")
+    public ResponseEntity<byte[]> exporterExcel(@PathVariable Integer id) {
+        DemandeAchat demande = findDemande(id);
+        List<DemandeAchatCritere> criteres = demande.getLignes().stream()
+                .flatMap(ligne -> demandeAchatCritereService.findCriteresLigne(ligne.getId()).stream())
+                .toList();
+        byte[] fichier = fournisseurReponseExcelService.generer(
+                demande.getId(), demande.getMotif(), demande.getLignes(), criteres);
+
+        HttpHeaders headers = new HttpHeaders();
+        headers.setContentType(MediaType.parseMediaType(
+                "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"));
+        headers.setContentDisposition(ContentDisposition.attachment()
+                .filename("demande-achat-" + id + ".xlsx", StandardCharsets.UTF_8)
+                .build());
+        return new ResponseEntity<>(fichier, headers, HttpStatus.OK);
     }
 
     @PostMapping
