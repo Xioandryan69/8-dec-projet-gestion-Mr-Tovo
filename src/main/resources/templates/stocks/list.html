@@ -33,12 +33,6 @@
             <form th:if="${stock.quantite <= stock.stockMinimum}"
                   th:action="@{/demandes-achat/depuis-stock/{stockId}(stockId=${stock.id})}"
                   method="post" style="display:inline">
-                <select name="utilisateurId" required>
-                    <option th:each="utilisateur : ${utilisateurs}"
-                            th:value="${utilisateur.id}"
-                            th:text="${utilisateur.login}">
-                    </option>
-                </select>
                 <button type="submit">Demande d'achat produit</button>
             </form>
         </td>

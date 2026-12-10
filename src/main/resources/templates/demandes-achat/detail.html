@@ -100,6 +100,11 @@
    th:href="@{/demandes-achat/{id}/fournisseurs(id=${demande.id})}">
     Sélectionner et envoyer aux fournisseurs
 </a>
+<form th:if="${demande.statut == 'VALIDEE'}"
+      th:action="@{/demandes-achat/{id}/satisfaire-stock(id=${demande.id})}"
+      method="post" style="display:inline">
+    <button type="submit">Satisfaire depuis le stock</button>
+</form>
 <form th:if="${demande.statut == 'BROUILLON' and peutValider}"
       th:action="@{/demandes-achat/{id}/valider-gestionnaire(id=${demande.id})}"
       method="post" style="display:inline"

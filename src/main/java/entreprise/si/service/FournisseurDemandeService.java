@@ -83,6 +83,10 @@ public class FournisseurDemandeService {
         return fournisseurReponseRepository.findByFournisseurDemandeId(fournisseurDemandeId);
     }
 
+    public java.util.List<DemandeAchatCritere> findCriteresLigne(Integer ligneDemandeId) {
+        return demandeAchatCritereRepository.findByLigneId(ligneDemandeId);
+    }
+
     @Transactional
     public FournisseurDemande envoyer(Integer demandeId,
                                       Fournisseur fournisseur,
@@ -118,7 +122,12 @@ public class FournisseurDemandeService {
                 demande.getId(), demande.getMotif(), lignesSelectionnees, criteres);
         List<EmailService.LigneDemandeEmail> lignesEmail = lignesSelectionnees.stream()
                 .map(ligne -> new EmailService.LigneDemandeEmail(
-                        ligne.getProduit().getLibelle(), ligne.getQuantite()))
+                        ligne.getProduit().getLibelle(),
+                        ligne.getQuantite(),
+                        demandeAchatCritereRepository.findByLigneId(ligne.getId()).stream()
+                                .map(critere -> critere.getCritere().getLibelle() + " : " + critere.getValeur())
+                                .reduce((left, right) -> left + "; " + right)
+                                .orElse("")))
                 .toList();
         fd.setStatut("EN_COURS");
         fd = fournisseurDemandeRepository.save(fd);
@@ -126,12 +135,15 @@ public class FournisseurDemandeService {
         String emailFournisseur = fournisseur.getEmail();
         Integer idDemande = demande.getId();
         String motif = demande.getMotif();
+        String reference = fd.getReference();
         TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
             @Override
             public void afterCommit() {
                 try {
                     emailService.envoyerDemandeAchatFournisseur(
-                                    emailFournisseur, idDemande, motif, lignesEmail, fichierExcel)
+                                    emailFournisseur, idDemande,
+                                    "[REFERENCE=" + reference + "]" + motif,
+                                    lignesEmail, fichierExcel)
                             .whenComplete((ignored, failure) ->
                                     finaliserEnvoiAsynchrone(fournisseurDemandeId, failure));
                 } catch (RuntimeException failure) {
@@ -255,6 +267,93 @@ public class FournisseurDemandeService {
         fournisseurDemandeRepository.save(fd);
         fournisseurReponseRepository.save(reponse);
         return reponse;
+    }
+
+    @Transactional
+    public FournisseurReponse recevoirResponse(Integer fournisseurDemandeId,
+                                               String pathDocument,
+                                               Map<Integer, BigDecimal> prixUnitaires,
+                                               Map<Integer, Integer> delais,
+                                               Map<Integer, Map<Integer, String>> criteresProposes) {
+        FournisseurDemande fd = fournisseurDemandeRepository.findCompletById(fournisseurDemandeId)
+                .orElseThrow(() -> new IllegalArgumentException(
+                        "Demande fournisseur introuvable : " + fournisseurDemandeId));
+        if (prixUnitaires == null || prixUnitaires.isEmpty()) {
+            throw new IllegalArgumentException("Saisissez au moins un prix unitaire.");
+        }
+
+        Optional<FournisseurReponse> existing =
+                fournisseurReponseRepository.findByFournisseurDemandeId(fournisseurDemandeId);
+        if (existing.isPresent() && !"RECUE".equals(existing.get().getStatut())) {
+            throw new IllegalStateException("Une réponse déjà retenue ou rejetée ne peut pas être remplacée.");
+        }
+
+        FournisseurReponse reponse = existing
+                .map(current -> fournisseurReponseRepository.findCompletById(current.getId())
+                        .orElseThrow(() -> new IllegalStateException(
+                                "La réponse fournisseur n'a pas pu être rechargée.")))
+                .orElseGet(FournisseurReponse::new);
+        reponse.setFournisseurDemande(fd);
+        reponse.setPathDocument(pathDocument == null ? null : pathDocument.trim());
+        reponse.setStatut("RECUE");
+        reponse.setMontantTotal(BigDecimal.ZERO);
+
+        if (existing.isPresent()) {
+            reponse.getLignes().clear();
+            fournisseurReponseRepository.saveAndFlush(reponse);
+        }
+        reponse = fournisseurReponseRepository.save(reponse);
+
+        List<DetailFournisseurDemande> lignesAttendue = fd.getLignes();
+        for (DetailFournisseurDemande detailDemande : lignesAttendue) {
+            LigneDemande ligne = detailDemande.getLigneDemande();
+            BigDecimal prix = prixUnitaires.get(ligne.getId());
+            if (prix == null || prix.signum() < 0) {
+                throw new IllegalArgumentException(
+                        "Prix unitaire invalide pour " + ligne.getProduit().getLibelle());
+            }
+            Integer delai = delais == null ? null : delais.get(ligne.getId());
+            if (delai != null && delai < 0) {
+                throw new IllegalArgumentException(
+                        "Délai invalide pour " + ligne.getProduit().getLibelle());
+            }
+
+            DetailFournisseurReponse ligneReponse = new DetailFournisseurReponse();
+            ligneReponse.setFournisseurReponse(reponse);
+            ligneReponse.setLigneDemande(ligne);
+            ligneReponse.setStatut("PROPOSE");
+            ligneReponse.setQuantiteProposee(BigDecimal.valueOf(ligne.getQuantite()));
+            ligneReponse.setPrixUnitaire(prix);
+            ligneReponse.setDelaiLivraisonJours(delai);
+            ligneReponse.setPrixLivraison(BigDecimal.ZERO);
+            ligneReponse = detailFournisseurReponseRepository.save(ligneReponse);
+            reponse.getLignes().add(ligneReponse);
+
+            reponse.setMontantTotal(reponse.getMontantTotal()
+                    .add(ligneReponse.getQuantiteProposee()
+                            .multiply(ligneReponse.getPrixUnitaire())));
+
+            Map<Integer, String> criteresLigne =
+                    criteresProposes == null ? Map.of() : criteresProposes.getOrDefault(ligne.getId(), Map.of());
+            for (Map.Entry<Integer, String> critereValeur : criteresLigne.entrySet()) {
+                String valeur = critereValeur.getValue();
+                if (valeur == null || valeur.isBlank()) {
+                    continue;
+                }
+                entreprise.si.model.Critere critere = critereRepository.findById(critereValeur.getKey())
+                        .orElseThrow(() -> new IllegalArgumentException(
+                                "Critère introuvable : " + critereValeur.getKey()));
+                FournisseurReponseCritere critereReponse = new FournisseurReponseCritere();
+                critereReponse.setDetailFournisseurReponse(ligneReponse);
+                critereReponse.setCritere(critere);
+                critereReponse.setValeur(valeur.trim());
+                fournisseurReponseCritereRepository.save(critereReponse);
+            }
+        }
+
+        fd.setStatut("REPONDU");
+        fournisseurDemandeRepository.save(fd);
+        return fournisseurReponseRepository.save(reponse);
     }
 
     @Transactional

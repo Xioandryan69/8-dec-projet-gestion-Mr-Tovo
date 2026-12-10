@@ -330,8 +330,8 @@ public class DemandeAchatController {
 
     @PostMapping("/{id}/satisfaire-stock")
     public String satisfaireDepuisStock(@PathVariable Integer id,
-            @RequestParam(required = false) Integer utilisateurId) {
-        satisfactionStockService.satisfaireDepuisStock(id, utilisateurId);
+            HttpSession session) {
+        satisfactionStockService.satisfaireDepuisStock(id, utilisateurConnecte(session).getId());
         return "redirect:/demandes-achat/" + id;
     }
 

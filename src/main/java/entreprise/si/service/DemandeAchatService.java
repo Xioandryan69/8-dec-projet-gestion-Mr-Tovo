@@ -123,6 +123,12 @@ public class DemandeAchatService {
             throw new IllegalStateException("Ce stock ne déclenche pas d'alerte.");
         }
 
+        List<DemandeAchat> brouillons = demandeAchatRepository.findBrouillonByDepartementAndProduit(
+                stock.getDepartement().getId(), stock.getProduit().getId());
+        if (!brouillons.isEmpty()) {
+            return brouillons.get(0);
+        }
+
         Utilisateur utilisateur = utilisateurRepository.findById(utilisateurId)
                 .orElseThrow(() -> new IllegalArgumentException("Utilisateur introuvable : " + utilisateurId));
 

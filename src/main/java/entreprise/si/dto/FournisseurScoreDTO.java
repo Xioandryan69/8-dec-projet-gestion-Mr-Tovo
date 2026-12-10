@@ -22,4 +22,6 @@ public class FournisseurScoreDTO {
     private List<String> avantages = new ArrayList<>();
     private List<String> avertissements = new ArrayList<>();
     private String justification;
+    private Long reponseId;
+    private String reponseStatut;
 }
