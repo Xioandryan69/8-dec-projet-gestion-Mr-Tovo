@@ -16,7 +16,7 @@ public class DepartementService {
     }
 
     public List<Departement> findAll() {
-        return departementRepository.findAll();
+        return departementRepository.findAllAvecRelations();
     }
 
     public Optional<Departement> findById(Integer id) {
@@ -25,6 +25,14 @@ public class DepartementService {
 
     public Departement save(Departement departement) {
         return departementRepository.save(departement);
+    }
+
+    public boolean existsByCodeIgnoreCase(String code) {
+        return departementRepository.existsByCodeIgnoreCase(code);
+    }
+
+    public boolean existsByCodeIgnoreCaseAndIdNot(String code, Integer id) {
+        return departementRepository.existsByCodeIgnoreCaseAndIdNot(code, id);
     }
 
     public void deleteById(Integer id) {

@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Gestion des départements</title>
+</head>
+<body>
+<h1>Gestion des départements</h1>
+<p><a th:href="@{/admin}">Retour au tableau de bord</a></p>
+<p><a th:href="@{/departements/new}">Créer un département</a></p>
+
+<table>
+    <thead>
+    <tr>
+        <th>Code</th>
+        <th>Libellé</th>
+        <th>Ville</th>
+        <th>Manager</th>
+        <th>Actif</th>
+        <th>Actions</th>
+    </tr>
+    </thead>
+    <tbody>
+    <tr th:each="departement : ${departements}">
+        <td th:text="${departement.code}"></td>
+        <td th:text="${departement.libelle}"></td>
+        <td th:text="${departement.ville != null ? departement.ville.libelle : '-'}"></td>
+        <td th:text="${departement.manager != null
+            ? departement.manager.prenom + ' ' + departement.manager.nom : '-'}"></td>
+        <td th:text="${departement.actif ? 'Oui' : 'Non'}"></td>
+        <td>
+            <a th:href="@{/departements/{id}/edit(id=${departement.id})}">Modifier</a>
+            <form th:action="@{/departements/{id}/delete(id=${departement.id})}"
+                  method="post" style="display:inline"
+                  onsubmit="return confirm('Supprimer ce département ?')">
+                <button type="submit">Supprimer</button>
+            </form>
+        </td>
+    </tr>
+    <tr th:if="${#lists.isEmpty(departements)}">
+        <td colspan="6">Aucun département enregistré.</td>
+    </tr>
+    </tbody>
+</table>
+</body>
+</html>
