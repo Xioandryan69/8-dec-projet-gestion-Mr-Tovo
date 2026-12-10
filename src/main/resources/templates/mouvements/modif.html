@@ -10,9 +10,7 @@
   <!-- En-tête -->
   <header>
     <h1>Modifier le mouvement</h1>
-    <a th:href="@{/mouvements}">
-      <button type="button">← Retour à la liste</button>
-    </a>
+    <a th:href="@{/mouvements}">← Retour à la liste</a>
   </header>
 
   <hr>
@@ -30,10 +28,10 @@
 
   <!-- Formulaire -->
   <section>
-    <form id="form-mouvement" method="POST">
-
-      <!-- Champ caché : identifiant du mouvement -->
-      <input type="hidden" id="id" name="id" th:value="${mouvement.id}">
+    <form id="form-mouvement"
+          th:action="@{/mouvements/{id}(id=${mouvement.id})}"
+          th:object="${mouvement}"
+          method="post">
 
       <!-- ============================================== -->
       <!-- BLOC 1 : Informations générales                -->
@@ -41,43 +39,41 @@
       <fieldset>
         <legend>Informations générales</legend>
 
-        <!-- Référence (pré-remplie) -->
+        <!-- Référence -->
         <div>
           <label for="reference">Référence *</label><br>
           <input
             type="text"
             id="reference"
-            name="reference"
+            th:field="*{reference}"
             maxlength="100"
             required
-            th:value="${mouvement.reference}"
           >
         </div>
 
         <br>
 
-        <!-- Type (présélectionné) -->
+        <!-- Type -->
         <div>
           <label for="type">Type *</label><br>
-          <select id="type" name="type" required>
+          <select id="type" th:field="*{type}" required>
             <option value="">-- Sélectionner un type --</option>
-            <option value="ENTREE" th:selected="${mouvement.type == 'ENTREE'}">Entrée</option>
-            <option value="SORTIE" th:selected="${mouvement.type == 'SORTIE'}">Sortie</option>
-            <option value="TRANSFERT" th:selected="${mouvement.type == 'TRANSFERT'}">Transfert</option>
+            <option value="ENTREE">Entrée</option>
+            <option value="SORTIE">Sortie</option>
+            <option value="TRANSFERT">Transfert</option>
           </select>
         </div>
 
         <br>
 
-        <!-- Département source (présélectionné) -->
+        <!-- Département source -->
         <div>
           <label for="id_departement">Département source *</label><br>
-          <select id="id_departement" name="id_departement" required>
+          <select id="id_departement" th:field="*{departement.id}" required>
             <option value="">-- Sélectionner un département --</option>
             <option th:each="departement : ${departements}"
                     th:value="${departement.id}"
-                    th:text="${departement.libelle}"
-                    th:selected="${mouvement.departement.id == departement.id}"></option>
+                    th:text="${departement.libelle}"></option>
           </select>
         </div>
 
@@ -96,16 +92,28 @@
 
         <br>
 
-        <!-- Motif (pré-rempli) -->
+        <!-- Utilisateur -->
+        <div>
+          <label for="utilisateur">Utilisateur</label><br>
+          <select id="utilisateur" th:field="*{utilisateur.id}">
+            <option value="">-- Sélectionner un utilisateur --</option>
+            <option th:each="utilisateur : ${utilisateurs}"
+                    th:value="${utilisateur.id}"
+                    th:text="${utilisateur.login}"></option>
+          </select>
+        </div>
+
+        <br>
+
+        <!-- Motif -->
         <div>
           <label for="motif">Motif</label><br>
           <textarea
             id="motif"
-            name="motif"
+            th:field="*{motif}"
             rows="3"
             cols="50"
-            placeholder="Ex : Réapprovisionnement mensuel, retour fournisseur..."
-            th:text="${mouvement.motif}"></textarea>
+            placeholder="Ex : Réapprovisionnement mensuel, retour fournisseur..."></textarea>
         </div>
 
       </fieldset>
@@ -154,11 +162,8 @@
       <!-- BLOC 3 : Actions                               -->
       <!-- ============================================== -->
       <div>
-        <button type="button" disabled>Enregistrement des modifications non intégré</button>
-
-        <a th:href="@{/mouvements/{id}(id=${mouvement.id})}">
-          <button type="button">Annuler</button>
-        </a>
+        <button type="submit">Enregistrer les modifications</button>
+        <a th:href="@{/mouvements/{id}(id=${mouvement.id})}">Annuler</a>
       </div>
 
       <p>
@@ -186,9 +191,7 @@
     // ==========================================
     const PRODUITS = /*[[${produits}]]*/ [];
 
-    // Détails existants du mouvement (simulés)
-    // En production : générés depuis la base via PHP
-    // ou chargés par fetch depuis une API
+    // Détails existants du mouvement
     const DETAILS_EXISTANTS = /*[[${detailsExistants}]]*/ [];
 
     // ==========================================
@@ -221,7 +224,7 @@
       // Colonne produit
       const tdProduit = document.createElement('td');
       const selectProduit = document.createElement('select');
-      selectProduit.name = `details[${compteurLignes}][id_produit]`;
+      selectProduit.name = 'produitIds';
       selectProduit.required = true;
       selectProduit.className = 'select-produit';
 
@@ -236,7 +239,7 @@
         opt.textContent = p.libelle;
 
         // Pré-sélection si données initiales
-        if (donneesInitiales && donneesInitiales.id_produit === p.id) {
+        if (donneesInitiales && Number(donneesInitiales.id_produit) === Number(p.id)) {
           opt.selected = true;
         }
 
@@ -249,7 +252,7 @@
       const tdQuantite = document.createElement('td');
       const inputQuantite = document.createElement('input');
       inputQuantite.type = 'number';
-      inputQuantite.name = `details[${compteurLignes}][quantite]`;
+      inputQuantite.name = 'quantites';
       inputQuantite.min = 1;
       inputQuantite.required = true;
       inputQuantite.className = 'input-quantite';
@@ -367,6 +370,12 @@
           return;
         }
       }
+
+      // Éviter d'envoyer un utilisateur.id vide (erreur de conversion côté Spring)
+      const selectUtilisateur = document.getElementById('utilisateur');
+      if (selectUtilisateur && selectUtilisateur.value === '') {
+        selectUtilisateur.disabled = true;
+      }
     }
 
     // ==========================================
@@ -381,11 +390,18 @@
     // ==========================================
 
     // 1. Charger les détails existants
-    DETAILS_EXISTANTS.forEach(detail => {
-      ajouterLigne(detail);
-    });
+    if (Array.isArray(DETAILS_EXISTANTS)) {
+      DETAILS_EXISTANTS.forEach(detail => {
+        ajouterLigne(detail);
+      });
+    }
 
-    // 2. Mettre à jour l'affichage de la destination selon le type initial
+    // 2. Si aucun détail existant, ajouter une ligne vide
+    if (tbodyDetails.querySelectorAll('tr').length === 0) {
+      ajouterLigne();
+    }
+
+    // 3. Mettre à jour l'affichage de la destination selon le type initial
     mettreAJourAffichageDestination();
   </script>
 
