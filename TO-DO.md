@@ -26,10 +26,6 @@ Les 3 développeurs travaillent simultanément sur des couches indépendantes re
 * Développer le contrôleur `DemandeAchatController` et les vues Thymeleaf (`demandes-achat/list.html`, `demandes-achat/form.html`, `demandes-achat/detail.html`) avec chargement via `JOIN FETCH` (`spring.jpa.open-in-view=false`).
 * **Point de jonction** : Expose `DemandeAchat getDemandeAvecLignes(Long id)` pour les Personnes 2 et 3.
 
-
-
-
-
 #### Personne 2 — `Fournisseurs` & Moteur de `Critères Fournisseurs`
 
 * **Périmètre** : CRUD des fournisseurs, filtrage par critères métier et aide à la décision sans table de jointure supplémentaire.
@@ -67,10 +63,7 @@ Les 3 développeurs travaillent simultanément sur des couches indépendantes re
 
 Souhaitez-vous que je génère le code Java des **interfaces/services de liaison** (`DemandeAchatService`, `FournisseurCritereService`, `EmailService`) pour que les 3 personnes puissent coder immédiatement sans conflit Git ?
 
-
 ---
-
-
 
 En nous appuyant sur l'architecture existante de ton projet Spring Boot (notamment `DemandeAchat`, `Utilisateur`, `Role`, `Mouvement`, `Critere`, `Historique` et `Stock`), voici une répartition claire et sans conflit pour passer à **5 développeurs en parallèle**, sachant que **Dev 1 a déjà terminé sa partie**.
 
@@ -102,7 +95,7 @@ Sans ajouter de tables, on s'appuie directement sur les tables existantes `roles
 * Dans `DemandeAchatService`, ajouter les transitions contrôlées par rôle :
 * Un **Demandeur / Employé** crée la demande (`BROUILLON` $\rightarrow$ `EN_ATTENTE_GESTIONNAIRE`).
 * Seul un utilisateur avec le rôle **`GESTIONNAIRE`** (ou `ADMIN`) peut exécuter `validerParGestionnaire(demandeId, gestionnaireId)` qui passe le statut à `VALIDEE_GESTIONNAIRE` (ou `ENVOYEE`) et enregistre l'action dans `historiques` avec l'ID du gestionnaire.
-* Ajouter le bouton **"Valider (Gestionnaire)"** dans la vue `demandes-achat/detail.html`, visible uniquement si `session.userConnecte.role.libelle == 'GESTIONNAIRE'`.
+* Ajouter le bouton **"Valider (Gestionnaire)"** dans la vue `demandes-achat/detail.html`, visible uniquement si `session.userConnecte.role.libelle == 'GESTIONNAIRE'`.q1
 
 ---
 
