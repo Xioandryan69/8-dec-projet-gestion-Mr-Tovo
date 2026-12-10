@@ -74,6 +74,7 @@ public class FournisseurReponseExcelService {
                 row.createCell(0).setCellValue(ligne.getId());
                 row.createCell(1).setCellValue(ligne.getProduit().getLibelle());
                 row.createCell(2).setCellValue(ligne.getQuantite());
+                row.createCell(3).setCellValue(ligne.getQuantite());
                 row.createCell(6).setCellValue(0);
                 productRowIndex++;
             }
@@ -174,7 +175,11 @@ public class FournisseurReponseExcelService {
                 throw new IllegalArgumentException(
                         "Les informations du produit demandé ne correspondent plus au modèle d'origine.");
             }
-            BigDecimal quantite = lireDecimal(row.getCell(3), "quantite_proposee", index);
+            BigDecimal quantite = lireDecimal(
+                    row.getCell(3),
+                    "quantite_proposee",
+                    index,
+                    BigDecimal.valueOf(ligne.getQuantite()));
             BigDecimal prix = lireDecimal(row.getCell(4), "prix_unitaire", index);
             BigDecimal frais = lireDecimal(row.getCell(6), "prix_livraison", index, BigDecimal.ZERO);
             Integer delai = lireEntierOptionnel(row.getCell(5), "delai_livraison_jours", index);

@@ -75,6 +75,26 @@ class FournisseurReponseExcelServiceTest {
     }
 
     @Test
+    void utiliseLaQuantiteDemandeeSiLaQuantiteProposeeEstLaiseeVide() throws Exception {
+        LigneDemande ligne = ligne(31, 8, "Ordinateur");
+        byte[] modele = service.generer(4, "Equipement", List.of(ligne), List.of());
+
+        try (Workbook workbook = new XSSFWorkbook(new ByteArrayInputStream(modele));
+             ByteArrayOutputStream output = new ByteArrayOutputStream()) {
+            var produits = workbook.getSheet("Produits");
+            assertEquals(5, (int) produits.getRow(1).getCell(3).getNumericCellValue());
+            produits.getRow(1).getCell(3).setBlank();
+            produits.getRow(1).createCell(4).setCellValue(1250);
+            workbook.write(output);
+
+            var resultat = service.lire(
+                    new ByteArrayInputStream(output.toByteArray()), List.of(ligne), List.of());
+
+            assertEquals(new BigDecimal("5"), resultat.lignes().getFirst().quantiteProposee());
+        }
+    }
+
+    @Test
     void expliqueQuandLeModeleContientUnProduitNonDemandeAuFournisseur() throws Exception {
         LigneDemande ligneDemande = ligne(31, 8, "Ordinateur");
         LigneDemande ligneHorsDemandeFournisseur = ligne(32, 9, "Ecran");
