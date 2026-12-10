@@ -211,6 +211,16 @@ public class BonCommandeService {
     }
 
     @Transactional
+    public BonCommande actualiserStatutApresLivraison(Long id, boolean livraisonComplete) {
+        BonCommande bonCommande = chargerPourMutation(id);
+        if (!Set.of("ENVOYE", "PARTIELLEMENT_LIVRE").contains(bonCommande.getStatut())) {
+            throw new IllegalStateException("Seul un bon envoyé peut recevoir une livraison.");
+        }
+        bonCommande.setStatut(livraisonComplete ? "LIVRE" : "PARTIELLEMENT_LIVRE");
+        return bonCommandeRepository.save(bonCommande);
+    }
+
+    @Transactional
     public BonCommande marquerLivre(Long id) {
         BonCommande bonCommande = chargerPourMutation(id);
         if (!Set.of("ENVOYE", "PARTIELLEMENT_LIVRE").contains(bonCommande.getStatut())) {
@@ -372,8 +382,10 @@ public class BonCommandeService {
             BigDecimal quantite = ligneForm.getQuantite();
             BigDecimal prix = ligneForm.getPrixUnitaire();
             if (quantite == null || quantite.signum() <= 0
+                    || quantite.stripTrailingZeros().scale() > 0
                     || quantite.compareTo(BigDecimal.valueOf(ligneDemande.getQuantite())) > 0) {
-                throw new IllegalArgumentException("La quantité commandée doit être positive et ne pas dépasser la quantité demandée.");
+                throw new IllegalArgumentException(
+                        "La quantité commandée doit être un nombre entier positif et ne pas dépasser la quantité demandée.");
             }
             if (prix == null || prix.signum() < 0) {
                 throw new IllegalArgumentException("Saisissez un prix unitaire valide pour chaque produit sélectionné.");

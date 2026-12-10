@@ -24,6 +24,8 @@ Ne placez jamais la clé dans un commit ou dans ce document.
 
 Un critère créé dans le catalogue, mais qui n'est associé à aucune ligne de cette demande, ne sera pas proposé dans l'écran de comparaison. Il faut enregistrer à la fois le critère et sa valeur sur une ligne.
 
+Dans le flux Bon de Commande → Livraison → Réception, les quantités sont des unités entières : le stock et les détails de mouvement sont stockés en entiers.
+
 ## 3. Obtenir les offres fournisseurs
 
 1. Suivez le workflow habituel pour faire valider la demande.
@@ -48,6 +50,7 @@ Une analyse déjà effectuée est conservée et peut être consultée de nouveau
 - **Aucune offre à comparer** : envoyez les demandes fournisseurs et recevez au moins une réponse exploitable.
 - **Offre signalée incomplète** : vérifiez que le fournisseur a répondu pour toutes les lignes et tous les critères comparés.
 - **Erreur de configuration Groq** : vérifiez que `GROQ_API_KEY` est présent dans l'environnement du processus qui exécute Spring Boot.
+- **Échec de mise en stock à la réception** : la validation du mouvement d'entrée requiert un rôle autorisé par `MouvementService` (administrateur ou gestionnaire).
 
 ## Références dans le code
 

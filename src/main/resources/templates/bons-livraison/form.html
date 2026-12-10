@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Bon de livraison</title>
+</head>
+<body>
+<h1 th:text="${bonLivraisonForm.id == null ? 'Nouvelle livraison' : 'Modifier le brouillon de livraison'}"></h1>
+<p th:if="${erreur != null}" th:text="${erreur}" role="alert"></p>
+<p>
+    Commande <strong th:text="${bonCommande.id}"></strong> —
+    Fournisseur <strong th:text="${bonCommande.fournisseur.nom}"></strong>
+</p>
+<p>
+    Les quantités livrées sont des unités entières. Indiquez 0 pour les produits non livrés.
+</p>
+
+<form th:action="@{/bons-livraison}" th:object="${bonLivraisonForm}" method="post">
+    <input type="hidden" th:field="*{id}">
+    <input type="hidden" th:field="*{bonCommandeId}">
+
+    <label for="dateLivraison">Date de livraison</label>
+    <input id="dateLivraison" type="date" th:field="*{dateLivraison}" required>
+    <label for="observation">Observation</label>
+    <textarea id="observation" th:field="*{observation}"></textarea>
+
+    <table border="1">
+        <thead>
+        <tr>
+            <th>Produit</th>
+            <th>Quantité commandée</th>
+            <th>Déjà réservée/livrée</th>
+            <th>Encore disponible</th>
+            <th>Quantité de cette livraison</th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr th:each="ligne, iter : ${bonLivraisonForm.lignes}">
+            <td>
+                <span th:text="${ligne.produit}"></span>
+                <input type="hidden" th:field="*{lignes[__${iter.index}__].detailBonCommandeId}">
+            </td>
+            <td th:text="${ligne.quantiteCommandee}"></td>
+            <td th:text="${ligne.quantiteDejaLivree}"></td>
+            <td th:text="${ligne.quantiteDisponible}"></td>
+            <td>
+                <input type="number" min="0" step="1" required
+                       th:field="*{lignes[__${iter.index}__].quantiteLivree}">
+            </td>
+        </tr>
+        <tr th:if="${#lists.isEmpty(bonLivraisonForm.lignes)}">
+            <td colspan="5">Aucune ligne commandée à livrer.</td>
+        </tr>
+        </tbody>
+    </table>
+    <button type="submit">Enregistrer le brouillon</button>
+</form>
+<p><a th:href="@{/bons-commande/{id}(id=${bonCommande.id})}">Retour au bon de commande</a></p>
+</body>
+</html>

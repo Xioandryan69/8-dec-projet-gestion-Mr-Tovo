@@ -28,6 +28,16 @@
 - [x] Ajouter les tests unitaires du service et les liens vers la création de commande.
 - [x] Exécuter `mvn test -q` et `git diff --check` avec succès.
 
+### Dev 3 — Livraison et contrôle de réception
+
+- [x] Créer les bons de livraison avec référence `BL-YYYY-XXXX`, détails, brouillons et pages de liste/formulaire/détail.
+- [x] Verrouiller le bon de commande et contrôler le cumul livré/réservé par ligne; mettre le bon de commande à jour après validation.
+- [x] Créer les contrôles de réception avec quantités conformes et motifs d'écart; limiter à une réception active par bon de livraison.
+- [x] Classer la réception `CONFORME`, `PARTIELLEMENT_CONFORME` ou `NON_CONFORME`.
+- [x] Pour les quantités conformes positives, créer et valider un mouvement `ENTREE`; `MouvementService` met à jour le stock et l'historique.
+- [x] Ajouter les liens vers le contrôle de réception, la facture et le bon de retour.
+- [x] Tester les références, dépassements cumulés, mise à jour des statuts de commande et les trois issues de réception.
+
 ### Commits de référence
 
 - `082c2ae`, `4338cf3` — finalisation de la demande d'achat et du flux fournisseur.
@@ -38,14 +48,13 @@
 
 ## À faire / à vérifier
 
-- [ ] Effectuer un parcours complet avec la base locale : création de demande, critères, envoi, proforma, analyse Groq et création de commande.
+- [ ] Effectuer un parcours complet avec la base locale : création de demande, critères, envoi, proforma, analyse Groq, commande, livraison et réception.
 - [ ] Vérifier en exécution réelle les migrations SQL et le rendu des vues Thymeleaf.
 - [ ] Configurer `GROQ_API_KEY` dans l'environnement local/de déploiement, sans committer la clé.
-- [ ] Implémenter les contrôleurs et vues Bon de Livraison / Bon de Réception. Le lien `/bons-livraison/nouveau` est présent, mais la route correspondante n'est pas encore implémentée.
-- [ ] Implémenter le workflow Bon de Retour.
-- [ ] Implémenter la Facturation et son rapprochement avec commande/livraison/réception.
+- [ ] Implémenter le workflow Bon de Retour. La vue de réception fournit le lien, mais la route `/bons-retour/nouveau` reste à créer.
+- [ ] Implémenter la Facturation et son rapprochement avec commande/livraison/réception. La vue conforme fournit le lien, mais `/factures/nouvelle` reste à créer.
 - [ ] Ajouter l'intégration des modules Livraison, Retour et Facture aux tableaux de bord et valider le flux complet de bout en bout.
 
 ## Limites du statut
 
-Les tests automatisés actuels passent, mais ils ne remplacent pas un test manuel avec une base de données, des réponses proforma réelles et une clé Groq configurée. Les éléments marqués « à vérifier » nécessitent cette validation d'exécution.
+Les tests automatisés actuels passent, mais ils ne remplacent pas un test manuel avec une base de données, des réponses proforma réelles et une clé Groq configurée. Les liens vers Retour et Facture restent à intégrer lorsque ces modules seront développés.

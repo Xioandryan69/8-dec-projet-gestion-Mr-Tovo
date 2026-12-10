@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title th:text="'Bon de réception #' + ${bonReception.id}"></title>
+</head>
+<body>
+<p th:if="${succes != null}" th:text="${succes}" role="status"></p>
+<p th:if="${erreur != null}" th:text="${erreur}" role="alert"></p>
+<h1>Bon de réception #<span th:text="${bonReception.id}"></span></h1>
+<p><strong>Statut :</strong> <span th:text="${bonReception.statut}"></span></p>
+<p><strong>Livraison :</strong>
+    <a th:href="@{/bons-livraison/{id}(id=${bonReception.bonLivraison.id})}"
+       th:text="${bonReception.bonLivraison.reference}"></a>
+</p>
+<p><strong>Fournisseur :</strong>
+    <span th:text="${bonReception.fournisseur != null ? bonReception.fournisseur.nom : '—'}"></span>
+</p>
+<p><strong>Date d'arrivée :</strong> <span th:text="${bonReception.dateArrive}"></span></p>
+<p><strong>Motif général :</strong>
+    <span th:text="${bonReception.motifGeneral != null ? bonReception.motifGeneral : '—'}"></span>
+</p>
+
+<table border="1">
+    <thead>
+    <tr><th>Produit</th><th>Quantité livrée</th><th>Quantité conforme reçue</th><th>Motif</th></tr>
+    </thead>
+    <tbody>
+    <tr th:each="ligne : ${lignesReception}">
+        <td th:text="${ligne.produit}"></td>
+        <td th:text="${ligne.quantiteLivree}"></td>
+        <td th:text="${ligne.quantiteRecu}"></td>
+        <td th:text="${ligne.motifDetail != null ? ligne.motifDetail : '—'}"></td>
+    </tr>
+    </tbody>
+</table>
+
+<section>
+    <a th:if="${bonReception.statut == 'BROUILLON'}"
+       th:href="@{/bons-reception/{id}/modifier(id=${bonReception.id})}">Modifier le brouillon</a>
+    <form th:if="${bonReception.statut == 'BROUILLON'}"
+          th:action="@{/bons-reception/{id}/valider(id=${bonReception.id})}" method="post">
+        <button type="submit">Valider le contrôle et mettre à jour le stock</button>
+    </form>
+    <form th:if="${bonReception.statut == 'BROUILLON'}"
+          th:action="@{/bons-reception/{id}/annuler(id=${bonReception.id})}" method="post">
+        <button type="submit">Annuler le brouillon</button>
+    </form>
+    <a th:if="${bonReception.statut == 'CONFORME'}"
+       th:href="@{/factures/nouvelle(bonLivraisonId=${bonReception.bonLivraison.id})}">
+        Générer la Facture
+    </a>
+    <a th:if="${bonReception.statut == 'PARTIELLEMENT_CONFORME' or bonReception.statut == 'NON_CONFORME'}"
+       th:href="@{/bons-retour/nouveau(bonLivraisonId=${bonReception.bonLivraison.id},bonReceptionId=${bonReception.id})}">
+        Créer un Bon de Retour
+    </a>
+</section>
+<p><a th:href="@{/bons-reception}">Retour à la liste</a></p>
+</body>
+</html>

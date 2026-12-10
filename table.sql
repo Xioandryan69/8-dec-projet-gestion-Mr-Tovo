@@ -429,7 +429,10 @@ CREATE TABLE bons_retour (
         statut IN (
             'BROUILLON',
             'ANNULE',
-            'VALIDE'
+            'VALIDE',
+            'CONFORME',
+            'PARTIELLEMENT_CONFORME',
+            'NON_CONFORME'
         )
     )
 );

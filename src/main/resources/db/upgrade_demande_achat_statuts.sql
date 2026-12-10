@@ -44,3 +44,13 @@ ALTER TABLE bons_commande
 
 CREATE UNIQUE INDEX IF NOT EXISTS uq_bons_commande_fournisseur_reponse
     ON bons_commande (id_fournisseur_reponse);
+
+ALTER TABLE bons_reception
+    DROP CONSTRAINT IF EXISTS bons_reception_statut_check;
+
+ALTER TABLE bons_reception
+    ADD CONSTRAINT bons_reception_statut_check
+        CHECK (statut IN (
+            'BROUILLON', 'ANNULE', 'VALIDE',
+            'CONFORME', 'PARTIELLEMENT_CONFORME', 'NON_CONFORME'
+        ));
