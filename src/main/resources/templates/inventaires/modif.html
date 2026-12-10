@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Modifier l'inventaire INV-2026-001</title>
+  <style>
+    :root {
+      font-family: system-ui, sans-serif;
+      color: #172033;
+      background: #f4f6fa;
+    }
+
+    body {
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 32px 20px;
+    }
+
+    a { color: #2457c5; }
+    .card {
+      margin: 20px 0;
+      padding: 20px;
+      border: 1px solid #dfe4ee;
+      border-radius: 12px;
+      background: #fff;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 16px;
+    }
+
+    label { display: grid; gap: 6px; font-weight: 600; }
+    input, select, textarea {
+      box-sizing: border-box;
+      width: 100%;
+      padding: 10px;
+      border: 1px solid #cbd2df;
+      border-radius: 7px;
+      font: inherit;
+    }
+
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; }
+    th, td {
+      padding: 10px;
+      border-bottom: 1px solid #e6e9f0;
+      text-align: left;
+    }
+    th { color: #59647a; background: #f8f9fc; }
+    td input { min-width: 100px; }
+    .actions { display: flex; justify-content: flex-end; gap: 10px; }
+    .button {
+      display: inline-block;
+      padding: 10px 15px;
+      border: 0;
+      border-radius: 8px;
+      background: #2457c5;
+      color: white;
+      font: inherit;
+      text-decoration: none;
+      cursor: pointer;
+    }
+    .button.secondary { background: #e9edf5; color: #172033; }
+    .note { color: #68738a; }
+
+    @media (max-width: 600px) {
+      .actions { align-items: stretch; flex-direction: column; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <a href="detail.html">← Retour au détail</a>
+    <h1>Modifier l'inventaire</h1>
+    <p class="note">Maquette statique — l'enregistrement sera raccordé ultérieurement.</p>
+  </header>
+
+  <form>
+    <section class="card" aria-labelledby="infos-title">
+      <h2 id="infos-title">Informations générales</h2>
+      <div class="form-grid">
+        <label for="reference">Référence
+          <input id="reference" name="reference" value="INV-2026-001" required>
+        </label>
+        <label for="departement">Département
+          <select id="departement" name="departement">
+            <option selected>Informatique</option>
+            <option>Ressources Humaines</option>
+            <option>Comptabilité</option>
+            <option>Logistique</option>
+          </select>
+        </label>
+        <label for="responsable">Responsable
+          <input id="responsable" name="responsable" value="gestionnaire">
+        </label>
+        <label for="statut">Statut
+          <select id="statut" name="statut">
+            <option selected>EN_COURS</option>
+            <option>VALIDE</option>
+            <option>ANNULE</option>
+          </select>
+        </label>
+      </div>
+      <p>
+        <label for="observation">Observation
+          <textarea id="observation" name="observation" rows="3">Inventaire périodique du matériel informatique.</textarea>
+        </label>
+      </p>
+    </section>
+
+    <section class="card" aria-labelledby="produits-title">
+      <h2 id="produits-title">Produits comptés</h2>
+      <p class="note">Les quantités et produits ci-dessous sont des exemples de présentation.</p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Produit</th>
+              <th>Quantité théorique</th>
+              <th>Quantité physique</th>
+              <th>Écart</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Ordinateur portable HP</td>
+              <td>12</td>
+              <td><input type="number" name="ordinateur" min="0" value="11" aria-label="Quantité physique ordinateur"></td>
+              <td>−1</td>
+              <td><button type="button" class="supprimer">Retirer</button></td>
+            </tr>
+            <tr>
+              <td>Souris sans fil Logitech</td>
+              <td>25</td>
+              <td><input type="number" name="souris" min="0" value="25" aria-label="Quantité physique souris"></td>
+              <td>0</td>
+              <td><button type="button" class="supprimer">Retirer</button></td>
+            </tr>
+            <tr>
+              <td>Clavier mécanique</td>
+              <td>8</td>
+              <td><input type="number" name="clavier" min="0" value="9" aria-label="Quantité physique clavier"></td>
+              <td>+1</td>
+              <td><button type="button" class="supprimer">Retirer</button></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p><button type="button">+ Ajouter un produit</button></p>
+    </section>
+
+    <div class="actions">
+      <a class="button secondary" href="detail.html">Annuler</a>
+      <button class="button" type="button" id="enregistrer">Enregistrer les modifications</button>
+    </div>
+  </form>
+
+  <script>
+    document.querySelectorAll(".supprimer").forEach(button => {
+      button.addEventListener("click", () => button.closest("tr").remove());
+    });
+
+    document.getElementById("enregistrer").addEventListener("click", () => {
+      alert("Maquette statique : l'enregistrement sera connecté au contrôleur ultérieurement.");
+    });
+  </script>
+</body>
+</html>

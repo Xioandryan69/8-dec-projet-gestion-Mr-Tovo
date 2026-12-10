@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Détail de l'inventaire INV-2026-001</title>
+  <style>
+    :root {
+      color-scheme: light;
+      font-family: system-ui, sans-serif;
+      color: #172033;
+      background: #f4f6fa;
+    }
+
+    body {
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 32px 20px;
+    }
+
+    a { color: #2457c5; }
+    header, .actions, .section-heading {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .card {
+      margin: 20px 0;
+      padding: 20px;
+      border: 1px solid #dfe4ee;
+      border-radius: 12px;
+      background: #fff;
+    }
+
+    .info-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 18px;
+    }
+
+    .label {
+      display: block;
+      margin-bottom: 4px;
+      color: #68738a;
+      font-size: .9rem;
+    }
+
+    .status {
+      display: inline-block;
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: #fff3cf;
+      color: #795800;
+      font-weight: 650;
+    }
+
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; }
+    th, td {
+      padding: 12px;
+      border-bottom: 1px solid #e6e9f0;
+      text-align: left;
+    }
+    th { color: #59647a; background: #f8f9fc; }
+    .positive { color: #16794b; }
+    .negative { color: #b42318; }
+    .button {
+      display: inline-block;
+      padding: 10px 15px;
+      border: 0;
+      border-radius: 8px;
+      background: #2457c5;
+      color: white;
+      font: inherit;
+      text-decoration: none;
+      cursor: pointer;
+    }
+    .button.secondary { background: #e9edf5; color: #172033; }
+
+    @media (max-width: 600px) {
+      header, .actions, .section-heading { align-items: flex-start; flex-direction: column; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <a href="#">← Retour à la liste</a>
+      <h1>Inventaire INV-2026-001</h1>
+    </div>
+    <span class="status">En cours</span>
+  </header>
+
+  <section class="card" aria-labelledby="infos-title">
+    <h2 id="infos-title">Informations générales</h2>
+    <div class="info-grid">
+      <div><span class="label">Référence</span><strong>INV-2026-001</strong></div>
+      <div><span class="label">Département</span><strong>Informatique</strong></div>
+      <div><span class="label">Responsable</span><strong>gestionnaire</strong></div>
+      <div><span class="label">Date d'inventaire</span><strong>10/12/2026 à 09:30</strong></div>
+    </div>
+    <p><span class="label">Observation</span>Inventaire périodique du matériel informatique.</p>
+  </section>
+
+  <section class="card" aria-labelledby="details-title">
+    <div class="section-heading">
+      <h2 id="details-title">Produits comptés</h2>
+      <strong>3 produits</strong>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Produit</th>
+            <th>Quantité théorique</th>
+            <th>Quantité physique</th>
+            <th>Écart</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Ordinateur portable HP</td>
+            <td>12</td>
+            <td>11</td>
+            <td class="negative">−1</td>
+          </tr>
+          <tr>
+            <td>Souris sans fil Logitech</td>
+            <td>25</td>
+            <td>25</td>
+            <td>0</td>
+          </tr>
+          <tr>
+            <td>Clavier mécanique</td>
+            <td>8</td>
+            <td>9</td>
+            <td class="positive">+1</td>
+          </tr>
+        </tbody>
+        <tfoot>
+          <tr>
+            <th colspan="2">Total</th>
+            <th>45</th>
+            <th>0</th>
+          </tr>
+        </tfoot>
+      </table>
+    </div>
+  </section>
+
+  <div class="actions">
+    <a class="button secondary" href="#">Retour</a>
+    <a class="button" href="modif.html">Modifier l'inventaire</a>
+  </div>
+</body>
+</html>
