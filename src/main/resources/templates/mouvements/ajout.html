@@ -167,7 +167,6 @@
       <p>
         <em>
           La date de création et le statut (BROUILLON) seront enregistrés automatiquement.
-          Les lignes de détail ne sont pas encore enregistrées par ce formulaire.
         </em>
       </p>
 
@@ -219,7 +218,7 @@
       // Colonne produit (select)
       const tdProduit = document.createElement('td');
       const selectProduit = document.createElement('select');
-      // Pas de name : les détails ne sont pas persistés par le contrôleur actuel.
+      selectProduit.name = 'produitIds';
       selectProduit.required = true;
       selectProduit.className = 'select-produit';
 
@@ -241,7 +240,7 @@
       const tdQuantite = document.createElement('td');
       const inputQuantite = document.createElement('input');
       inputQuantite.type = 'number';
-      // Pas de name : les détails ne sont pas persistés par le contrôleur actuel.
+      inputQuantite.name = 'quantites';
       inputQuantite.min = 1;
       inputQuantite.required = true;
       inputQuantite.value = 1;
