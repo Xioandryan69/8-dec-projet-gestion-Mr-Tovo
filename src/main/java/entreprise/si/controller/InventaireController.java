@@ -170,6 +170,10 @@ public class InventaireController {
                 .collect(Collectors.groupingBy(
                         stock -> stock.getDepartement().getId(),
                         LinkedHashMap::new,
-                        Collectors.toList())));
+                        Collectors.mapping(stock -> Map.<String, Object>of(
+                                "id", stock.getProduit().getId(),
+                                "libelle", stock.getProduit().getLibelle(),
+                                "quantite", stock.getQuantite() == null ? 0 : stock.getQuantite()),
+                                Collectors.toList()))));
     }
 }
