@@ -70,5 +70,16 @@
     <tr th:if="${#lists.isEmpty(fournisseurs)}"><td colspan="8">Aucun fournisseur trouvé.</td></tr>
     </tbody>
 </table>
+<nav th:if="${page.totalPages > 1}" aria-label="Pagination des fournisseurs">
+    <a th:if="${page.hasPrevious()}"
+       th:href="@{/fournisseurs(pageNumber=${page.number - 1},nom=${nomRecherche},villeId=${villeSelectionnee},categorieId=${categorieSelectionnee},statutRisque=${statutSelectionne})}">
+        Précédent
+    </a>
+    <span th:text="${'Page ' + (page.number + 1) + ' / ' + page.totalPages}"></span>
+    <a th:if="${page.hasNext()}"
+       th:href="@{/fournisseurs(pageNumber=${page.number + 1},nom=${nomRecherche},villeId=${villeSelectionnee},categorieId=${categorieSelectionnee},statutRisque=${statutSelectionne})}">
+        Suivant
+    </a>
+</nav>
 </body>
 </html>

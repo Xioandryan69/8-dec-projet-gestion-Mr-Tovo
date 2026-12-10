@@ -39,7 +39,7 @@
         <td th:text="${resultat.scoreDelai}"></td>
         <td th:text="${resultat.scoreSpecialite}"></td>
         <td><strong th:text="${resultat.scoreTotal}"></strong></td>
-        <td th:text="${resultat.offreComplete ? 'Complète' : 'Partielle / sans réponse'}"></td>
+        <td th:text="${resultat.montantTotal == null ? 'Sans réponse' : (resultat.offreComplete ? 'Complète' : 'Partielle')}"></td>
         <td th:text="${resultat.conforme ? 'Conforme' : 'À vérifier'}"></td>
         <td>
             <p th:text="${resultat.justification}"></p>

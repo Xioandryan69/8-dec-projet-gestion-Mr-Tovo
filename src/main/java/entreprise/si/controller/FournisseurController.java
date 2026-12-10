@@ -11,7 +11,8 @@ import entreprise.si.service.FournisseurCritereService;
 import entreprise.si.service.FournisseurService;
 import entreprise.si.service.VilleService;
 import java.util.List;
-import java.util.Locale;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -49,19 +50,18 @@ public class FournisseurController {
                        @RequestParam(required = false) Integer villeId,
                        @RequestParam(required = false) Integer categorieId,
                        @RequestParam(required = false) String statutRisque,
+                       @RequestParam(defaultValue = "0") int pageNumber,
                        Model model) {
-        List<Fournisseur> fournisseurs = fournisseurService.findAll().stream()
-                .filter(f -> nom == null || nom.isBlank()
-                        || f.getNom().toLowerCase(Locale.ROOT).contains(nom.trim().toLowerCase(Locale.ROOT)))
-                .filter(f -> villeId == null || (f.getVille() != null
-                        && villeId.equals(f.getVille().getId())))
-                .filter(f -> categorieId == null || f.getCategories().stream()
-                        .anyMatch(lien -> lien.getCategorie() != null
-                                && categorieId.equals(lien.getCategorie().getId())))
-                .filter(f -> statutRisque == null || statutRisque.isBlank()
-                        || statutRisque.equalsIgnoreCase(f.getStatutRisque()))
-                .toList();
+        Page<Fournisseur> page;
+        try {
+            page = fournisseurService.filtrer(
+                    nom, villeId, categorieId, statutRisque, PageRequest.of(Math.max(0, pageNumber), 15));
+        } catch (IllegalArgumentException exception) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, exception.getMessage());
+        }
+        List<Fournisseur> fournisseurs = page.getContent();
         model.addAttribute("fournisseurs", fournisseurs);
+        model.addAttribute("page", page);
         model.addAttribute("categories", categorieService.findAll());
         model.addAttribute("villes", villeService.findAll());
         model.addAttribute("nomRecherche", nom);

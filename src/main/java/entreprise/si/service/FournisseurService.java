@@ -10,9 +10,14 @@ import entreprise.si.repository.VilleRepository;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -67,6 +72,32 @@ public class FournisseurService {
     public List<Fournisseur> rechercherParStatutRisque(String statut) {
         validerStatut(statut);
         return fournisseurRepository.rechercherParStatutRisque(statut.toUpperCase(Locale.ROOT));
+    }
+
+    @Transactional(readOnly = true)
+    public Page<Fournisseur> filtrer(String nom,
+                                     Integer villeId,
+                                     Integer categorieId,
+                                     String statutRisque,
+                                     Pageable pageable) {
+        if (statutRisque != null && !statutRisque.isBlank()) {
+            validerStatut(statutRisque);
+        }
+        String nomNormalise = nom == null ? "" : nom.trim().toLowerCase(Locale.ROOT);
+        Page<Integer> ids = fournisseurRepository.pageIdsFiltres(
+                nomNormalise.isEmpty() ? null : nomNormalise,
+                villeId,
+                categorieId,
+                statutRisque == null || statutRisque.isBlank()
+                        ? null : statutRisque.trim().toUpperCase(Locale.ROOT),
+                pageable);
+        if (ids.getContent().isEmpty()) {
+            return new PageImpl<>(List.of(), pageable, ids.getTotalElements());
+        }
+        Map<Integer, Fournisseur> fournisseursParId =
+                fournisseurRepository.findWithCategoriesByIdIn(ids.getContent()).stream()
+                        .collect(Collectors.toMap(Fournisseur::getId, fournisseur -> fournisseur));
+        return ids.map(fournisseursParId::get);
     }
 
     @Transactional

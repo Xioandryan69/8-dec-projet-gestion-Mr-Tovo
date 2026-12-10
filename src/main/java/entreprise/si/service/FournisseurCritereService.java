@@ -213,7 +213,6 @@ public class FournisseurCritereService {
             } else {
                 BigDecimal montantLigne = prix.multiply(BigDecimal.valueOf(ligne.getQuantite()));
                 total = total.add(montantLigne);
-                offre.prixParLigne.put(ligne.getId(), prix);
             }
 
             List<DemandeAchatCritere> criteresDemandes = ligne.getCriteres();
@@ -468,7 +467,6 @@ public class FournisseurCritereService {
         private final FournisseurDemande sollicitation;
         private final FournisseurReponse reponse;
         private final List<LigneDemande> lignesAttendues;
-        private final Map<Integer, BigDecimal> prixParLigne = new HashMap<>();
         private final Map<Integer, Integer> delaisParLigne = new HashMap<>();
         private final List<String> avantages = new ArrayList<>();
         private final List<String> avertissements = new ArrayList<>();
