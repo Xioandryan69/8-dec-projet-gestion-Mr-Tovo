@@ -7,6 +7,14 @@
         .meilleur-fournisseur { background-color: #e8f5e9; }
         .critere-analyse { margin-bottom: 0.75rem; }
         .erreur { color: #b00020; }
+        .json-groq {
+            max-height: 28rem;
+            overflow: auto;
+            padding: 1rem;
+            background: #f5f5f5;
+            white-space: pre-wrap;
+            overflow-wrap: anywhere;
+        }
     </style>
 </head>
 <body>
@@ -38,6 +46,10 @@
 </form>
 
 <p class="erreur" role="alert" th:if="${erreur != null}" th:text="${erreur}"></p>
+<details th:if="${jsonGroq != null}">
+    <summary>JSON envoyé à Groq</summary>
+    <pre class="json-groq" th:text="${jsonGroq}"></pre>
+</details>
 
 <section th:if="${analyse != null}">
     <h2>Résultat de l’analyse</h2>
