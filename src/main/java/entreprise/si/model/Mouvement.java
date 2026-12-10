@@ -50,6 +50,10 @@ public class Mouvement {
     private Departement departement;
 
     @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "id_departement_destination")
+    private Departement departementDestination;
+
+    @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "utilisateur_id")
     private Utilisateur utilisateur;
 

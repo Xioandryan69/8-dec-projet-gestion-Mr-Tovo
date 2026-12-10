@@ -73,7 +73,9 @@
             <option value="">-- Sélectionner un département --</option>
             <option th:each="departement : ${departements}"
                     th:value="${departement.id}"
-                    th:text="${departement.libelle}"></option>
+                    th:text="${departement.libelle}"
+                    th:selected="${mouvement.departementDestination != null
+                        and mouvement.departementDestination.id == departement.id}"></option>
           </select>
         </div>
 
@@ -166,12 +168,7 @@
         <a th:href="@{/mouvements/{id}(id=${mouvement.id})}">Annuler</a>
       </div>
 
-      <p>
-        <em>
-          Les modifications ne changent pas le statut du mouvement :
-          il reste en <strong>BROUILLON</strong>.
-        </em>
-      </p>
+      <p><em>Les modifications ne changent pas le statut du mouvement : il reste en BROUILLON.</em></p>
 
     </form>
   </section>

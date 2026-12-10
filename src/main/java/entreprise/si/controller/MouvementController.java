@@ -2,6 +2,8 @@ package entreprise.si.controller;
 
 import entreprise.si.model.DetailMouvement;
 import entreprise.si.model.Mouvement;
+import entreprise.si.model.Utilisateur;
+import entreprise.si.security.AuthInterceptor;
 import entreprise.si.service.DepartementService;
 import entreprise.si.service.DetailMouvementService;
 import entreprise.si.service.MouvementService;
@@ -9,6 +11,9 @@ import entreprise.si.service.ProduitService;
 import entreprise.si.service.UtilisateurService;
 import java.util.List;
 import java.util.Map;
+import java.util.Locale;
+import java.util.Set;
+import jakarta.servlet.http.HttpSession;
 import org.springframework.beans.BeanUtils;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Controller;
@@ -44,14 +49,16 @@ public class MouvementController {
     }
 
     @GetMapping
-    public String list(Model model) {
+    public String list(HttpSession session, Model model) {
+        model.addAttribute("peutValider", peutValider(utilisateurConnecte(session)));
         model.addAttribute("mouvements", mouvementService.findAll());
         model.addAttribute("departements", departementService.findAll());
         return "mouvements/list";
     }
 
     @GetMapping("/{id}")
-    public String details(@PathVariable Integer id, Model model) {
+    public String details(@PathVariable Integer id, HttpSession session, Model model) {
+        model.addAttribute("peutValider", peutValider(utilisateurConnecte(session)));
         model.addAttribute("mouvement", findMouvement(id));
         var details = detailMouvementService.findByMouvementId(id);
         model.addAttribute("details", details);
@@ -61,15 +68,18 @@ public class MouvementController {
     }
 
     @GetMapping("/new")
-    public String createForm(Model model) {
+    public String createForm(HttpSession session, Model model) {
+        utilisateurConnecte(session);
         model.addAttribute("mouvement", new Mouvement());
         addFormData(model);
         return "mouvements/ajout";
     }
 
     @GetMapping("/{id}/edit")
-    public String editForm(@PathVariable Integer id, Model model) {
+    public String editForm(@PathVariable Integer id, HttpSession session, Model model) {
+        utilisateurConnecte(session);
         Mouvement mouvement = findMouvement(id);
+        verifierBrouillon(mouvement);
         model.addAttribute("mouvement", mouvement);
         model.addAttribute("detailsExistants", detailMouvementService.findByMouvementId(id).stream()
                 .map(detail -> Map.of(
@@ -83,12 +93,18 @@ public class MouvementController {
     @PostMapping
     public String save(@ModelAttribute Mouvement mouvement,
                        @RequestParam("departement.id") Integer departementId,
+                       @RequestParam(value = "id_departement_destination", required = false)
+                           Integer departementDestinationId,
                        @RequestParam(value = "utilisateur.id", required = false) Integer utilisateurId,
                        @RequestParam(value = "produitIds", required = false) List<Integer> produitIds,
-                       @RequestParam(value = "quantites", required = false) List<Integer> quantites) {
+                       @RequestParam(value = "quantites", required = false) List<Integer> quantites,
+                       HttpSession session) {
+        utilisateurConnecte(session);
         mouvement.setDepartement(departementService.findById(departementId)
                 .orElseThrow(() -> new ResponseStatusException(
                         HttpStatus.NOT_FOUND, "Département introuvable : " + departementId)));
+        appliquerDestination(mouvement, departementDestinationId);
+        mouvement.setStatut("BROUILLON");
 
         if (utilisateurId != null) {
             mouvement.setUtilisateur(utilisateurService.findById(utilisateurId)
@@ -121,15 +137,22 @@ public class MouvementController {
     public String update(@PathVariable Integer id,
                          @ModelAttribute Mouvement mouvement,
                          @RequestParam("departement.id") Integer departementId,
+                         @RequestParam(value = "id_departement_destination", required = false)
+                             Integer departementDestinationId,
                          @RequestParam(value = "utilisateur.id", required = false) Integer utilisateurId,
                          @RequestParam(value = "produitIds", required = false) List<Integer> produitIds,
-                         @RequestParam(value = "quantites", required = false) List<Integer> quantites) {
+                         @RequestParam(value = "quantites", required = false) List<Integer> quantites,
+                         HttpSession session) {
+        utilisateurConnecte(session);
         Mouvement existing = findMouvement(id);
-        BeanUtils.copyProperties(mouvement, existing, "id", "dateMouvement", "departement", "utilisateur", "details");
+        verifierBrouillon(existing);
+        BeanUtils.copyProperties(mouvement, existing, "id", "dateMouvement", "departement",
+                "departementDestination", "utilisateur", "details", "statut");
 
         existing.setDepartement(departementService.findById(departementId)
                 .orElseThrow(() -> new ResponseStatusException(
                         HttpStatus.NOT_FOUND, "Département introuvable : " + departementId)));
+        appliquerDestination(existing, departementDestinationId);
 
         if (utilisateurId != null) {
             existing.setUtilisateur(utilisateurService.findById(utilisateurId)
@@ -164,9 +187,22 @@ public class MouvementController {
     }
 
     @PostMapping("/{id}/delete")
-    public String delete(@PathVariable Integer id) {
+    public String delete(@PathVariable Integer id, HttpSession session) {
+        utilisateurConnecte(session);
+        verifierBrouillon(findMouvement(id));
         mouvementService.deleteById(id);
         return "redirect:/mouvements";
+    }
+
+    @PostMapping("/{id}/valider")
+    public String valider(@PathVariable Integer id, HttpSession session) {
+        Utilisateur validateur = utilisateurConnecte(session);
+        if (!peutValider(validateur)) {
+            throw new ResponseStatusException(
+                    HttpStatus.FORBIDDEN, "Seul un administrateur ou un gestionnaire peut valider un mouvement.");
+        }
+        mouvementService.valider(id, validateur);
+        return "redirect:/mouvements/" + id;
     }
 
     private Mouvement findMouvement(Integer id) {
@@ -183,5 +219,45 @@ public class MouvementController {
                         "id", produit.getId(),
                         "libelle", produit.getLibelle()))
                 .toList());
+    }
+
+    private Utilisateur utilisateurConnecte(HttpSession session) {
+        Object value = session.getAttribute(AuthInterceptor.SESSION_USER_ATTRIBUTE);
+        if (value instanceof Utilisateur utilisateur) {
+            return utilisateur;
+        }
+        throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Connexion requise.");
+    }
+
+    private boolean peutValider(Utilisateur utilisateur) {
+        String role = utilisateur == null || utilisateur.getRole() == null
+                || utilisateur.getRole().getLibelle() == null
+                    ? ""
+                    : utilisateur.getRole().getLibelle().trim().toUpperCase(Locale.ROOT);
+        return Set.of("ADMIN", "ADMINISTRATEUR", "GESTIONNAIRE").contains(role);
+    }
+
+    private void verifierBrouillon(Mouvement mouvement) {
+        if (!"BROUILLON".equals(mouvement.getStatut())) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT, "Seul un mouvement brouillon peut être modifié ou supprimé.");
+        }
+    }
+
+    private void appliquerDestination(Mouvement mouvement, Integer departementDestinationId) {
+        if (!"TRANSFERT".equals(mouvement.getType())) {
+            mouvement.setDepartementDestination(null);
+            return;
+        }
+        if (departementDestinationId == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Département de destination obligatoire.");
+        }
+        if (departementDestinationId.equals(mouvement.getDepartement().getId())) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST, "La destination doit être différente du département source.");
+        }
+        mouvement.setDepartementDestination(departementService.findById(departementDestinationId)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND, "Département destination introuvable : " + departementDestinationId)));
     }
 }

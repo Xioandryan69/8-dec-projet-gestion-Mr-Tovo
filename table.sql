@@ -121,6 +121,8 @@ CREATE TABLE mouvements (
 
     id_departement INT NOT NULL REFERENCES departements(id),
 
+    id_departement_destination INT REFERENCES departements(id),
+
     utilisateur_id INT REFERENCES utilisateurs(id)
 );
 

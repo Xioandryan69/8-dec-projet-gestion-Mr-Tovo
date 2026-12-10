@@ -58,6 +58,7 @@
           <th>Type</th>
           <th>Date</th>
           <th>Département</th>
+          <th>Destination</th>
           <th>Utilisateur</th>
           <th>Nb produits</th>
           <th>Statut</th>
@@ -76,11 +77,19 @@
           <td th:text="${mouvement.type == 'ENTREE' ? 'Entrée' : (mouvement.type == 'SORTIE' ? 'Sortie' : 'Transfert')}"></td>
           <td th:text="${mouvement.dateMouvement}"></td>
           <td th:text="${mouvement.departement.libelle}"></td>
+          <td th:text="${mouvement.departementDestination != null
+              ? mouvement.departementDestination.libelle : '—'}"></td>
           <td th:text="${mouvement.utilisateur != null ? mouvement.utilisateur.login : '—'}"></td>
           <td th:text="${#lists.size(mouvement.details)}"></td>
           <td th:text="${mouvement.statut}"></td>
           <td>
             <a th:href="@{/mouvements/{id}(id=${mouvement.id})}">Voir détails</a>
+            <form th:if="${mouvement.statut == 'BROUILLON' and peutValider}"
+                  th:action="@{/mouvements/{id}/valider(id=${mouvement.id})}"
+                  method="post" style="display:inline"
+                  onsubmit="return confirm('Valider ce mouvement et mettre à jour les stocks ?')">
+              <button type="submit">Valider</button>
+            </form>
             <span th:if="${mouvement.statut == 'BROUILLON'}">
               |
               <a th:href="@{/mouvements/{id}/edit(id=${mouvement.id})}">Modifier</a>
@@ -94,7 +103,7 @@
           </td>
         </tr>
         <tr th:if="${#lists.isEmpty(mouvements)}">
-          <td colspan="9">Aucun mouvement enregistré.</td>
+          <td colspan="10">Aucun mouvement enregistré.</td>
         </tr>
       </tbody>
     </table>
