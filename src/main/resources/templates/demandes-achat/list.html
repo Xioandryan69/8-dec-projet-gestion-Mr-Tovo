@@ -32,14 +32,16 @@
         <td th:text="${#lists.size(demande.lignes)}"></td>
         <td>
             <a th:href="@{/demandes-achat/{id}(id=${demande.id})}">Voir</a>
-            |
-            <a th:href="@{/demandes-achat/{id}/edit(id=${demande.id})}">Modifier</a>
-            |
-            <form th:action="@{/demandes-achat/{id}/delete(id=${demande.id})}"
-                  method="post" style="display:inline"
-                  onsubmit="return confirm('Supprimer cette demande ?')">
-                <button type="submit">Supprimer</button>
-            </form>
+            <th:block th:if="${demande.statut == 'BROUILLON'}">
+                |
+                <a th:href="@{/demandes-achat/{id}/edit(id=${demande.id})}">Modifier</a>
+                |
+                <form th:action="@{/demandes-achat/{id}/delete(id=${demande.id})}"
+                      method="post" style="display:inline"
+                      onsubmit="return confirm('Supprimer cette demande ?')">
+                    <button type="submit">Supprimer</button>
+                </form>
+            </th:block>
         </td>
     </tr>
     <tr th:if="${#lists.isEmpty(demandes)}">

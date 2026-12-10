@@ -7,6 +7,7 @@ import entreprise.si.service.DetailMouvementService;
 import entreprise.si.service.MouvementService;
 import entreprise.si.service.ProduitService;
 import entreprise.si.service.UtilisateurService;
+import java.util.List;
 import java.util.Map;
 import org.springframework.beans.BeanUtils;
 import org.springframework.http.HttpStatus;
@@ -17,6 +18,7 @@ import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.server.ResponseStatusException;
 
 @Controller
@@ -79,8 +81,39 @@ public class MouvementController {
     }
 
     @PostMapping
-    public String save(@ModelAttribute Mouvement mouvement) {
-        mouvementService.save(mouvement);
+    public String save(@ModelAttribute Mouvement mouvement,
+                       @RequestParam("departement.id") Integer departementId,
+                       @RequestParam(value = "utilisateur.id", required = false) Integer utilisateurId,
+                       @RequestParam(value = "produitIds", required = false) List<Integer> produitIds,
+                       @RequestParam(value = "quantites", required = false) List<Integer> quantites) {
+        mouvement.setDepartement(departementService.findById(departementId)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND, "Département introuvable : " + departementId)));
+
+        if (utilisateurId != null) {
+            mouvement.setUtilisateur(utilisateurService.findById(utilisateurId)
+                    .orElseThrow(() -> new ResponseStatusException(
+                            HttpStatus.NOT_FOUND, "Utilisateur introuvable : " + utilisateurId)));
+        } else {
+            mouvement.setUtilisateur(null);
+        }
+
+        Mouvement saved = mouvementService.save(mouvement);
+
+        if (produitIds != null && quantites != null) {
+            for (int i = 0; i < produitIds.size() && i < quantites.size(); i++) {
+                Integer produitId = produitIds.get(i);
+                Integer quantite = quantites.get(i);
+                DetailMouvement detail = new DetailMouvement();
+                detail.setMouvement(saved);
+                detail.setProduit(produitService.findById(produitId)
+                        .orElseThrow(() -> new ResponseStatusException(
+                                HttpStatus.NOT_FOUND, "Produit introuvable : " + produitId)));
+                detail.setQuantite(quantite);
+                detailMouvementService.save(detail);
+            }
+        }
+
         return "redirect:/mouvements";
     }
 

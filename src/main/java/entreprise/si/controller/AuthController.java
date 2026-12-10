@@ -57,7 +57,7 @@ public class AuthController {
         }
         HttpSession session = request.getSession(true);
         session.setAttribute(AuthInterceptor.SESSION_USER_ATTRIBUTE, utilisateur);
-        return "redirect:/produits";
+        return "redirect:/admin";
     }
 
     @GetMapping("/logout")

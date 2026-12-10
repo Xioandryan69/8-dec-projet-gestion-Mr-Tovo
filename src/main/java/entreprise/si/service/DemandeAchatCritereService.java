@@ -79,6 +79,7 @@ public class DemandeAchatCritereService {
     public DemandeAchatCritere ajouterCritere(Integer ligneId, Integer critereId, String valeur) {
         LigneDemande ligne = ligneDemandeRepository.findCompleteById(ligneId)
                 .orElseThrow(() -> new IllegalArgumentException("Ligne de demande introuvable : " + ligneId));
+        verifierBrouillon(ligne);
         Critere critere = critereRepository.findById(critereId)
                 .orElseThrow(() -> new IllegalArgumentException("Critère introuvable : " + critereId));
         if (valeur == null || valeur.isBlank()) {
@@ -100,19 +101,30 @@ public class DemandeAchatCritereService {
         if (valeur == null || valeur.isBlank()) {
             throw new IllegalArgumentException("La valeur du critère est obligatoire.");
         }
-        DemandeAchatCritere lien = demandeAchatCritereRepository.findById(critereDemandeId)
+        DemandeAchatCritere lien = demandeAchatCritereRepository.findWithDemandeById(critereDemandeId)
                 .orElseThrow(() -> new IllegalArgumentException(
                         "Critère de demande introuvable : " + critereDemandeId));
+        verifierBrouillon(lien.getLigneDemande());
         lien.setValeur(valeur.trim());
         return demandeAchatCritereRepository.save(lien);
     }
 
     @Transactional
     public void supprimerCritere(Integer critereDemandeId) {
-        demandeAchatCritereRepository.deleteById(critereDemandeId);
+        DemandeAchatCritere lien = demandeAchatCritereRepository.findWithDemandeById(critereDemandeId)
+                .orElseThrow(() -> new IllegalArgumentException(
+                        "Critère de demande introuvable : " + critereDemandeId));
+        verifierBrouillon(lien.getLigneDemande());
+        demandeAchatCritereRepository.delete(lien);
     }
 
     public List<DemandeAchatCritere> findCriteresLigne(Integer ligneId) {
         return demandeAchatCritereRepository.findByLigneId(ligneId);
+    }
+
+    private void verifierBrouillon(LigneDemande ligne) {
+        if (!"BROUILLON".equals(ligne.getDemandeAchat().getStatut())) {
+            throw new IllegalStateException("Seule une demande BROUILLON peut être modifiée.");
+        }
     }
 }

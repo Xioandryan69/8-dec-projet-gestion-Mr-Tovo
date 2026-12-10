@@ -11,7 +11,6 @@ import entreprise.si.service.DemandeAchatService;
 import entreprise.si.service.DemandeAchatCritereService;
 import entreprise.si.service.LivraisonService;
 import entreprise.si.service.SatisfactionStockService;
-import entreprise.si.service.UtilisateurService;
 import entreprise.si.service.DepartementService;
 import entreprise.si.service.ProduitService;
 import jakarta.servlet.http.HttpSession;
@@ -42,7 +41,6 @@ public class DemandeAchatController {
     private final DemandeAchatCritereService demandeAchatCritereService;
     private final LivraisonService livraisonService;
     private final SatisfactionStockService satisfactionStockService;
-    private final UtilisateurService utilisateurService;
 
     public DemandeAchatController(DemandeAchatService demandeAchatService,
             DepartementService departementService,
@@ -50,7 +48,7 @@ public class DemandeAchatController {
             StockRepository stockRepository,
             DemandeAchatCritereService demandeAchatCritereService,
             LivraisonService livraisonService,
-            SatisfactionStockService satisfactionStockService, UtilisateurService utilisateurService) {
+            SatisfactionStockService satisfactionStockService) {
         this.demandeAchatService = demandeAchatService;
         this.departementService = departementService;
         this.produitService = produitService;
@@ -58,7 +56,6 @@ public class DemandeAchatController {
         this.demandeAchatCritereService = demandeAchatCritereService;
         this.livraisonService = livraisonService;
         this.satisfactionStockService = satisfactionStockService;
-        this.utilisateurService = utilisateurService;
     }
 
     @GetMapping
@@ -93,7 +90,6 @@ public class DemandeAchatController {
         }
         model.addAttribute("demande", demande);
         model.addAttribute("produits", produitService.findAll());
-        model.addAttribute("utilisateurs", utilisateurService.findAll());
         model.addAttribute("criteres", demandeAchatCritereService.findAllCriteres());
         return "demandes-achat/detail";
     }
@@ -381,12 +377,4 @@ public class DemandeAchatController {
         model.addAttribute("criteres", demandeAchatCritereService.findAllCriteres());
     }
 
-    @PostMapping("/{id}/statut")
-    public String changerStatut(@PathVariable Integer id,
-            @RequestParam String statut,
-            HttpSession session) {
-        utilisateurConnecte(session);
-        demandeAchatService.changerStatut(id, statut);
-        return "redirect:/demandes-achat/" + id;
-    }
 }

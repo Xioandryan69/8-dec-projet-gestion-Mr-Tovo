@@ -10,16 +10,17 @@
   <!-- En-tête -->
   <header>
     <h1>Ajouter un mouvement de stock</h1>
-    <a th:href="@{/mouvements}">
-      <button type="button">← Retour à la liste</button>
-    </a>
+    <a th:href="@{/mouvements}">← Retour à la liste</a>
   </header>
 
   <hr>
 
   <!-- Formulaire -->
   <section>
-    <form id="form-mouvement" method="POST">
+    <form id="form-mouvement"
+          th:action="@{/mouvements}"
+          th:object="${mouvement}"
+          method="post">
 
       <!-- ============================================== -->
       <!-- BLOC 1 : Informations générales                -->
@@ -33,7 +34,7 @@
           <input
             type="text"
             id="reference"
-            name="reference"
+            th:field="*{reference}"
             maxlength="100"
             required
             placeholder="Ex : MVT-2024-0006"
@@ -45,7 +46,7 @@
         <!-- Type -->
         <div>
           <label for="type">Type *</label><br>
-          <select id="type" name="type" required>
+          <select id="type" th:field="*{type}" required>
             <option value="">-- Sélectionner un type --</option>
             <option value="ENTREE">Entrée</option>
             <option value="SORTIE">Sortie</option>
@@ -58,11 +59,11 @@
         <!-- Département source -->
         <div>
           <label for="id_departement">Département source *</label><br>
-          <select id="id_departement" name="id_departement" required>
+          <select id="id_departement" th:field="*{departement.id}" required>
             <option value="">-- Sélectionner un département --</option>
-              <option th:each="departement : ${departements}"
-                      th:value="${departement.id}"
-                      th:text="${departement.libelle}"></option>
+            <option th:each="departement : ${departements}"
+                    th:value="${departement.id}"
+                    th:text="${departement.libelle}"></option>
           </select>
         </div>
 
@@ -88,12 +89,25 @@
 
         <br>
 
+        <!-- Utilisateur -->
+        <div>
+          <label for="utilisateur">Utilisateur</label><br>
+          <select id="utilisateur" th:field="*{utilisateur.id}">
+            <option value="">-- Sélectionner un utilisateur --</option>
+            <option th:each="utilisateur : ${utilisateurs}"
+                    th:value="${utilisateur.id}"
+                    th:text="${utilisateur.login}"></option>
+          </select>
+        </div>
+
+        <br>
+
         <!-- Motif -->
         <div>
           <label for="motif">Motif</label><br>
           <textarea
             id="motif"
-            name="motif"
+            th:field="*{motif}"
             rows="3"
             cols="50"
             placeholder="Ex : Réapprovisionnement mensuel, retour fournisseur..."
@@ -146,17 +160,13 @@
       <!-- BLOC 3 : Actions                               -->
       <!-- ============================================== -->
       <div>
-        <button type="button" disabled>Enregistrement du mouvement non intégré</button>
-
-        <a th:href="@{/mouvements}">
-          <button type="button">Annuler</button>
-        </a>
+        <button type="submit">Ajouter le mouvement</button>
+        <a th:href="@{/mouvements}">Annuler</a>
       </div>
 
       <p>
         <em>
-          Cette page affiche les données disponibles. La sauvegarde des mouvements
-          et de leurs lignes n'est pas intégrée dans cette étape.
+          La date de création et le statut (BROUILLON) seront enregistrés automatiquement.
         </em>
       </p>
 
@@ -164,6 +174,10 @@
   </section>
 
   <hr>
+
+  <footer>
+    <p>Les champs marqués d'un * sont obligatoires.</p>
+  </footer>
 
   <!-- ============================================== -->
   <!-- SCRIPT : logique dynamique du formulaire       -->
@@ -204,7 +218,7 @@
       // Colonne produit (select)
       const tdProduit = document.createElement('td');
       const selectProduit = document.createElement('select');
-      selectProduit.name = `details[${compteurLignes}][id_produit]`;
+      selectProduit.name = 'produitIds';
       selectProduit.required = true;
       selectProduit.className = 'select-produit';
 
@@ -226,7 +240,7 @@
       const tdQuantite = document.createElement('td');
       const inputQuantite = document.createElement('input');
       inputQuantite.type = 'number';
-      inputQuantite.name = `details[${compteurLignes}][quantite]`;
+      inputQuantite.name = 'quantites';
       inputQuantite.min = 1;
       inputQuantite.required = true;
       inputQuantite.value = 1;
@@ -341,6 +355,12 @@
           alert('Le département source et destination doivent être différents.');
           return;
         }
+      }
+
+      // Éviter d'envoyer un utilisateur.id vide (erreur de conversion côté Spring)
+      const selectUtilisateur = document.getElementById('utilisateur');
+      if (selectUtilisateur && selectUtilisateur.value === '') {
+        selectUtilisateur.disabled = true;
       }
     }
 
