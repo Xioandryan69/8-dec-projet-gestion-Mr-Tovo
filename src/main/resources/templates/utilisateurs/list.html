@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Gestion des utilisateurs</title>
+</head>
+<body>
+<h1>Gestion des utilisateurs</h1>
+<p><a th:href="@{/admin}">Retour au tableau de bord</a></p>
+<p><a th:href="@{/utilisateurs/new}">Créer un utilisateur</a></p>
+
+<table>
+    <thead>
+    <tr>
+        <th>Identifiant</th>
+        <th>Rôle</th>
+        <th>Statut</th>
+        <th>Date de création</th>
+        <th>Actions</th>
+    </tr>
+    </thead>
+    <tbody>
+    <tr th:each="utilisateur : ${utilisateurs}">
+        <td th:text="${utilisateur.login}"></td>
+        <td th:text="${utilisateur.role.libelle}"></td>
+        <td th:text="${statuts[utilisateur.statutId]}"></td>
+        <td th:text="${utilisateur.dateCreation}"></td>
+        <td>
+            <a th:href="@{/utilisateurs/{id}/edit(id=${utilisateur.id})}">Modifier</a>
+            <form th:action="@{/utilisateurs/{id}/delete(id=${utilisateur.id})}"
+                  method="post" style="display:inline"
+                  onsubmit="return confirm('Supprimer cet utilisateur ?')">
+                <button type="submit">Supprimer</button>
+            </form>
+        </td>
+    </tr>
+    <tr th:if="${#lists.isEmpty(utilisateurs)}">
+        <td colspan="5">Aucun utilisateur enregistré.</td>
+    </tr>
+    </tbody>
+</table>
+</body>
+</html>

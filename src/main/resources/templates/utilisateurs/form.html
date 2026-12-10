@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title th:text="${utilisateur.id == null ? 'Créer un utilisateur' : 'Modifier un utilisateur'}">
+        Gestion utilisateur
+    </title>
+</head>
+<body>
+<h1 th:text="${utilisateur.id == null ? 'Créer un utilisateur' : 'Modifier un utilisateur'}">
+    Gestion utilisateur
+</h1>
+
+<form th:action="${utilisateur.id == null ? '/utilisateurs' : '/utilisateurs/' + utilisateur.id}"
+      method="post">
+    <p>
+        <label for="login">Identifiant</label>
+        <input id="login" type="text" name="login" maxlength="80"
+               th:value="${utilisateur.login}" required>
+    </p>
+    <p>
+        <label for="motDePasse">Mot de passe
+            <span th:if="${utilisateur.id != null}">(laisser vide pour le conserver)</span>
+        </label>
+        <input id="motDePasse" type="password" name="motDePasse"
+               th:required="${utilisateur.id == null}" autocomplete="new-password">
+    </p>
+    <p>
+        <label for="role">Rôle</label>
+        <select id="role" name="role.id" required>
+            <option value="">Sélectionner un rôle</option>
+            <option th:each="role : ${roles}"
+                    th:value="${role.id}"
+                    th:text="${role.libelle}"
+                    th:selected="${utilisateur.role != null and utilisateur.role.id == role.id}">
+            </option>
+        </select>
+    </p>
+    <p>
+        <label for="statutId">Statut</label>
+        <select id="statutId" name="statutId" required>
+            <option value="">Sélectionner un statut</option>
+            <option th:each="statut : ${statutsUtilisateurs}"
+                    th:value="${statut.id}"
+                    th:text="${statut.libelle}"
+                    th:selected="${utilisateur.statutId == statut.id}">
+            </option>
+        </select>
+    </p>
+    <button type="submit">Enregistrer</button>
+    <a th:href="@{/utilisateurs}">Annuler</a>
+</form>
+</body>
+</html>
