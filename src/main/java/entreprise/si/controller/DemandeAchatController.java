@@ -42,14 +42,15 @@ public class DemandeAchatController {
     private final DemandeAchatCritereService demandeAchatCritereService;
     private final LivraisonService livraisonService;
     private final SatisfactionStockService satisfactionStockService;
-    private final UtilisateurService utilisateurService ; 
+    private final UtilisateurService utilisateurService;
+
     public DemandeAchatController(DemandeAchatService demandeAchatService,
-                                  DepartementService departementService,
-                                  ProduitService produitService,
-                                  StockRepository stockRepository,
-                                  DemandeAchatCritereService demandeAchatCritereService,
-                                  LivraisonService livraisonService,
-                                  SatisfactionStockService satisfactionStockService , UtilisateurService utilisateurService) {
+            DepartementService departementService,
+            ProduitService produitService,
+            StockRepository stockRepository,
+            DemandeAchatCritereService demandeAchatCritereService,
+            LivraisonService livraisonService,
+            SatisfactionStockService satisfactionStockService, UtilisateurService utilisateurService) {
         this.demandeAchatService = demandeAchatService;
         this.departementService = departementService;
         this.produitService = produitService;
@@ -99,12 +100,12 @@ public class DemandeAchatController {
 
     @PostMapping
     public String save(@RequestParam Integer departementId,
-                       @RequestParam String motif,
-                       @RequestParam(required = false) Integer produitId,
-                       @RequestParam(required = false) Integer quantite,
-                       @RequestParam(required = false) List<String> critereLibelles,
-                       @RequestParam(required = false) List<String> critereValeurs,
-                       HttpSession session) {
+            @RequestParam String motif,
+            @RequestParam(required = false) Integer produitId,
+            @RequestParam(required = false) Integer quantite,
+            @RequestParam(required = false) List<String> critereLibelles,
+            @RequestParam(required = false) List<String> critereValeurs,
+            HttpSession session) {
         DemandeAchat demande = new DemandeAchat();
         demande.setDepartement(findDepartement(departementId));
         demande.setUtilisateur(utilisateurConnecte(session));
@@ -127,8 +128,8 @@ public class DemandeAchatController {
                     String libelle = critereLibelles.get(i).trim();
                     String valeur = i < critereValeurs.size() ? critereValeurs.get(i).trim() : "";
                     if (!libelle.isBlank() && !valeur.isBlank()) {
-                        entreprise.si.model.Critere critere =
-                                demandeAchatCritereService.creerOuRecupererCritere(libelle);
+                        entreprise.si.model.Critere critere = demandeAchatCritereService
+                                .creerOuRecupererCritere(libelle);
                         demandeAchatCritereService.ajouterCritere(
                                 ligneEnregistree.getId(), critere.getId(), valeur);
                     }
@@ -140,9 +141,9 @@ public class DemandeAchatController {
 
     @PostMapping("/{id}")
     public String update(@PathVariable Integer id,
-                         @RequestParam Integer departementId,
-                         @RequestParam String motif,
-                         HttpSession session) {
+            @RequestParam Integer departementId,
+            @RequestParam String motif,
+            HttpSession session) {
         DemandeAchat demande = findDemande(id);
         verifierProprietaireBrouillon(demande, utilisateurConnecte(session));
         demande.setDepartement(findDepartement(departementId));
@@ -153,9 +154,9 @@ public class DemandeAchatController {
 
     @PostMapping("/{id}/lignes")
     public String ajouterLigne(@PathVariable Integer id,
-                               @RequestParam Integer produitId,
-                               @RequestParam Integer quantite,
-                               HttpSession session) {
+            @RequestParam Integer produitId,
+            @RequestParam Integer quantite,
+            HttpSession session) {
         DemandeAchat demande = findDemande(id);
         verifierProprietaireBrouillon(demande, utilisateurConnecte(session));
         LigneDemande ligne = new LigneDemande();
@@ -167,9 +168,9 @@ public class DemandeAchatController {
 
     @PostMapping("/lignes/{ligneId}/criteres")
     public String ajouterCritere(@PathVariable Integer ligneId,
-                                 @RequestParam Integer demandeId,
-                                 @RequestParam Integer critereId,
-                                 @RequestParam String valeur) {
+            @RequestParam Integer demandeId,
+            @RequestParam Integer critereId,
+            @RequestParam String valeur) {
         demandeAchatCritereService.ajouterCritere(ligneId, critereId, valeur);
         return "redirect:/demandes-achat/" + demandeId;
     }
@@ -180,8 +181,8 @@ public class DemandeAchatController {
             @PathVariable Integer ligneId,
             @RequestParam Integer critereId,
             @RequestParam String valeur) {
-        entreprise.si.model.DemandeAchatCritere lien =
-                demandeAchatCritereService.ajouterCritere(ligneId, critereId, valeur);
+        entreprise.si.model.DemandeAchatCritere lien = demandeAchatCritereService.ajouterCritere(ligneId, critereId,
+                valeur);
         return ResponseEntity.ok(Map.of(
                 "id", lien.getId(),
                 "libelle", lien.getCritere().getLibelle(),
@@ -192,8 +193,7 @@ public class DemandeAchatController {
     @org.springframework.web.bind.annotation.ResponseBody
     public ResponseEntity<Map<String, Object>> creerCritereAjax(
             @RequestParam String libelle) {
-        entreprise.si.model.Critere critere =
-                demandeAchatCritereService.creerOuRecupererCritere(libelle);
+        entreprise.si.model.Critere critere = demandeAchatCritereService.creerOuRecupererCritere(libelle);
         return ResponseEntity.ok(Map.of(
                 "id", critere.getId(),
                 "libelle", critere.getLibelle()));
@@ -209,19 +209,18 @@ public class DemandeAchatController {
     @GetMapping("/api/criteres")
     @org.springframework.web.bind.annotation.ResponseBody
     public ResponseEntity<List<Map<String, Object>>> listerCriteresAjax() {
-        List<Map<String, Object>> criteres =
-                demandeAchatCritereService.findAllCriteres().stream()
-                        .map(critere -> Map.<String, Object>of(
-                                "id", critere.getId(),
-                                "libelle", critere.getLibelle()))
-                        .toList();
+        List<Map<String, Object>> criteres = demandeAchatCritereService.findAllCriteres().stream()
+                .map(critere -> Map.<String, Object>of(
+                        "id", critere.getId(),
+                        "libelle", critere.getLibelle()))
+                .toList();
         return ResponseEntity.ok(criteres);
     }
 
     @PostMapping("/criteres")
     public String creerCritere(@RequestParam Integer demandeId,
-                               @RequestParam String libelle,
-                               entreprise.si.model.Critere critere) {
+            @RequestParam String libelle,
+            entreprise.si.model.Critere critere) {
         critere.setLibelle(libelle);
         demandeAchatCritereService.saveCritere(critere);
         return "redirect:/demandes-achat/" + demandeId;
@@ -250,16 +249,16 @@ public class DemandeAchatController {
 
     @PostMapping("/{id}/satisfaire-stock")
     public String satisfaireDepuisStock(@PathVariable Integer id,
-                                        @RequestParam(required = false) Integer utilisateurId) {
+            @RequestParam(required = false) Integer utilisateurId) {
         satisfactionStockService.satisfaireDepuisStock(id, utilisateurId);
         return "redirect:/demandes-achat/" + id;
     }
 
     @PostMapping("/{id}/livraison")
     public String enregistrerLivraison(@PathVariable Integer id,
-                                       @RequestParam(required = false) Integer utilisateurId,
-                                       @RequestParam List<Integer> produitIds,
-                                       @RequestParam List<Integer> quantitesLivrees) {
+            @RequestParam(required = false) Integer utilisateurId,
+            @RequestParam List<Integer> produitIds,
+            @RequestParam List<Integer> quantitesLivrees) {
         if (produitIds.size() != quantitesLivrees.size()) {
             throw new ResponseStatusException(
                     HttpStatus.BAD_REQUEST,
@@ -328,5 +327,14 @@ public class DemandeAchatController {
         model.addAttribute("departements", departementService.findAll());
         model.addAttribute("produits", produitService.findAll());
         model.addAttribute("criteres", demandeAchatCritereService.findAllCriteres());
+    }
+
+    @PostMapping("/{id}/statut")
+    public String changerStatut(@PathVariable Integer id,
+            @RequestParam String statut,
+            HttpSession session) {
+        utilisateurConnecte(session);
+        demandeAchatService.changerStatut(id, statut);
+        return "redirect:/demandes-achat/" + id;
     }
 }

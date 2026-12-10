@@ -123,7 +123,7 @@ public class DemandeAchatService {
     }
 
     @Transactional
-    void changerStatut(Integer demandeId, String nouveauStatut) {
+    public void changerStatut(Integer demandeId, String nouveauStatut) {
         if (!STATUTS_VALIDES.contains(nouveauStatut)) {
             throw new IllegalArgumentException("Statut invalide : " + nouveauStatut);
         }
