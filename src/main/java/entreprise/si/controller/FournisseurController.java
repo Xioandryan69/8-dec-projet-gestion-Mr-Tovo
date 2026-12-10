@@ -1,16 +1,18 @@
 package entreprise.si.controller;
 
-import entreprise.si.dto.FournisseurScoreDTO;
 import entreprise.si.model.Categorie;
 import entreprise.si.model.DemandeAchat;
 import entreprise.si.model.Fournisseur;
 import entreprise.si.model.Ville;
+import entreprise.si.service.FournisseurComparaisonIAService;
 import entreprise.si.service.CategorieService;
 import entreprise.si.service.DemandeAchatService;
-import entreprise.si.service.FournisseurCritereService;
 import entreprise.si.service.FournisseurService;
 import entreprise.si.service.VilleService;
+import entreprise.si.dto.ComparaisonIAResultDTO;
+import entreprise.si.dto.CritereOptionDTO;
 import java.util.List;
+import java.util.Optional;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.http.HttpStatus;
@@ -21,6 +23,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import org.springframework.web.server.ResponseStatusException;
 
 @Controller
@@ -31,18 +34,18 @@ public class FournisseurController {
     private final CategorieService categorieService;
     private final VilleService villeService;
     private final DemandeAchatService demandeAchatService;
-    private final FournisseurCritereService fournisseurCritereService;
+    private final FournisseurComparaisonIAService comparaisonIAService;
 
     public FournisseurController(FournisseurService fournisseurService,
                                  CategorieService categorieService,
                                  VilleService villeService,
                                  DemandeAchatService demandeAchatService,
-                                 FournisseurCritereService fournisseurCritereService) {
+                                 FournisseurComparaisonIAService comparaisonIAService) {
         this.fournisseurService = fournisseurService;
         this.categorieService = categorieService;
         this.villeService = villeService;
         this.demandeAchatService = demandeAchatService;
-        this.fournisseurCritereService = fournisseurCritereService;
+        this.comparaisonIAService = comparaisonIAService;
     }
 
     @GetMapping({"", "/", "/recherche", "/search", "/filtrer"})
@@ -180,15 +183,37 @@ public class FournisseurController {
     }
 
     @GetMapping({"/comparaison/{demandeId}", "/comparaison/{demandeId}/resultats"})
-    public String comparaison(@PathVariable Integer demandeId, Model model) {
+    public String comparaison(@PathVariable Integer demandeId,
+                              @RequestParam(required = false) Long analyseId,
+                              Model model) {
         DemandeAchat demande = demandeAchatService.getDemandeAvecLignes(demandeId)
                 .orElseThrow(() -> new ResponseStatusException(
                         HttpStatus.NOT_FOUND, "Demande d'achat introuvable : " + demandeId));
-        List<FournisseurScoreDTO> resultats = fournisseurCritereService.evaluerFournisseurs(demande);
+        List<CritereOptionDTO> criteres = comparaisonIAService.criteresDisponibles(demandeId);
+        Optional<ComparaisonIAResultDTO> analyse = comparaisonIAService.trouverAnalyse(demandeId, analyseId);
+        if (analyseId != null && analyse.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Analyse IA introuvable.");
+        }
         model.addAttribute("demande", demande);
-        model.addAttribute("resultats", resultats);
-        model.addAttribute("nombreFournisseurs", resultats.size());
+        model.addAttribute("criteres", criteres);
+        model.addAttribute("criteresSelectionnes", analyse
+                .map(ComparaisonIAResultDTO::criteresSelectionnes)
+                .orElseGet(() -> criteres.stream().map(CritereOptionDTO::getId).toList()));
+        model.addAttribute("analyse", analyse.orElse(null));
         return "fournisseurs/comparaison";
+    }
+
+    @PostMapping("/comparaison/{demandeId}/analyser")
+    public String analyserComparaison(@PathVariable Integer demandeId,
+                                      @RequestParam(required = false) List<Integer> critereIds,
+                                      RedirectAttributes redirectAttributes) {
+        try {
+            ComparaisonIAResultDTO analyse = comparaisonIAService.analyser(demandeId, critereIds);
+            return "redirect:/fournisseurs/comparaison/" + demandeId + "?analyseId=" + analyse.id();
+        } catch (IllegalArgumentException | IllegalStateException exception) {
+            redirectAttributes.addFlashAttribute("erreur", exception.getMessage());
+            return "redirect:/fournisseurs/comparaison/" + demandeId;
+        }
     }
 
     @PostMapping({"/{id}/delete", "/{id}/supprimer"})

@@ -137,6 +137,18 @@
     </dependencies>
 
     <build>
+        <resources>
+            <resource>
+                <directory>src/main/resources</directory>
+            </resource>
+            <resource>
+                <directory>ia/resources</directory>
+                <targetPath>ia</targetPath>
+                <includes>
+                    <include>regleComparaison.txt</include>
+                </includes>
+            </resource>
+        </resources>
         <plugins>
 
             <!-- Compilation et exécution Spring Boot -->

@@ -337,6 +337,16 @@ CREATE TABLE fournisseur_reponse_criteres (
     )
 );
 
+-- Analyses Groq par critères sélectionnés, conservées pour consultation.
+CREATE TABLE fournisseur_comparaisons_ia (
+    id BIGSERIAL PRIMARY KEY,
+    id_demande_achat INT NOT NULL REFERENCES demandes_achat(id) ON DELETE CASCADE,
+    criteres_selectionnes TEXT NOT NULL,
+    resultat_json TEXT NOT NULL,
+    modele VARCHAR(100) NOT NULL,
+    date_analyse TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
 -- =====================================================
 -- MODULE 6 : BONS DE COMMANDE
 -- =====================================================
