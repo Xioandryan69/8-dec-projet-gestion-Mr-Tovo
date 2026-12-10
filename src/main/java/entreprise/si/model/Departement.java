@@ -30,8 +30,9 @@ public class Departement {
     @Column(nullable = false, length = 150)
     private String libelle;
 
-    @Column(name = "ville_id")
-    private Integer villeId;
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "ville_id")
+    private Ville ville;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "manager_id")

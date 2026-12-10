@@ -75,6 +75,9 @@
 </form>
 
 <h2>Actions</h2>
+<a th:href="@{/fournisseurs/comparaison/{id}(id=${demande.id})}">
+    Comparer les offres des fournisseurs
+</a>
 <a th:href="@{/demandes-achat/{id}/fournisseurs(id=${demande.id})}">
     Sélectionner et envoyer aux fournisseurs
 </a>

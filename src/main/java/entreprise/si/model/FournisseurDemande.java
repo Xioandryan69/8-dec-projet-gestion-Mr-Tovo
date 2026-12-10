@@ -10,6 +10,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToMany;
+import jakarta.persistence.OneToOne;
 import jakarta.persistence.Table;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -51,4 +52,7 @@ public class FournisseurDemande {
 
     @OneToMany(mappedBy = "fournisseurDemande", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<DetailFournisseurDemande> lignes = new ArrayList<>();
+
+    @OneToOne(mappedBy = "fournisseurDemande", fetch = FetchType.LAZY)
+    private FournisseurReponse reponse;
 }
