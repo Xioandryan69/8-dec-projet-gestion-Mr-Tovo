@@ -70,6 +70,23 @@ class FournisseurDemandeAsyncTest {
         }
     }
 
+    @Test
+    void neCreePasUnSecondEnvoiPourLeMemeFournisseurEtLaMemeDemande() {
+        Fixture fixture = fixture(CompletableFuture.completedFuture(null));
+        FournisseurDemande existing = new FournisseurDemande();
+        existing.setId(100);
+        when(fixture.repository.findByDemandeAchatIdAndFournisseurId(42, 7))
+                .thenReturn(Optional.of(existing));
+
+        FournisseurDemande result = fixture.service.envoyer(
+                42, fixture.fournisseur, List.of(fixture.ligne));
+
+        assertEquals(100, result.getId());
+        verify(fixture.repository, never()).save(any(FournisseurDemande.class));
+        verify(fixture.emailService, never()).envoyerDemandeAchatFournisseur(
+                any(), any(), any(), any(), any());
+    }
+
     private Fixture fixture(CompletableFuture<Void> emailFuture) {
         FournisseurDemandeRepository repository = mock(FournisseurDemandeRepository.class);
         DetailFournisseurDemandeRepository detailDemandeRepository =
@@ -113,6 +130,7 @@ class FournisseurDemandeAsyncTest {
                 .thenReturn(new byte[] {1});
 
         Fournisseur fournisseur = new Fournisseur();
+        fournisseur.setId(7);
         fournisseur.setEmail("fournisseur@example.test");
         FournisseurDemandeService service = new FournisseurDemandeService(
                 repository,

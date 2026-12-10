@@ -117,6 +117,12 @@ public class FournisseurDemandeService {
         if (lignesSelectionnees == null || lignesSelectionnees.isEmpty()) {
             throw new IllegalArgumentException("Sélectionnez au moins une ligne de demande.");
         }
+        Optional<FournisseurDemande> envoiExistant =
+                fournisseurDemandeRepository.findByDemandeAchatIdAndFournisseurId(
+                        demandeId, fournisseur.getId());
+        if (envoiExistant.isPresent()) {
+            return envoiExistant.get();
+        }
 
         FournisseurDemande fd = new FournisseurDemande();
         fd.setReference("DA-" + demande.getId() + "-" + UUID.randomUUID().toString().substring(0, 8));
@@ -133,6 +139,39 @@ public class FournisseurDemandeService {
             fd.getLignes().add(detailFournisseurDemandeRepository.save(detail));
         }
 
+        fd.setStatut("EN_COURS");
+        fd = fournisseurDemandeRepository.save(fd);
+        programmerEnvoi(fd, demande, lignesSelectionnees);
+        return fd;
+    }
+
+    @Transactional
+    public FournisseurDemande renvoyer(Integer fournisseurDemandeId) {
+        FournisseurDemande fd = fournisseurDemandeRepository.findCompletById(fournisseurDemandeId)
+                .orElseThrow(() -> new IllegalArgumentException(
+                        "Demande fournisseur introuvable : " + fournisseurDemandeId));
+        if (!"ECHEC".equals(fd.getStatut())) {
+            throw new IllegalStateException("Seul un envoi en échec peut être renvoyé.");
+        }
+        if (fournisseurReponseRepository.findByFournisseurDemandeId(fournisseurDemandeId).isPresent()) {
+            throw new IllegalStateException("Une réponse existe déjà pour cet envoi.");
+        }
+        List<LigneDemande> lignes = fd.getLignes().stream()
+                .map(DetailFournisseurDemande::getLigneDemande)
+                .toList();
+        if (lignes.isEmpty()) {
+            throw new IllegalStateException("Cet envoi ne contient aucune ligne de produit.");
+        }
+        fd.setStatut("EN_COURS");
+        fd.setDateEnvoi(null);
+        fd = fournisseurDemandeRepository.save(fd);
+        programmerEnvoi(fd, fd.getDemandeAchat(), lignes);
+        return fd;
+    }
+
+    private void programmerEnvoi(FournisseurDemande fd,
+                                 DemandeAchat demande,
+                                 List<LigneDemande> lignesSelectionnees) {
         List<DemandeAchatCritere> criteres = lignesSelectionnees.stream()
                 .flatMap(ligne -> demandeAchatCritereRepository.findByLigneId(ligne.getId()).stream())
                 .toList();
@@ -147,10 +186,8 @@ public class FournisseurDemandeService {
                                 .reduce((left, right) -> left + "; " + right)
                                 .orElse("")))
                 .toList();
-        fd.setStatut("EN_COURS");
-        fd = fournisseurDemandeRepository.save(fd);
         Integer fournisseurDemandeId = fd.getId();
-        String emailFournisseur = fournisseur.getEmail();
+        String emailFournisseur = fd.getFournisseur().getEmail();
         Integer idDemande = demande.getId();
         String motif = demande.getMotif();
         String reference = fd.getReference();
@@ -169,7 +206,6 @@ public class FournisseurDemandeService {
                 }
             }
         });
-        return fd;
     }
 
     private void finaliserEnvoiAsynchrone(Integer fournisseurDemandeId, Throwable failure) {

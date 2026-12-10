@@ -23,10 +23,12 @@
     <h3>Fournisseurs</h3>
     <div th:each="fournisseur : ${fournisseurs}">
         <label>
-            <input type="checkbox" name="fournisseurIds" th:value="${fournisseur.id}">
+            <input type="checkbox" name="fournisseurIds" th:value="${fournisseur.id}"
+                   th:disabled="${fournisseursDejaSollicites.contains(fournisseur.id)}">
             <strong th:text="${fournisseur.nom}"></strong>
             - <span th:text="${fournisseur.email}"></span>
             - <span th:text="${fournisseur.statutRisque}"></span>
+            <span th:if="${fournisseursDejaSollicites.contains(fournisseur.id)}">(déjà sollicité)</span>
         </label>
         <span th:each="lien : ${fournisseur.categories}">
             [<span th:text="${lien.categorie.libelle}"></span>]
@@ -56,6 +58,11 @@
                         style="color: red;">
                     Échec de l'envoi par email. Veuillez réessayer.
                 </strong>
+                <form th:if="${envoi.statut == 'ECHEC'}"
+                      th:action="@{/demandes-achat/fournisseur-demandes/{id}/renvoyer(id=${envoi.id})}"
+                      method="post">
+                    <button type="submit">Renvoyer cet email</button>
+                </form>
                 <form th:if="${reponse == null}"
                       th:action="@{/demandes-achat/fournisseur-demandes/{id}/recevoir(id=${envoi.id})}"
                       method="post" enctype="multipart/form-data">

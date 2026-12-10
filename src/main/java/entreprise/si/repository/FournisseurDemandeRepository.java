@@ -15,6 +15,9 @@ public interface FournisseurDemandeRepository extends JpaRepository<FournisseurD
 
     boolean existsByFournisseur_Id(Integer fournisseurId);
 
+    Optional<FournisseurDemande> findByDemandeAchatIdAndFournisseurId(
+            Integer demandeAchatId, Integer fournisseurId);
+
     @Modifying
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     @Query("""

@@ -25,8 +25,6 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.server.ResponseStatusException;
-import java.math.BigDecimal;
-import java.util.Arrays;
 
 @Controller
 @RequestMapping("/demandes-achat")
@@ -50,9 +48,13 @@ public class FournisseurDemandeController {
                 demandeAchatService.getDemandeAvecLignes(id).orElseThrow(
                         () -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Demande introuvable")));
         model.addAttribute("fournisseurs", fournisseurService.findAll());
-        model.addAttribute("envois", fournisseurDemandeService.findByDemande(id));
+        List<FournisseurDemande> envois = fournisseurDemandeService.findByDemande(id);
+        model.addAttribute("envois", envois);
+        model.addAttribute("fournisseursDejaSollicites", envois.stream()
+                .map(envoi -> envoi.getFournisseur().getId())
+                .collect(java.util.stream.Collectors.toSet()));
         Map<Integer, entreprise.si.model.FournisseurReponse> responses = new HashMap<>();
-        for (FournisseurDemande envoi : fournisseurDemandeService.findByDemande(id)) {
+        for (FournisseurDemande envoi : envois) {
             fournisseurDemandeService.findResponseByDemandeFournisseur(envoi.getId())
                     .ifPresent(response -> responses.put(envoi.getId(), response));
         }
@@ -90,6 +92,21 @@ public class FournisseurDemandeController {
             fournisseurDemandeService.envoyer(id, fournisseur, lignes);
         }
         return "redirect:/demandes-achat/" + id + "/fournisseurs";
+    }
+
+    @PostMapping("/fournisseur-demandes/{id}/renvoyer")
+    public String renvoyer(@PathVariable Integer id) {
+        FournisseurDemande envoi = fournisseurDemandeService.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND, "Envoi introuvable"));
+        try {
+            fournisseurDemandeService.renvoyer(id);
+        } catch (IllegalArgumentException exception) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, exception.getMessage(), exception);
+        } catch (IllegalStateException exception) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, exception.getMessage(), exception);
+        }
+        return "redirect:/demandes-achat/" + envoi.getDemandeAchat().getId() + "/fournisseurs";
     }
 
     @GetMapping("/fournisseur-demandes/{id}/proforma")
