@@ -5,8 +5,6 @@ VALUES
     (3, 'UTILISATEUR')
 ON CONFLICT (libelle) DO NOTHING;
 
-
-
 INSERT INTO statuts_utilisateurs (id, libelle)
 VALUES
     (1, 'ACTIF'),

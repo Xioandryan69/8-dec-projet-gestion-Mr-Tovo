@@ -61,6 +61,20 @@ public class InventaireController {
         return "inventaires/list";
     }
 
+    @GetMapping("/{id}")
+    public String detail(@PathVariable Integer id, Model model) {
+        Inventaire inventaire = findInventaire(id);
+        model.addAttribute("inventaire", inventaire);
+        List<Map<String, Object>> details = detailInventaireService.findByInventaireId(id).stream()
+                .map(this::detailPourVue)
+                .toList();
+        model.addAttribute("details", details);
+        model.addAttribute("totalPhysique", details.stream()
+                .mapToInt(detail -> (Integer) detail.get("quantitePhysique"))
+                .sum());
+        return "inventaires/detail";
+    }
+
     @GetMapping("/new")
     public String createForm(Model model) {
         model.addAttribute("inventaire", new Inventaire());
@@ -74,9 +88,11 @@ public class InventaireController {
         Inventaire inventaire = findInventaire(id);
         Integer departementId = inventaire.getDepartement() == null ? null : inventaire.getDepartement().getId();
         model.addAttribute("inventaire", inventaire);
-        model.addAttribute("details", detailInventaireService.findByInventaireId(id));
+        model.addAttribute("details", detailInventaireService.findByInventaireId(id).stream()
+                .map(this::detailPourVue)
+                .toList());
         addFormData(model, departementId);
-        return "inventaires/form";
+        return "inventaires/modif";
     }
 
     @PostMapping
@@ -93,7 +109,7 @@ public class InventaireController {
                          @RequestParam(value = "produitIds", required = false) List<Integer> produitIds,
                          @RequestParam(value = "quantitesPhysiques", required = false) List<Integer> quantitesPhysiques) {
         Inventaire existing = findInventaire(id);
-        BeanUtils.copyProperties(inventaire, existing, "id", "dateInventaire");
+        BeanUtils.copyProperties(inventaire, existing, "id", "dateInventaire", "utilisateur");
         detailInventaireService.findByInventaireId(id)
                 .forEach(detail -> detailInventaireService.deleteById(detail.getId()));
         saveInventaire(existing, produitIds, quantitesPhysiques);
@@ -110,6 +126,17 @@ public class InventaireController {
         return inventaireService.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(
                         HttpStatus.NOT_FOUND, "Inventaire introuvable : " + id));
+    }
+
+    private Map<String, Object> detailPourVue(DetailInventaire detail) {
+        return Map.of(
+                "produitId", detail.getProduit().getId(),
+                "produitLibelle", detail.getProduit().getLibelle(),
+                "quantiteTheorique", detail.getQuantiteTheorique(),
+                "quantitePhysique", detail.getQuantitePhysique(),
+                "ecart", detail.getEcart() == null
+                        ? detail.getQuantitePhysique() - detail.getQuantiteTheorique()
+                        : detail.getEcart());
     }
 
     private void saveInventaire(Inventaire inventaire, List<Integer> produitIds, List<Integer> quantitesPhysiques) {
@@ -170,6 +197,10 @@ public class InventaireController {
                 .collect(Collectors.groupingBy(
                         stock -> stock.getDepartement().getId(),
                         LinkedHashMap::new,
-                        Collectors.toList())));
+                        Collectors.mapping(stock -> Map.<String, Object>of(
+                                "id", stock.getProduit().getId(),
+                                "libelle", stock.getProduit().getLibelle(),
+                                "quantite", stock.getQuantite() == null ? 0 : stock.getQuantite()),
+                                Collectors.toList()))));
     }
 }
