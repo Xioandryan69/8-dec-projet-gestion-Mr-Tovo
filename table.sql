@@ -422,17 +422,17 @@ CREATE TABLE details_bon_livraison (
 CREATE TABLE bons_retour (
     id BIGSERIAL PRIMARY KEY,
     id_bon_livraison BIGINT NOT NULL REFERENCES bons_livraison (id),
+    id_bon_reception BIGINT,
     utilisateur_id BIGINT REFERENCES utilisateurs (id),
     date_retour DATE NOT NULL DEFAULT CURRENT_DATE,
     motif_general TEXT,
     statut VARCHAR(30) NOT NULL DEFAULT 'BROUILLON' CHECK (
         statut IN (
             'BROUILLON',
-            'ANNULE',
             'VALIDE',
-            'CONFORME',
-            'PARTIELLEMENT_CONFORME',
-            'NON_CONFORME'
+            'ENVOYE',
+            'CLOTURE',
+            'ANNULE'
         )
     )
 );
@@ -456,10 +456,17 @@ CREATE TABLE bons_reception (
         statut IN (
             'BROUILLON',
             'ANNULE',
-            'VALIDE'
+            'VALIDE',
+            'CONFORME',
+            'PARTIELLEMENT_CONFORME',
+            'NON_CONFORME'
         )
     )
 );
+
+ALTER TABLE bons_retour
+    ADD CONSTRAINT fk_bons_retour_bon_reception
+        FOREIGN KEY (id_bon_reception) REFERENCES bons_reception (id);
 
 CREATE TABLE details_bon_reception (
     id BIGSERIAL PRIMARY KEY,

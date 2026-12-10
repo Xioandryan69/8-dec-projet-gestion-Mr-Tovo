@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Bons de retour</title>
+</head>
+<body>
+<h1>Bons de retour fournisseur</h1>
+<p><a th:href="@{/bons-livraison}">Bons de livraison</a></p>
+
+<table border="1">
+    <thead>
+    <tr>
+        <th>Retour</th>
+        <th>Bon de livraison</th>
+        <th>Réception</th>
+        <th>Fournisseur</th>
+        <th>Date</th>
+        <th>Statut</th>
+        <th>Détails</th>
+    </tr>
+    </thead>
+    <tbody>
+    <tr th:each="retour : ${bonsRetour}">
+        <td th:text="${retour.id}"></td>
+        <td th:text="${retour.bonLivraison.reference}"></td>
+        <td th:text="${retour.bonReception != null ? retour.bonReception.id : 'Après mise en stock'}"></td>
+        <td th:text="${retour.bonLivraison.bonCommande.fournisseur.nom}"></td>
+        <td th:text="${retour.dateRetour}"></td>
+        <td th:text="${retour.statut}"></td>
+        <td><a th:href="@{/bons-retour/{id}(id=${retour.id})}">Ouvrir</a></td>
+    </tr>
+    <tr th:if="${#lists.isEmpty(bonsRetour)}">
+        <td colspan="7">Aucun bon de retour enregistré.</td>
+    </tr>
+    </tbody>
+</table>
+</body>
+</html>

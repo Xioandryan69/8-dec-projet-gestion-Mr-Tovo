@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Bon de retour</title>
+</head>
+<body>
+<p th:if="${erreur != null}" th:text="${erreur}" role="alert"></p>
+<h1 th:text="${bonRetourForm.id == null ? 'Créer un bon de retour' : 'Modifier le brouillon de retour'}"></h1>
+<p>
+    Livraison :
+    <a th:href="@{/bons-livraison/{id}(id=${bonLivraison.id})}"
+       th:text="${bonLivraison.reference}"></a>
+</p>
+<p>
+    Fournisseur :
+    <span th:text="${bonLivraison.bonCommande.fournisseur.nom}"></span>
+</p>
+<p th:if="${bonRetourForm.bonReceptionId != null}">
+    Retour au contrôle réception #<span th:text="${bonReception.id}"></span> :
+    la marchandise refusée n'a pas été entrée en stock.
+</p>
+<p th:if="${bonRetourForm.bonReceptionId == null}">
+    Retour après mise en stock : la validation génèrera un mouvement de sortie.
+</p>
+
+<form th:action="@{/bons-retour}" method="post" th:object="${bonRetourForm}">
+    <input type="hidden" th:field="*{id}">
+    <input type="hidden" th:field="*{bonLivraisonId}">
+    <input type="hidden" th:field="*{bonReceptionId}">
+    <label for="dateRetour">Date du retour</label>
+    <input id="dateRetour" type="date" th:field="*{dateRetour}" required>
+    <label for="motifGeneral">Motif général</label>
+    <textarea id="motifGeneral" th:field="*{motifGeneral}"></textarea>
+
+    <table border="1">
+        <thead>
+        <tr>
+            <th>Produit</th>
+            <th>Quantité livrée</th>
+            <th>Quantité reçue conforme</th>
+            <th>Déjà retournée</th>
+            <th>Disponible à retourner</th>
+            <th>Quantité retournée</th>
+            <th>Motif</th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr th:each="ligne, iter : ${bonRetourForm.lignes}">
+            <td th:text="${ligne.produit}"></td>
+            <td th:text="${ligne.quantiteLivree}"></td>
+            <td th:text="${ligne.quantiteRecue}"></td>
+            <td th:text="${ligne.quantiteDejaRetournee}"></td>
+            <td th:text="${ligne.quantiteDisponible}"></td>
+            <td>
+                <input type="hidden"
+                       th:field="*{lignes[__${iter.index}__].produitId}">
+                <input type="number" min="0" step="1"
+                       th:field="*{lignes[__${iter.index}__].quantiteRetournee}">
+            </td>
+            <td>
+                <input type="text"
+                       th:field="*{lignes[__${iter.index}__].motifDetail}">
+            </td>
+        </tr>
+        </tbody>
+    </table>
+    <button type="submit">Enregistrer le brouillon</button>
+</form>
+<p><a th:href="@{/bons-retour}">Retour à la liste</a></p>
+</body>
+</html>

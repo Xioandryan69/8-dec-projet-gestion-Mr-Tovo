@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title th:text="'Bon de retour #' + ${bonRetour.id}"></title>
+</head>
+<body>
+<p th:if="${succes != null}" th:text="${succes}" role="status"></p>
+<p th:if="${erreur != null}" th:text="${erreur}" role="alert"></p>
+<h1>Bon de retour #<span th:text="${bonRetour.id}"></span></h1>
+<p><strong>Statut :</strong> <span th:text="${bonRetour.statut}"></span></p>
+<p><strong>Fournisseur :</strong>
+    <span th:text="${bonRetour.bonLivraison.bonCommande.fournisseur.nom}"></span>
+</p>
+<p><strong>Bon de livraison :</strong>
+    <a th:href="@{/bons-livraison/{id}(id=${bonRetour.bonLivraison.id})}"
+       th:text="${bonRetour.bonLivraison.reference}"></a>
+</p>
+<p th:if="${bonRetour.bonReception != null}">
+    <strong>Réception :</strong> #<span th:text="${bonRetour.bonReception.id}"></span>
+    (retour au contrôle, sans décrément du stock)
+</p>
+<p th:if="${bonRetour.bonReception == null}">
+    <strong>Origine :</strong> retour après mise en stock
+</p>
+<p><strong>Date du retour :</strong> <span th:text="${bonRetour.dateRetour}"></span></p>
+<p><strong>Motif général :</strong>
+    <span th:text="${bonRetour.motifGeneral != null ? bonRetour.motifGeneral : '—'}"></span>
+</p>
+
+<table border="1">
+    <thead>
+    <tr><th>Produit</th><th>Quantité retournée</th><th>Motif</th></tr>
+    </thead>
+    <tbody>
+    <tr th:each="detail : ${bonRetour.details}">
+        <td th:text="${detail.produit.libelle}"></td>
+        <td th:text="${detail.quantiteRetournee}"></td>
+        <td th:text="${detail.motifDetail != null ? detail.motifDetail : '—'}"></td>
+    </tr>
+    </tbody>
+</table>
+
+<section>
+    <a th:if="${bonRetour.statut == 'BROUILLON'}"
+       th:href="@{/bons-retour/{id}/modifier(id=${bonRetour.id})}">Modifier le brouillon</a>
+    <form th:if="${bonRetour.statut == 'BROUILLON'}"
+          th:action="@{/bons-retour/{id}/valider(id=${bonRetour.id})}" method="post">
+        <button type="submit">Valider le retour</button>
+    </form>
+    <form th:if="${bonRetour.statut == 'BROUILLON'}"
+          th:action="@{/bons-retour/{id}/annuler(id=${bonRetour.id})}" method="post">
+        <button type="submit">Annuler le brouillon</button>
+    </form>
+    <form th:if="${bonRetour.statut == 'VALIDE'}"
+          th:action="@{/bons-retour/{id}/envoyer-email(id=${bonRetour.id})}" method="post">
+        <button type="submit">Envoyer au fournisseur</button>
+    </form>
+    <form th:if="${bonRetour.statut == 'ENVOYE'}"
+          th:action="@{/bons-retour/{id}/cloturer(id=${bonRetour.id})}" method="post">
+        <button type="submit">Clôturer le retour</button>
+    </form>
+</section>
+<p><a th:href="@{/bons-retour}">Retour à la liste</a></p>
+</body>
+</html>

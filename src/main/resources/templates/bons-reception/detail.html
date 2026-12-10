@@ -54,6 +54,10 @@
        th:href="@{/bons-retour/nouveau(bonLivraisonId=${bonReception.bonLivraison.id},bonReceptionId=${bonReception.id})}">
         Créer un Bon de Retour
     </a>
+    <a th:if="${bonReception.statut == 'CONFORME' or bonReception.statut == 'PARTIELLEMENT_CONFORME'}"
+       th:href="@{/bons-retour/nouveau(bonLivraisonId=${bonReception.bonLivraison.id})}">
+        Signaler un retour après mise en stock
+    </a>
 </section>
 <p><a th:href="@{/bons-reception}">Retour à la liste</a></p>
 </body>

@@ -38,6 +38,15 @@
 - [x] Ajouter les liens vers le contrôle de réception, la facture et le bon de retour.
 - [x] Tester les références, dépassements cumulés, mise à jour des statuts de commande et les trois issues de réception.
 
+### Module — Bons de retour fournisseur
+
+- [x] Charger les relations du bon de livraison, commande, fournisseur, utilisateur, détails et produits dans les dépôts.
+- [x] Préremplir les retours au contrôle avec les quantités refusées; contrôler les cumuls par rapport aux quantités livrées.
+- [x] Après mise en stock, générer une sortie `RETOUR_FOURNISSEUR` qui décrémente le stock et trace l'historique.
+- [x] Au contrôle réception, tracer l'événement dans l'historique sans mouvement ni décrément du stock.
+- [x] Ajouter la notification courriel et les transitions `BROUILLON` → `VALIDE` → `ENVOYE` → `CLOTURE`, avec annulation des brouillons.
+- [x] Ajouter les vues liste/formulaire/détail, les contrôleurs et les tests des deux branches de retour.
+
 ### Commits de référence
 
 - `082c2ae`, `4338cf3` — finalisation de la demande d'achat et du flux fournisseur.
@@ -51,10 +60,9 @@
 - [ ] Effectuer un parcours complet avec la base locale : création de demande, critères, envoi, proforma, analyse Groq, commande, livraison et réception.
 - [ ] Vérifier en exécution réelle les migrations SQL et le rendu des vues Thymeleaf.
 - [ ] Configurer `GROQ_API_KEY` dans l'environnement local/de déploiement, sans committer la clé.
-- [ ] Implémenter le workflow Bon de Retour. La vue de réception fournit le lien, mais la route `/bons-retour/nouveau` reste à créer.
 - [ ] Implémenter la Facturation et son rapprochement avec commande/livraison/réception. La vue conforme fournit le lien, mais `/factures/nouvelle` reste à créer.
 - [ ] Ajouter l'intégration des modules Livraison, Retour et Facture aux tableaux de bord et valider le flux complet de bout en bout.
 
 ## Limites du statut
 
-Les tests automatisés actuels passent, mais ils ne remplacent pas un test manuel avec une base de données, des réponses proforma réelles et une clé Groq configurée. Les liens vers Retour et Facture restent à intégrer lorsque ces modules seront développés.
+Les tests automatisés actuels passent, mais ils ne remplacent pas un test manuel avec une base de données, des réponses proforma réelles et une clé Groq configurée. Le module Facturation reste à intégrer.

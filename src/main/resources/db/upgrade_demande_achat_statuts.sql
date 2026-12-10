@@ -54,3 +54,27 @@ ALTER TABLE bons_reception
             'BROUILLON', 'ANNULE', 'VALIDE',
             'CONFORME', 'PARTIELLEMENT_CONFORME', 'NON_CONFORME'
         ));
+
+ALTER TABLE bons_retour
+    ADD COLUMN IF NOT EXISTS id_bon_reception BIGINT;
+
+ALTER TABLE bons_retour
+    DROP CONSTRAINT IF EXISTS fk_bons_retour_bon_reception;
+
+ALTER TABLE bons_retour
+    ADD CONSTRAINT fk_bons_retour_bon_reception
+        FOREIGN KEY (id_bon_reception) REFERENCES bons_reception (id);
+
+ALTER TABLE bons_retour
+    DROP CONSTRAINT IF EXISTS bons_retour_statut_check;
+
+UPDATE bons_retour
+SET statut = CASE
+    WHEN statut IN ('CONFORME', 'PARTIELLEMENT_CONFORME', 'NON_CONFORME') THEN 'VALIDE'
+    WHEN statut IN ('BROUILLON', 'VALIDE', 'ENVOYE', 'CLOTURE', 'ANNULE') THEN statut
+    ELSE 'BROUILLON'
+END;
+
+ALTER TABLE bons_retour
+    ADD CONSTRAINT bons_retour_statut_check
+        CHECK (statut IN ('BROUILLON', 'VALIDE', 'ENVOYE', 'CLOTURE', 'ANNULE'));
