@@ -59,6 +59,9 @@
                 <form th:if="${reponse == null}"
                       th:action="@{/demandes-achat/fournisseur-demandes/{id}/recevoir(id=${envoi.id})}"
                       method="post" enctype="multipart/form-data">
+                    <a th:href="@{/demandes-achat/fournisseur-demandes/{id}/modele-reponse(id=${envoi.id})}">
+                        Télécharger le modèle Excel correspondant à cet envoi
+                    </a>
                     <label>Modèle Excel complété
                         <input type="file" name="fichierReponse" accept=".xlsx" required>
                     </label>

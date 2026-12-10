@@ -165,7 +165,8 @@ public class FournisseurReponseExcelService {
             LigneDemande ligne = linesById.get(lineId);
             if (ligne == null) {
                 throw new IllegalArgumentException("La ligne " + (index + 1)
-                        + " référence un produit qui n'appartient pas à cette demande.");
+                        + " référence un produit qui ne fait pas partie de cette demande fournisseur. "
+                        + "Téléchargez et remplissez le modèle Excel lié à cet envoi.");
             }
             if (!ligne.getProduit().getLibelle().equals(lireTexte(row.getCell(1)))
                     || ligne.getQuantite() != lireEntier(

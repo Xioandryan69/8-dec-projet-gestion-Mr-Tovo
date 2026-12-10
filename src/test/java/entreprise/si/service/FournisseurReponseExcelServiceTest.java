@@ -75,6 +75,29 @@ class FournisseurReponseExcelServiceTest {
     }
 
     @Test
+    void expliqueQuandLeModeleContientUnProduitNonDemandeAuFournisseur() throws Exception {
+        LigneDemande ligneDemande = ligne(31, 8, "Ordinateur");
+        LigneDemande ligneHorsDemandeFournisseur = ligne(32, 9, "Ecran");
+        byte[] modele = service.generer(
+                4, "Equipement", List.of(ligneDemande, ligneHorsDemandeFournisseur), List.of());
+
+        try (Workbook workbook = new XSSFWorkbook(new ByteArrayInputStream(modele));
+             ByteArrayOutputStream output = new ByteArrayOutputStream()) {
+            workbook.getSheet("Produits").getRow(1).createCell(3).setCellValue(5);
+            workbook.getSheet("Produits").getRow(1).createCell(4).setCellValue(10);
+            workbook.getSheet("Produits").getRow(2).createCell(3).setCellValue(5);
+            workbook.getSheet("Produits").getRow(2).createCell(4).setCellValue(10);
+            workbook.write(output);
+
+            IllegalArgumentException exception = assertThrows(IllegalArgumentException.class,
+                    () -> service.lire(new ByteArrayInputStream(output.toByteArray()),
+                            List.of(ligneDemande), List.of()));
+            assertTrue(exception.getMessage().contains(
+                    "Téléchargez et remplissez le modèle Excel lié à cet envoi."));
+        }
+    }
+
+    @Test
     void regroupeLesCriteresSousChaqueLigneEtAjouteLeModeleDeReponse() throws Exception {
         LigneDemande premierProduit = ligne(31, 8, "Ordinateur");
         LigneDemande secondProduit = ligne(32, 9, "Ecran");

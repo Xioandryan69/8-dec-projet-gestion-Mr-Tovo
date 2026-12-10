@@ -79,6 +79,24 @@ public class FournisseurDemandeService {
         return fournisseurDemandeRepository.findCompletById(id);
     }
 
+    @Transactional(readOnly = true)
+    public byte[] genererModeleReponse(Integer fournisseurDemandeId) {
+        FournisseurDemande fd = fournisseurDemandeRepository.findCompletById(fournisseurDemandeId)
+                .orElseThrow(() -> new IllegalArgumentException(
+                        "Demande fournisseur introuvable : " + fournisseurDemandeId));
+        List<LigneDemande> lignes = fd.getLignes().stream()
+                .map(DetailFournisseurDemande::getLigneDemande)
+                .toList();
+        List<DemandeAchatCritere> criteres = lignes.stream()
+                .flatMap(ligne -> demandeAchatCritereRepository.findByLigneId(ligne.getId()).stream())
+                .toList();
+        return excelService.generer(
+                fd.getDemandeAchat().getId(),
+                fd.getDemandeAchat().getMotif(),
+                lignes,
+                criteres);
+    }
+
     public Optional<FournisseurReponse> findResponseByDemandeFournisseur(Integer fournisseurDemandeId) {
         return fournisseurReponseRepository.findByFournisseurDemandeId(fournisseurDemandeId);
     }

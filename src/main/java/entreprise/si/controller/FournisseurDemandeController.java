@@ -14,6 +14,9 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -106,6 +109,22 @@ public class FournisseurDemandeController {
         model.addAttribute("lignes", envoi.getLignes());
         model.addAttribute("criteresParLigne", criteresParLigne);
         return "demandes-achat/proforma";
+    }
+
+    @GetMapping("/fournisseur-demandes/{id}/modele-reponse")
+    public ResponseEntity<byte[]> telechargerModeleReponse(@PathVariable Integer id) {
+        byte[] fichier;
+        try {
+            fichier = fournisseurDemandeService.genererModeleReponse(id);
+        } catch (IllegalArgumentException exception) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, exception.getMessage(), exception);
+        }
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CONTENT_DISPOSITION,
+                        "attachment; filename=\"reponse-demande-fournisseur-" + id + ".xlsx\"")
+                .contentType(MediaType.parseMediaType(
+                        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))
+                .body(fichier);
     }
 
     @PostMapping("/fournisseur-demandes/{id}/recevoir")
