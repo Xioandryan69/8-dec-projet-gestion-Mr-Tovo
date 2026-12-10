@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title th:text="${employe.id == null ? 'Créer un employé' : 'Modifier un employé'}">
+        Gestion employé
+    </title>
+</head>
+<body>
+<h1 th:text="${employe.id == null ? 'Créer un employé' : 'Modifier un employé'}">
+    Gestion employé
+</h1>
+
+<form th:action="${employe.id == null ? '/employes' : '/employes/' + employe.id}" method="post">
+    <p>
+        <label for="matricule">Matricule</label>
+        <input id="matricule" name="matricule" type="text" maxlength="50"
+               th:value="${employe.matricule}" required>
+    </p>
+    <p>
+        <label for="nom">Nom</label>
+        <input id="nom" name="nom" type="text" maxlength="100"
+               th:value="${employe.nom}" required>
+    </p>
+    <p>
+        <label for="prenom">Prénom</label>
+        <input id="prenom" name="prenom" type="text" maxlength="100"
+               th:value="${employe.prenom}" required>
+    </p>
+    <p>
+        <label for="dateNaissance">Date de naissance</label>
+        <input id="dateNaissance" name="dateNaissance" type="date"
+               th:value="${employe.dateNaissance}">
+    </p>
+    <p>
+        <label for="email">Courriel</label>
+        <input id="email" name="email" type="email" maxlength="150"
+               th:value="${employe.email}">
+    </p>
+    <p>
+        <label for="telephone">Téléphone</label>
+        <input id="telephone" name="telephone" type="text" maxlength="30"
+               th:value="${employe.telephone}">
+    </p>
+    <p>
+        <label for="utilisateur">Compte utilisateur (facultatif)</label>
+        <select id="utilisateur" name="utilisateur.id">
+            <option value="">Aucun compte</option>
+            <option th:each="utilisateur : ${utilisateurs}"
+                    th:value="${utilisateur.id}"
+                    th:text="${utilisateur.login}"
+                    th:selected="${employe.utilisateur != null
+                        and employe.utilisateur.id == utilisateur.id}">
+            </option>
+        </select>
+    </p>
+    <p>
+        <label for="statutId">Statut</label>
+        <select id="statutId" name="statutId" required>
+            <option value="">Sélectionner un statut</option>
+            <option th:each="statut : ${statutsEmployes}"
+                    th:value="${statut.id}"
+                    th:text="${statut.libelle}"
+                    th:selected="${employe.statutId == statut.id}">
+            </option>
+        </select>
+    </p>
+    <p>
+        <label for="dateEmbauche">Date d’embauche</label>
+        <input id="dateEmbauche" name="dateEmbauche" type="date"
+               th:value="${employe.dateEmbauche}">
+    </p>
+    <button type="submit">Enregistrer</button>
+    <a th:href="@{/employes}">Annuler</a>
+</form>
+</body>
+</html>
