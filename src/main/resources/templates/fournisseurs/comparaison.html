@@ -57,6 +57,10 @@
                 <li th:each="avertissement : ${resultat.avertissements}"
                     th:text="${avertissement}"></li>
             </ul>
+            <a th:if="${resultat.reponseStatut == 'RETENUE'}"
+               th:href="@{/bons-commande/nouveau(reponseId=${resultat.reponseId})}">
+                Créer le Bon de Commande
+            </a>
         </td>
     </tr>
     </tbody>

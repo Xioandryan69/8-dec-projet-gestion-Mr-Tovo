@@ -34,6 +34,8 @@ public interface FournisseurDemandeRepository extends JpaRepository<FournisseurD
         LEFT JOIN FETCH fd.lignes dl
         LEFT JOIN FETCH dl.ligneDemande ld
         LEFT JOIN FETCH ld.produit
+        LEFT JOIN FETCH ld.criteres ldc
+        LEFT JOIN FETCH ldc.critere
         WHERE d.id = :demandeId
     """)
     List<FournisseurDemande> findByDemandeId(@Param("demandeId") Integer demandeId);
@@ -59,6 +61,8 @@ public interface FournisseurDemandeRepository extends JpaRepository<FournisseurD
         LEFT JOIN FETCH fd.lignes dl
         LEFT JOIN FETCH dl.ligneDemande ld
         LEFT JOIN FETCH ld.produit
+        LEFT JOIN FETCH ld.criteres ldc
+        LEFT JOIN FETCH ldc.critere
         WHERE fd.id = :id
     """)
     Optional<FournisseurDemande> findCompletById(@Param("id") Integer id);

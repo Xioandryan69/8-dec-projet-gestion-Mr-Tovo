@@ -8,6 +8,7 @@ import entreprise.si.service.DemandeAchatService;
 import entreprise.si.service.FournisseurDemandeService;
 import entreprise.si.service.FournisseurService;
 import org.springframework.web.multipart.MultipartFile;
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -21,6 +22,8 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.server.ResponseStatusException;
+import java.math.BigDecimal;
+import java.util.Arrays;
 
 @Controller
 @RequestMapping("/demandes-achat")
@@ -86,6 +89,17 @@ public class FournisseurDemandeController {
         return "redirect:/demandes-achat/" + id + "/fournisseurs";
     }
 
+    @GetMapping("/fournisseur-demandes/{id}/proforma")
+    public String formulaireProforma(@PathVariable Integer id, Model model) {
+        FournisseurDemande envoi = fournisseurDemandeService.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND, "Envoi introuvable"));
+        model.addAttribute("envoi", envoi);
+        model.addAttribute("demande", envoi.getDemandeAchat());
+        model.addAttribute("lignes", envoi.getLignes());
+        return "demandes-achat/proforma";
+    }
+
     @PostMapping("/fournisseur-demandes/{id}/recevoir")
     public String recevoir(@PathVariable Integer id,
                            @RequestParam(required = false) String pathDocument,
@@ -96,6 +110,65 @@ public class FournisseurDemandeController {
         FournisseurReponse reponse;
         try {
             reponse = fournisseurDemandeService.recevoirResponse(id, pathDocument, fichierReponse);
+        } catch (IllegalArgumentException exception) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, exception.getMessage(), exception);
+        } catch (IllegalStateException exception) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, exception.getMessage(), exception);
+        }
+        return "redirect:/demandes-achat/" + fd.getDemandeAchat().getId()
+                + "/fournisseurs#reponse-" + reponse.getId();
+    }
+
+    @PostMapping("/fournisseur-demandes/{id}/recevoir-formulaire")
+    public String recevoirFormulaire(@PathVariable Integer id,
+                                     @RequestParam(required = false) String pathDocument,
+                                     @RequestParam(required = false) Map<String, String> champs) {
+        FournisseurDemande fd = fournisseurDemandeService.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND, "Envoi introuvable"));
+        Map<Integer, BigDecimal> prix = new HashMap<>();
+        Map<Integer, Integer> delais = new HashMap<>();
+        Map<Integer, Map<Integer, String>> criteres = new HashMap<>();
+
+        for (Map.Entry<String, String> champ : champs.entrySet()) {
+            String nom = champ.getKey();
+            String valeur = champ.getValue();
+            if (nom.startsWith("prix_")) {
+                try {
+                    Integer ligneId = Integer.valueOf(nom.substring("prix_".length()));
+                    prix.put(ligneId, new BigDecimal(valeur));
+                } catch (NumberFormatException exception) {
+                    throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                            "Prix unitaire invalide.", exception);
+                }
+            } else if (nom.startsWith("delai_")) {
+                try {
+                    Integer ligneId = Integer.valueOf(nom.substring("delai_".length()));
+                    delais.put(ligneId, Integer.valueOf(valeur));
+                } catch (NumberFormatException exception) {
+                    throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                            "Délai invalide.", exception);
+                }
+            } else if (nom.startsWith("critere_")) {
+                String[] ids = nom.substring("critere_".length()).split("_", 2);
+                if (ids.length == 2) {
+                    try {
+                        Integer ligneId = Integer.valueOf(ids[0]);
+                        Integer critereId = Integer.valueOf(ids[1]);
+                        criteres.computeIfAbsent(ligneId, ignored -> new HashMap<>())
+                                .put(critereId, valeur);
+                    } catch (NumberFormatException ignored) {
+                        throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                                "Identifiant de critère invalide.");
+                    }
+                }
+            }
+        }
+
+        FournisseurReponse reponse;
+        try {
+            reponse = fournisseurDemandeService.recevoirResponse(
+                    id, pathDocument, prix, delais, criteres);
         } catch (IllegalArgumentException exception) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, exception.getMessage(), exception);
         } catch (IllegalStateException exception) {

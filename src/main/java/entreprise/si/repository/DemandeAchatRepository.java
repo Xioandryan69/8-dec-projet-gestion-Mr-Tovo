@@ -13,6 +13,18 @@ public interface DemandeAchatRepository extends JpaRepository<DemandeAchat, Inte
 
     long countByStatut(String statut);
 
+    @Query("""
+        SELECT d FROM DemandeAchat d
+        LEFT JOIN FETCH d.lignes l
+        LEFT JOIN FETCH l.produit
+        WHERE d.statut = 'BROUILLON'
+          AND d.departement.id = :departementId
+          AND l.produit.id = :produitId
+    """)
+    List<DemandeAchat> findBrouillonByDepartementAndProduit(
+            @Param("departementId") Integer departementId,
+            @Param("produitId") Integer produitId);
+
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT d FROM DemandeAchat d WHERE d.id = :id")
     Optional<DemandeAchat> findByIdForUpdate(@Param("id") Integer id);

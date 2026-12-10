@@ -296,6 +296,8 @@ public class FournisseurCritereService {
         Fournisseur fournisseur = offre.sollicitation.getFournisseur();
         FournisseurScoreDTO dto = new FournisseurScoreDTO();
         dto.setFournisseurId(fournisseur.getId());
+        dto.setReponseId(offre.reponse == null ? null : offre.reponse.getId());
+        dto.setReponseStatut(offre.reponse == null ? null : offre.reponse.getStatut());
         dto.setNomFournisseur(fournisseur.getNom());
         dto.setMontantTotal(offre.reponse == null ? null : offre.montantTotal);
         dto.setNombreProduitsDemandes(offre.lignesAttendues.size());
