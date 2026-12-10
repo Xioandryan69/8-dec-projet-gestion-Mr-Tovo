@@ -8,6 +8,7 @@ import entreprise.si.model.LigneDemande;
 import entreprise.si.model.Utilisateur;
 import entreprise.si.security.AuthInterceptor;
 import entreprise.si.service.BonCommandeService;
+import entreprise.si.service.FournisseurComparaisonIAService;
 import entreprise.si.service.FournisseurService;
 import jakarta.servlet.http.HttpSession;
 import java.math.BigDecimal;
@@ -34,10 +35,14 @@ public class BonCommandeController {
             "BROUILLON", "VALIDE", "ENVOYE", "PARTIELLEMENT_LIVRE", "LIVRE", "ANNULE");
 
     private final BonCommandeService bonCommandeService;
+    private final FournisseurComparaisonIAService comparaisonIAService;
     private final FournisseurService fournisseurService;
 
-    public BonCommandeController(BonCommandeService bonCommandeService, FournisseurService fournisseurService) {
+    public BonCommandeController(BonCommandeService bonCommandeService,
+                                 FournisseurComparaisonIAService comparaisonIAService,
+                                 FournisseurService fournisseurService) {
         this.bonCommandeService = bonCommandeService;
+        this.comparaisonIAService = comparaisonIAService;
         this.fournisseurService = fournisseurService;
     }
 
@@ -207,11 +212,14 @@ public class BonCommandeController {
                     .orElseThrow(() -> new ResponseStatusException(
                             HttpStatus.NOT_FOUND, "Demande d'achat introuvable."));
             model.addAttribute("demandeSelectionnee", demande);
+            model.addAttribute("analyseIA",
+                    comparaisonIAService.trouverAnalyse(form.getDemandeId(), null).orElse(null));
             if (form.getLignes() == null || form.getLignes().isEmpty()) {
                 form.setLignes(creerLignesForm(demande.getLignes(), List.of()));
             }
             model.addAttribute("lignesDemande", demande.getLignes());
         } else {
+            model.addAttribute("analyseIA", null);
             model.addAttribute("lignesDemande", List.of());
         }
     }

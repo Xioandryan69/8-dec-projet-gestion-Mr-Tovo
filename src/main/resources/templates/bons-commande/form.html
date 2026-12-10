@@ -68,6 +68,42 @@
                     th:text="${fournisseur.nom}"></option>
         </select>
 
+        <section id="groq-suggestion" th:if="${analyseIA != null}" aria-live="polite">
+            <h2>Suggestion Groq pour le fournisseur sélectionné</h2>
+            <p id="groq-selection-message">Sélectionnez un fournisseur pour afficher son évaluation.</p>
+            <article class="groq-fournisseur"
+                     th:each="resultat : ${analyseIA.resultats}"
+                     th:attr="data-fournisseur-id=${resultat.fournisseurId}"
+                     hidden>
+                <h3>
+                    Rang <span th:text="${resultat.rang}"></span> —
+                    <span th:text="${resultat.nomFournisseur}"></span>
+                </h3>
+                <p><strong>Score IA :</strong> <span th:text="${resultat.scoreTotal + ' / 100'}"></span></p>
+                <p th:text="${resultat.justification}"></p>
+                <p><strong>Avantages et avertissements</strong></p>
+                <ul>
+                    <li th:each="avantage : ${resultat.avantages}" th:text="${avantage}"></li>
+                    <li th:each="avertissement : ${resultat.avertissements}"
+                        th:text="${avertissement}"></li>
+                </ul>
+                <div th:each="critere : ${resultat.criteres}">
+                    <strong th:text="${critere.libelle + ' — ' + critere.score + ' / 100'}"></strong>
+                    <p th:text="${critere.analyse}"></p>
+                </div>
+            </article>
+            <p th:if="${#lists.isEmpty(analyseIA.resultats)}">
+                L’analyse Groq ne contient aucune évaluation de fournisseur.
+            </p>
+            <p><strong>Synthèse de l’analyse :</strong> <span th:text="${analyseIA.synthese}"></span></p>
+        </section>
+        <p th:if="${bonCommandeForm.demandeId != null and analyseIA == null}">
+            Aucune analyse Groq n’est disponible pour cette demande.
+            <a th:href="@{/fournisseurs/comparaison/{id}(id=${bonCommandeForm.demandeId})}">
+                Analyser les offres
+            </a>
+        </p>
+
         <label for="dateCommande">Date de commande</label>
         <input id="dateCommande" type="date" th:field="*{dateCommande}" required>
         <label for="dateArriver">Date d'arrivée prévue</label>
@@ -109,5 +145,32 @@
 </section>
 
 <p><a th:href="@{/bons-commande}">Retour aux bons de commande</a></p>
+<script th:if="${analyseIA != null}">
+    const fournisseurSelect = document.getElementById('fournisseur');
+    const suggestionArticles = document.querySelectorAll('.groq-fournisseur');
+    const selectionMessage = document.getElementById('groq-selection-message');
+
+    function afficherSuggestionGroq() {
+        const fournisseurId = fournisseurSelect
+            ? fournisseurSelect.value
+            : document.querySelector('input[name="fournisseurId"]')?.value;
+        let suggestionTrouvee = false;
+
+        suggestionArticles.forEach((article) => {
+            const correspond = article.dataset.fournisseurId === fournisseurId;
+            article.hidden = !correspond;
+            suggestionTrouvee = suggestionTrouvee || correspond;
+        });
+
+        selectionMessage.hidden = suggestionTrouvee;
+        if (!suggestionTrouvee && fournisseurId) {
+            selectionMessage.textContent = 'Aucune suggestion Groq enregistrée pour ce fournisseur.';
+            selectionMessage.hidden = false;
+        }
+    }
+
+    fournisseurSelect?.addEventListener('change', afficherSuggestionGroq);
+    afficherSuggestionGroq();
+</script>
 </body>
 </html>
