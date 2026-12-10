@@ -9,6 +9,7 @@ import entreprise.si.repository.StockRepository;
 import entreprise.si.service.DemandeAchatService;
 import entreprise.si.service.DemandeAchatCritereService;
 import entreprise.si.service.LivraisonService;
+import entreprise.si.service.SatisfactionStockService;
 import entreprise.si.service.DepartementService;
 import entreprise.si.service.ProduitService;
 import entreprise.si.service.UtilisateurService;
@@ -39,6 +40,7 @@ public class DemandeAchatController {
     private final StockRepository stockRepository;
     private final DemandeAchatCritereService demandeAchatCritereService;
     private final LivraisonService livraisonService;
+    private final SatisfactionStockService satisfactionStockService;
 
     public DemandeAchatController(DemandeAchatService demandeAchatService,
                                   DepartementService departementService,
@@ -46,7 +48,8 @@ public class DemandeAchatController {
                                   ProduitService produitService,
                                   StockRepository stockRepository,
                                   DemandeAchatCritereService demandeAchatCritereService,
-                                  LivraisonService livraisonService) {
+                                  LivraisonService livraisonService,
+                                  SatisfactionStockService satisfactionStockService) {
         this.demandeAchatService = demandeAchatService;
         this.departementService = departementService;
         this.utilisateurService = utilisateurService;
@@ -54,6 +57,7 @@ public class DemandeAchatController {
         this.stockRepository = stockRepository;
         this.demandeAchatCritereService = demandeAchatCritereService;
         this.livraisonService = livraisonService;
+        this.satisfactionStockService = satisfactionStockService;
     }
 
     @GetMapping
@@ -238,6 +242,13 @@ public class DemandeAchatController {
                                     @RequestParam Integer utilisateurId) {
         DemandeAchat demande = demandeAchatService.creerDepuisAlerteStock(stockId, utilisateurId);
         return "redirect:/demandes-achat/" + demande.getId();
+    }
+
+    @PostMapping("/{id}/satisfaire-stock")
+    public String satisfaireDepuisStock(@PathVariable Integer id,
+                                        @RequestParam(required = false) Integer utilisateurId) {
+        satisfactionStockService.satisfaireDepuisStock(id, utilisateurId);
+        return "redirect:/demandes-achat/" + id;
     }
 
     @PostMapping("/{id}/livraison")

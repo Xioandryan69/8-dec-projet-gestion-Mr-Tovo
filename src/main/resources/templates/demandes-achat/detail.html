@@ -74,6 +74,23 @@
     <button type="submit">Ajouter</button>
 </form>
 
+<h2>Satisfaction depuis le stock interne</h2>
+<form th:if="${demande.statut != 'CLOTUREE' and demande.statut != 'ANNULEE'}"
+      th:action="@{/demandes-achat/{id}/satisfaire-stock(id=${demande.id})}" method="post">
+    <label>Utilisateur gestionnaire
+        <select name="utilisateurId">
+            <option value="">Non renseigné</option>
+            <option th:each="utilisateur : ${utilisateurs}"
+                    th:value="${utilisateur.id}"
+                    th:text="${utilisateur.login}"></option>
+        </select>
+    </label>
+    <button type="submit"
+            onclick="return confirm('Vérifier la disponibilité et satisfaire cette demande depuis le stock ?')">
+        Vérifier / satisfaire depuis le stock
+    </button>
+</form>
+
 <h2>Enregistrer une livraison</h2>
 <form th:if="${demande.statut != 'CLOTUREE'}"
       th:action="@{/demandes-achat/{id}/livraison(id=${demande.id})}" method="post">
@@ -123,6 +140,7 @@
         <option value="BROUILLON">BROUILLON</option>
         <option value="ENVOYEE">ENVOYEE</option>
         <option value="EN_EVALUATION">EN_EVALUATION</option>
+        <option value="VALIDEE_GESTIONNAIRE">VALIDEE_GESTIONNAIRE</option>
         <option value="LIVREE">LIVREE</option>
         <option value="CLOTUREE">CLOTUREE</option>
         <option value="ANNULEE">ANNULEE</option>
