@@ -273,7 +273,7 @@ CREATE TABLE fournisseur_demandes (
     id_fournisseur INT NOT NULL REFERENCES fournisseurs(id),
     path_document VARCHAR(255),
     statut VARCHAR(30) NOT NULL DEFAULT 'A_ENVOYER'
-        CHECK (statut IN ('A_ENVOYER', 'ENVOYEE', 'REPONDU', 'ANNULEE')),
+        CHECK (statut IN ('A_ENVOYER', 'EN_COURS', 'ENVOYEE', 'ECHEC', 'REPONDU', 'ANNULEE')),
     date_envoi TIMESTAMP,
 
     UNIQUE (id_demande_achat, id_fournisseur)

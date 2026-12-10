@@ -16,6 +16,7 @@ import entreprise.si.repository.DetailFournisseurReponseRepository;
 import entreprise.si.repository.FournisseurReponseCritereRepository;
 import entreprise.si.repository.FournisseurDemandeRepository;
 import entreprise.si.repository.FournisseurReponseRepository;
+import java.util.concurrent.CompletionException;
 import java.io.IOException;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -24,13 +25,18 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
-import java.util.concurrent.ExecutionException;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 @Service
 public class FournisseurDemandeService {
+
+    private static final Logger logger = LoggerFactory.getLogger(FournisseurDemandeService.class);
 
     private final FournisseurDemandeRepository fournisseurDemandeRepository;
     private final DetailFournisseurDemandeRepository detailFournisseurDemandeRepository;
@@ -114,19 +120,49 @@ public class FournisseurDemandeService {
                 .map(ligne -> new EmailService.LigneDemandeEmail(
                         ligne.getProduit().getLibelle(), ligne.getQuantite()))
                 .toList();
-        try {
-            emailService.envoyerDemandeAchatFournisseur(
-                    fournisseur.getEmail(), demande.getId(), demande.getMotif(), lignesEmail, fichierExcel).get();
-            fd.setStatut("ENVOYEE");
-            fd.setDateEnvoi(LocalDateTime.now());
-        } catch (InterruptedException exception) {
-            Thread.currentThread().interrupt();
-            throw new IllegalStateException("Envoi du courriel fournisseur interrompu.", exception);
-        } catch (ExecutionException exception) {
-            throw new IllegalStateException("Impossible d'envoyer le courriel au fournisseur.",
-                    exception.getCause());
+        fd.setStatut("EN_COURS");
+        fd = fournisseurDemandeRepository.save(fd);
+        Integer fournisseurDemandeId = fd.getId();
+        String emailFournisseur = fournisseur.getEmail();
+        Integer idDemande = demande.getId();
+        String motif = demande.getMotif();
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCommit() {
+                try {
+                    emailService.envoyerDemandeAchatFournisseur(
+                                    emailFournisseur, idDemande, motif, lignesEmail, fichierExcel)
+                            .whenComplete((ignored, failure) ->
+                                    finaliserEnvoiAsynchrone(fournisseurDemandeId, failure));
+                } catch (RuntimeException failure) {
+                    finaliserEnvoiAsynchrone(fournisseurDemandeId, failure);
+                }
+            }
+        });
+        return fd;
+    }
+
+    private void finaliserEnvoiAsynchrone(Integer fournisseurDemandeId, Throwable failure) {
+        String statut = failure == null ? "ENVOYEE" : "ECHEC";
+        LocalDateTime dateEnvoi = failure == null ? LocalDateTime.now() : null;
+        if (failure != null) {
+            Throwable cause = failure instanceof CompletionException && failure.getCause() != null
+                    ? failure.getCause()
+                    : failure;
+            logger.error("Échec de l'envoi du courriel pour la demande fournisseur {}.",
+                    fournisseurDemandeId, cause);
         }
-        return fournisseurDemandeRepository.save(fd);
+        try {
+            int lignesModifiees = fournisseurDemandeRepository.finaliserEnvoi(
+                    fournisseurDemandeId, statut, dateEnvoi);
+            if (lignesModifiees == 0) {
+                logger.warn("Le statut de la demande fournisseur {} a changé avant la fin de l'envoi.",
+                        fournisseurDemandeId);
+            }
+        } catch (RuntimeException exception) {
+            logger.error("Impossible de mettre à jour le statut de la demande fournisseur {}.",
+                    fournisseurDemandeId, exception);
+        }
     }
 
     @Transactional
