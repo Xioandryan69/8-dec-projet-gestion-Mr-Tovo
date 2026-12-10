@@ -86,12 +86,16 @@ public class LivraisonService {
             if (quantiteLivree <= 0) {
                 throw new IllegalArgumentException("La quantité livrée doit être supérieure à zéro pour le produit #" + produitId);
             }
-            if (quantiteLivree > ligne.getQuantite()) {
+            String motifPrefix = "Livraison de la demande d'achat #" + demandeId
+                    + " : produit #" + produitId;
+            Long quantiteDejaLivree = historiqueRepository.sumQuantitesLivrees(produitId, motifPrefix);
+            int dejaLivree = quantiteDejaLivree == null ? 0 : quantiteDejaLivree.intValue();
+            if (dejaLivree + quantiteLivree > ligne.getQuantite()) {
                 throw new IllegalArgumentException("La quantité livrée dépasse la quantité demandée pour le produit #" + produitId);
             }
 
             produitsTraites.add(produitId);
-            if (quantiteLivree < ligne.getQuantite()) {
+            if (dejaLivree + quantiteLivree < ligne.getQuantite()) {
                 livraisonComplete = false;
             }
 

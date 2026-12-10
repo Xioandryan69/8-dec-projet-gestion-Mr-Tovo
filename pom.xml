@@ -71,6 +71,13 @@
             <optional>true</optional>
         </dependency>
 
+        <!-- Tests JUnit, Mockito et Spring Boot -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+
         <!-- Tests Thymeleaf -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
