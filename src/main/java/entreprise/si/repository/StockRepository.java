@@ -1,15 +1,29 @@
 package entreprise.si.repository;
 
 import entreprise.si.model.Stock;
+import jakarta.persistence.LockModeType;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
 public interface StockRepository extends JpaRepository<Stock, Integer> {
     List<Stock> findByDepartementId(Integer departementId);
 
     Optional<Stock> findByProduitIdAndDepartementId(Integer produitId, Integer departementId);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("""
+            SELECT s
+            FROM Stock s
+            WHERE s.produit.id = :produitId
+              AND s.departement.id = :departementId
+            """)
+    Optional<Stock> findByProduitIdAndDepartementIdForUpdate(
+            @Param("produitId") Integer produitId,
+            @Param("departementId") Integer departementId);
 
     @Query("""
         SELECT s
