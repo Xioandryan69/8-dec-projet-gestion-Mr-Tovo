@@ -76,7 +76,7 @@ public class CritereController {
         }
 
         String role = utilisateur.getRole().getLibelle().trim().toUpperCase();
-        if (!role.equals("ADMIN") && !role.equals("MANAGER")) {
+        if (!role.equals("ADMINISTRATEUR") && !role.equals("MANAGER")) {
             throw new ResponseStatusException(
                     HttpStatus.FORBIDDEN,
                     "Seuls les rôles ADMIN et MANAGER peuvent gérer les critères.");
