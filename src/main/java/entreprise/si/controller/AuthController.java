@@ -57,6 +57,9 @@ public class AuthController {
         }
         HttpSession session = request.getSession(true);
         session.setAttribute(AuthInterceptor.SESSION_USER_ATTRIBUTE, utilisateur);
+        if(utilisateur.getRole().getLibelle().equals("GESTIONNAIRE")) {
+            return "redirect:/gestionnaire";
+        }
         return "redirect:/admin";
     }
 
