@@ -19,7 +19,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class DemandeAchatService {
 
     private static final Set<String> STATUTS_VALIDES = Set.of(
-            "BROUILLON", "ENVOYEE", "EN_EVALUATION", "CLOTUREE", "ANNULEE");
+            "BROUILLON", "ENVOYEE", "EN_EVALUATION", "LIVREE", "CLOTUREE", "ANNULEE");
 
     private final DemandeAchatRepository demandeAchatRepository;
     private final StockRepository stockRepository;

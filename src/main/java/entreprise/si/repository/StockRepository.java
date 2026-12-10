@@ -2,11 +2,14 @@ package entreprise.si.repository;
 
 import entreprise.si.model.Stock;
 import java.util.List;
+import java.util.Optional;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 
 public interface StockRepository extends JpaRepository<Stock, Integer> {
     List<Stock> findByDepartementId(Integer departementId);
+
+    Optional<Stock> findByProduitIdAndDepartementId(Integer produitId, Integer departementId);
 
     @Query("""
         SELECT s
