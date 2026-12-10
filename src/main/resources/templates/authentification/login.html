@@ -4,43 +4,57 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Connexion</title>
-    <link rel="stylesheet" th:href="@{/css/login.css}">
+    <link rel="stylesheet" th:href="@{/webjars/bootstrap/5.3.8/css/bootstrap.min.css}">
+    <link rel="stylesheet" th:href="@{/webjars/bootstrap-icons/1.13.2/font/bootstrap-icons.min.css}">
 </head>
-<body>
-    <div class="login-container">
-        <div class="login-card">
-            <h1>Connexion</h1>
-
-            <!-- Message d'erreur (renvoyé par le controller) -->
-            <div th:if="${errorMessage}" class="alert alert-error" th:text="${errorMessage}"></div>
-
-            <!-- Message de déconnexion (via ?logout=true dans l'URL) -->
-            <div th:if="${logoutMessage}" class="alert alert-success" th:text="${logoutMessage}"></div>
-
-            <form th:action="@{/login}" method="post" class="login-form">
-
-                <div class="form-group">
-                    <label for="username">Nom d'utilisateur</label>
-                    <input type="text"
-                           id="username"
-                           name="login"
-                           placeholder="Entrez votre identifiant"
-                           required
-                           autofocus>
+<body class="bg-light">
+    <main class="container min-vh-100 d-flex align-items-center justify-content-center py-4">
+        <section class="card shadow-sm border-0 w-100" style="max-width: 440px">
+            <div class="card-body p-4 p-md-5">
+                <div class="text-center mb-4">
+                    <i class="bi bi-box-seam fs-1 text-primary"></i>
+                    <h1 class="h3 mt-2 mb-1">Connexion</h1>
+                    <p class="text-secondary mb-0">Gestion des ressources</p>
                 </div>
 
-                <div class="form-group">
-                    <label for="password">Mot de passe</label>
-                    <input type="password"
-                           id="password"
-                           name="motDePasse"
-                           placeholder="Entrez votre mot de passe"
-                           required>
+                <div th:if="${errorMessage}" class="alert alert-danger d-flex align-items-center" role="alert">
+                    <i class="bi bi-exclamation-triangle-fill me-2"></i>
+                    <span th:text="${errorMessage}"></span>
                 </div>
 
-                <button type="submit" class="btn-login">Se connecter</button>
-            </form>
-        </div>
-    </div>
+                <div th:if="${logoutMessage}" class="alert alert-success d-flex align-items-center" role="alert">
+                    <i class="bi bi-check-circle-fill me-2"></i>
+                    <span th:text="${logoutMessage}"></span>
+                </div>
+
+                <form th:action="@{/login}" method="post">
+                    <div class="mb-3">
+                        <label for="username" class="form-label">Nom d'utilisateur</label>
+                        <div class="input-group">
+                            <span class="input-group-text"><i class="bi bi-person"></i></span>
+                            <input type="text" class="form-control" id="username" name="login"
+                                   placeholder="Entrez votre identifiant" required autofocus>
+                        </div>
+                    </div>
+
+                    <div class="mb-4">
+                        <label for="password" class="form-label">Mot de passe</label>
+                        <div class="input-group">
+                            <span class="input-group-text"><i class="bi bi-lock"></i></span>
+                            <input type="password" class="form-control" id="password" name="motDePasse"
+                                   placeholder="Entrez votre mot de passe" required>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary w-100">
+                        <i class="bi bi-box-arrow-in-right me-1"></i>
+                        Se connecter
+                    </button>
+                </form>
+            </div>
+        </section>
+    </main>
+
+    <script th:src="@{/webjars/bootstrap/5.3.8/js/bootstrap.bundle.min.js}"></script>
 </body>
 </html>
