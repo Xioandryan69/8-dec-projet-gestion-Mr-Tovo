@@ -20,7 +20,7 @@ public class InventaireService {
     }
 
     public Optional<Inventaire> findById(Integer id) {
-        return inventaireRepository.findById(id);
+        return inventaireRepository.findAvecRelationsById(id);
     }
 
     public Inventaire save(Inventaire inventaire) {
