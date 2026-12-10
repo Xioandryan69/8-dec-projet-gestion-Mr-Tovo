@@ -9,6 +9,8 @@ import org.springframework.data.repository.query.Param;
 
 public interface DemandeAchatRepository extends JpaRepository<DemandeAchat, Integer> {
 
+    long countByStatut(String statut);
+
     @Query("""
         SELECT DISTINCT d
         FROM DemandeAchat d

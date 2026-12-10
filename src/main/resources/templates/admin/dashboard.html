@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Administration | Gestion Entreprise</title>
+</head>
+<body>
+<h1>Tableau de bord administrateur</h1>
+<p th:if="${userConnecte != null}">
+    Connecté : <span th:text="${userConnecte.login}"></span>
+    | <a th:href="@{/logout}">Déconnexion</a>
+</p>
+
+<h2>Indicateurs</h2>
+<ul>
+    <li>Demandes d’achat en attente : <span th:text="${demandesEnAttente}"></span></li>
+    <li>Alertes de stock : <span th:text="${stocksEnAlerte}"></span></li>
+    <li>Demandes d’achat : <span th:text="${nombreDemandes}"></span></li>
+    <li>Produits : <span th:text="${nombreProduits}"></span></li>
+    <li>Fournisseurs : <span th:text="${nombreFournisseurs}"></span></li>
+    <li>Utilisateurs : <span th:text="${nombreUtilisateurs}"></span></li>
+    <li>Employés : <span th:text="${nombreEmployes}"></span></li>
+    <li>Départements : <span th:text="${nombreDepartements}"></span></li>
+    <li>Catégories : <span th:text="${nombreCategories}"></span></li>
+    <li>Mouvements : <span th:text="${nombreMouvements}"></span></li>
+    <li>Inventaires : <span th:text="${nombreInventaires}"></span></li>
+</ul>
+
+<h2>Modules</h2>
+<ul>
+    <li><a th:href="@{/demandes-achat}">Demandes d’achat</a></li>
+    <li><a th:href="@{/stocks}">Stocks</a></li>
+    <li><a th:href="@{/produits}">Produits</a></li>
+    <li><a th:href="@{/fournisseurs}">Fournisseurs</a></li>
+    <li><a th:href="@{/utilisateurs}">Utilisateurs</a></li>
+    <li><a th:href="@{/employes}">Employés</a></li>
+    <li><a th:href="@{/departements}">Départements</a></li>
+    <li><a th:href="@{/categories}">Catégories</a></li>
+    <li><a th:href="@{/mouvements}">Mouvements</a></li>
+    <li><a th:href="@{/inventaires}">Inventaires</a></li>
+    <li><a th:href="@{/historiques}">Historiques</a></li>
+</ul>
+</body>
+</html>

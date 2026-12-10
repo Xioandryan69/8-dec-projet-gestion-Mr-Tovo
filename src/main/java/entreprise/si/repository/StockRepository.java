@@ -30,4 +30,11 @@ public interface StockRepository extends JpaRepository<Stock, Integer> {
         ORDER BY s.departement.libelle, s.produit.libelle
     """)
     List<Stock> findStocksEnAlerte();
+
+    @Query("""
+        SELECT COUNT(s)
+        FROM Stock s
+        WHERE s.quantite <= s.stockMinimum
+    """)
+    long countStocksEnAlerte();
 }
