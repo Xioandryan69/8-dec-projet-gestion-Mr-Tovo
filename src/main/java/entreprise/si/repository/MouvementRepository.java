@@ -9,6 +9,8 @@ import org.springframework.data.jpa.repository.Query;
 
 public interface MouvementRepository extends JpaRepository<Mouvement, Integer> {
 
+    boolean existsByReferenceStartingWith(String prefix);
+
     @Query("""
             SELECT DISTINCT m
             FROM Mouvement m

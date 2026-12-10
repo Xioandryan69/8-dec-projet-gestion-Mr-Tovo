@@ -89,22 +89,29 @@
 
 <h2>Actions</h2>
 
-<a th:href="@{/fournisseurs/comparaison/{id}(id=${demande.id})}">
+<a th:if="${demande.statut == 'VALIDEE'}"
+   th:href="@{/fournisseurs/comparaison/{id}(id=${demande.id})}">
     Comparer les offres des fournisseurs
 </a>
-<a th:href="@{/demandes-achat/{id}/fournisseurs(id=${demande.id})}">
-    Sélectionner et envoyer aux fournisseurs
-</a>
-<form th:if="${demande.statut == 'BROUILLON' and session.userConnecte != null
-               and session.userConnecte.id == demande.utilisateur.id}"
-      th:action="@{/demandes-achat/{id}/soumettre(id=${demande.id})}" method="post"
-      style="display:inline">
-    <button type="submit">Valider</button>
-</form>
-<a th:if="${demande.statut == 'VALIDEE_GESTIONNAIRE' or demande.statut == 'ENVOYEE'}"
+<a th:if="${demande.statut == 'VALIDEE'}"
    th:href="@{/demandes-achat/{id}/fournisseurs(id=${demande.id})}">
     Sélectionner et envoyer aux fournisseurs
 </a>
+<form th:if="${demande.statut == 'BROUILLON' and peutValider}"
+      th:action="@{/demandes-achat/{id}/valider-gestionnaire(id=${demande.id})}"
+      method="post" style="display:inline"
+      onsubmit="return confirm('Valider définitivement cette demande ?')">
+    <button type="submit">Valider</button>
+</form>
+<form th:if="${peutAnnuler}"
+      th:action="@{/demandes-achat/{id}/annuler(id=${demande.id})}"
+      method="post" style="display:inline"
+      onsubmit="return confirm('Annuler cette demande ?')">
+    <button type="submit">Annuler</button>
+</form>
+<p th:if="${demande.statut == 'VALIDEE' or demande.statut == 'ANNULEE'}">
+    Cette demande est en lecture seule.
+</p>
 
 <p><a th:href="@{/demandes-achat}">Retour à la liste</a></p>
 

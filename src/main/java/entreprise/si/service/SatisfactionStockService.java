@@ -43,14 +43,19 @@ public class SatisfactionStockService {
 
     @Transactional
     public Mouvement satisfaireDepuisStock(Integer demandeId, Integer utilisateurId) {
+        demandeAchatRepository.findByIdForUpdate(demandeId)
+                .orElseThrow(() -> new IllegalArgumentException("Demande introuvable : " + demandeId));
         DemandeAchat demande = demandeAchatRepository.findAvecLignesById(demandeId)
                 .orElseThrow(() -> new IllegalArgumentException("Demande introuvable : " + demandeId));
 
+        if (!"VALIDEE".equals(demande.getStatut())) {
+            throw new IllegalStateException("Seule une demande validée peut être satisfaite depuis le stock.");
+        }
         if (demande.getLignes().isEmpty()) {
             throw new IllegalStateException("Une demande doit contenir au moins une ligne.");
         }
-        if ("CLOTUREE".equals(demande.getStatut()) || "ANNULEE".equals(demande.getStatut())) {
-            throw new IllegalStateException("Cette demande ne peut plus être satisfaite depuis le stock.");
+        if (mouvementRepository.existsByReferenceStartingWith("SORT-DA-" + demandeId + "-")) {
+            throw new IllegalStateException("Cette demande a déjà été satisfaite depuis le stock.");
         }
 
         Utilisateur utilisateur = null;
@@ -65,8 +70,6 @@ public class SatisfactionStockService {
                     .orElse(null);
             int disponible = stock == null || stock.getQuantite() == null ? 0 : stock.getQuantite();
             if (disponible < ligne.getQuantite()) {
-                demande.setStatut("VALIDEE_GESTIONNAIRE");
-                demandeAchatRepository.save(demande);
                 return null;
             }
         }
@@ -110,8 +113,6 @@ public class SatisfactionStockService {
             historiqueRepository.save(historique);
         }
 
-        demande.setStatut("CLOTUREE");
-        demandeAchatRepository.save(demande);
         return mouvement;
     }
 }

@@ -229,7 +229,7 @@ INSERT INTO demandes_achat
 (id, motif, statut, id_departement, utilisateur_id)
 VALUES
 (1, 'TEST FOURNISSEURS - COMPARAISON',
- 'EN_EVALUATION', 1, 3)
+ 'VALIDEE', 1, 3)
 ON CONFLICT DO NOTHING;
 
 INSERT INTO details_demande_achat

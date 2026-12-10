@@ -52,11 +52,13 @@ public class LivraisonService {
             throw new IllegalArgumentException("Au moins une quantité livrée est requise.");
         }
 
+        demandeAchatRepository.findByIdForUpdate(demandeId)
+                .orElseThrow(() -> new IllegalArgumentException("Demande introuvable : " + demandeId));
         DemandeAchat demande = demandeAchatRepository.findAvecLignesById(demandeId)
                 .orElseThrow(() -> new IllegalArgumentException("Demande introuvable : " + demandeId));
 
-        if ("CLOTUREE".equals(demande.getStatut()) || "LIVREE".equals(demande.getStatut())) {
-            throw new IllegalStateException("Cette demande a déjà été livrée.");
+        if (!"VALIDEE".equals(demande.getStatut())) {
+            throw new IllegalStateException("Seule une demande validée peut être livrée.");
         }
 
         Utilisateur utilisateur = utilisateurId == null ? null
@@ -73,14 +75,11 @@ public class LivraisonService {
         mouvement = mouvementRepository.save(mouvement);
 
         Set<Integer> produitsTraites = new HashSet<>();
-        boolean livraisonComplete = true;
-
         for (LigneDemande ligne : demande.getLignes()) {
             Integer produitId = ligne.getProduit().getId();
             Integer quantiteLivree = quantitesLivrees.get(produitId);
 
             if (quantiteLivree == null) {
-                livraisonComplete = false;
                 continue;
             }
             if (quantiteLivree <= 0) {
@@ -95,10 +94,6 @@ public class LivraisonService {
             }
 
             produitsTraites.add(produitId);
-            if (dejaLivree + quantiteLivree < ligne.getQuantite()) {
-                livraisonComplete = false;
-            }
-
             DetailMouvement detail = new DetailMouvement();
             detail.setMouvement(mouvement);
             detail.setProduit(ligne.getProduit());
@@ -140,9 +135,6 @@ public class LivraisonService {
                         + " ne fait pas partie de la demande #" + demandeId);
             }
         }
-
-        demande.setStatut(livraisonComplete ? "CLOTUREE" : "LIVREE");
-        demandeAchatRepository.save(demande);
 
         return mouvement;
     }

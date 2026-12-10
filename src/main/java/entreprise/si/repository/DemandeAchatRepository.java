@@ -1,8 +1,10 @@
 package entreprise.si.repository;
 
 import entreprise.si.model.DemandeAchat;
+import jakarta.persistence.LockModeType;
 import java.util.List;
 import java.util.Optional;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -10,6 +12,10 @@ import org.springframework.data.repository.query.Param;
 public interface DemandeAchatRepository extends JpaRepository<DemandeAchat, Integer> {
 
     long countByStatut(String statut);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT d FROM DemandeAchat d WHERE d.id = :id")
+    Optional<DemandeAchat> findByIdForUpdate(@Param("id") Integer id);
 
     @Query("""
         SELECT DISTINCT d

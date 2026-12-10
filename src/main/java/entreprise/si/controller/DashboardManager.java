@@ -17,7 +17,7 @@ import org.springframework.web.server.ResponseStatusException;
 public class DashboardManager {
 
     private static final String ROLE_GESTIONNAIRE = "GESTIONNAIRE";
-    private static final String STATUT_EN_ATTENTE = "EN_ATTENTE_GESTIONNAIRE";
+    private static final String STATUT_A_VALIDER = "BROUILLON";
 
     private final DemandeAchatRepository demandeAchatRepository;
     private final StockRepository stockRepository;
@@ -39,9 +39,9 @@ public class DashboardManager {
         }
 
         model.addAttribute("demandesEnAttente",
-                demandeAchatRepository.findAllByStatutAvecLignes(STATUT_EN_ATTENTE));
+                demandeAchatRepository.findAllByStatutAvecLignes(STATUT_A_VALIDER));
         model.addAttribute("nombreDemandesEnAttente",
-                demandeAchatRepository.countByStatut(STATUT_EN_ATTENTE));
+                demandeAchatRepository.countByStatut(STATUT_A_VALIDER));
         model.addAttribute("stocksEnAlerte", stockRepository.countStocksEnAlerte());
         return "manager/dashboard";
     }

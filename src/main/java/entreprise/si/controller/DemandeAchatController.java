@@ -82,15 +82,22 @@ public class DemandeAchatController {
     }
 
     @GetMapping("/{id}")
-    public String detail(@PathVariable Integer id, Model model) {
+    public String detail(@PathVariable Integer id, Model model, HttpSession session) {
         DemandeAchat demande = findDemande(id);
         for (LigneDemande ligne : demande.getLignes()) {
             ligne.setCriteres(new ArrayList<>(
                     demandeAchatCritereService.findCriteresLigne(ligne.getId())));
         }
+        Object utilisateurSession = session.getAttribute(AuthInterceptor.SESSION_USER_ATTRIBUTE);
+        Utilisateur utilisateur = utilisateurSession instanceof Utilisateur currentUser ? currentUser : null;
         model.addAttribute("demande", demande);
         model.addAttribute("produits", produitService.findAll());
         model.addAttribute("criteres", demandeAchatCritereService.findAllCriteres());
+        model.addAttribute("peutValider", estGestionnaireOuAdmin(utilisateur));
+        model.addAttribute("peutAnnuler", utilisateur != null
+                && ("BROUILLON".equals(demande.getStatut())
+                && (estGestionnaireOuAdmin(utilisateur)
+                || demande.getUtilisateur().getId().equals(utilisateur.getId()))));
         return "demandes-achat/detail";
     }
 
@@ -274,17 +281,16 @@ public class DemandeAchatController {
         return "redirect:/demandes-achat/" + demandeId;
     }
 
-    @PostMapping("/{id}/soumettre")
-    public String soumettre(@PathVariable Integer id, HttpSession session) {
-        demandeAchatService.soumettreAuGestionnaire(
-                id, utilisateurConnecte(session).getId());
-        return "redirect:/demandes-achat/" + id;
-    }
-
     @PostMapping("/{id}/valider-gestionnaire")
     public String validerParGestionnaire(@PathVariable Integer id, HttpSession session) {
         demandeAchatService.validerParGestionnaire(
                 id, utilisateurConnecte(session).getId());
+        return "redirect:/demandes-achat/" + id;
+    }
+
+    @PostMapping("/{id}/annuler")
+    public String annuler(@PathVariable Integer id, HttpSession session) {
+        demandeAchatService.annuler(id, utilisateurConnecte(session).getId());
         return "redirect:/demandes-achat/" + id;
     }
 
@@ -352,6 +358,15 @@ public class DemandeAchatController {
             return currentUser;
         }
         throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Connexion requise.");
+    }
+
+    private boolean estGestionnaireOuAdmin(Utilisateur utilisateur) {
+        if (utilisateur == null || utilisateur.getRole() == null
+                || utilisateur.getRole().getLibelle() == null) {
+            return false;
+        }
+        return java.util.Set.of("GESTIONNAIRE", "ADMIN", "ADMINISTRATEUR")
+                .contains(utilisateur.getRole().getLibelle().trim().toUpperCase(java.util.Locale.ROOT));
     }
 
     private void verifierProprietaireBrouillon(DemandeAchat demande, Utilisateur utilisateur) {

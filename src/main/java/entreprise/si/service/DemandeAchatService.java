@@ -10,7 +10,6 @@ import entreprise.si.repository.HistoriqueRepository;
 import entreprise.si.repository.StockRepository;
 import entreprise.si.repository.UtilisateurRepository;
 import java.util.List;
-import java.util.Locale;
 import java.util.Optional;
 import java.util.Set;
 import org.springframework.http.HttpStatus;
@@ -20,15 +19,6 @@ import org.springframework.web.server.ResponseStatusException;
 
 @Service
 public class DemandeAchatService {
-
-    private static final Set<String> STATUTS_VALIDES = Set.of(
-            "BROUILLON",
-            "EN_ATTENTE_GESTIONNAIRE",
-            "VALIDEE_GESTIONNAIRE",
-            "ENVOYEE",
-            "EN_EVALUATION",
-            "CLOTUREE",
-            "ANNULEE");
 
     private final DemandeAchatRepository demandeAchatRepository;
     private final StockRepository stockRepository;
@@ -59,6 +49,9 @@ public class DemandeAchatService {
 
     @Transactional
     public DemandeAchat save(DemandeAchat demande) {
+        if (demande.getId() == null) {
+            demande.setStatut("BROUILLON");
+        }
         return demandeAchatRepository.save(demande);
     }
 
@@ -72,44 +65,21 @@ public class DemandeAchatService {
     }
 
     @Transactional
-    public DemandeAchat soumettreAuGestionnaire(Integer demandeId, Integer demandeurId) {
-        DemandeAchat demande = getDemande(demandeId);
-        if (demande.getUtilisateur() == null
-                || !demande.getUtilisateur().getId().equals(demandeurId)) {
-            throw new ResponseStatusException(
-                    HttpStatus.FORBIDDEN, "Seul le demandeur peut soumettre cette demande.");
-        }
-        if (!"BROUILLON".equals(demande.getStatut())) {
-            throw new ResponseStatusException(
-                    HttpStatus.CONFLICT, "Seule une demande brouillon peut être soumise.");
-        }
-        if (demande.getLignes().isEmpty()) {
-            throw new ResponseStatusException(
-                    HttpStatus.CONFLICT, "Une demande doit contenir au moins une ligne.");
-        }
-        return transition(
-                demande,
-                "EN_ATTENTE_GESTIONNAIRE",
-                demande.getUtilisateur(),
-                "SOUMISSION_DEMANDEUR");
-    }
-
-    @Transactional
     public DemandeAchat validerParGestionnaire(Integer demandeId, Integer gestionnaireId) {
-        DemandeAchat demande = getDemande(demandeId);
+        DemandeAchat demande = getDemandeForUpdate(demandeId);
         Utilisateur gestionnaire = utilisateurRepository.findById(gestionnaireId)
                 .orElseThrow(() -> new ResponseStatusException(
                         HttpStatus.FORBIDDEN, "Gestionnaire introuvable."));
 
-        String role = gestionnaire.getRole().getLibelle();
-        String roleNormalise = role == null ? "" : role.trim().toUpperCase(Locale.ROOT);
+        String role = gestionnaire.getRole() == null ? null : gestionnaire.getRole().getLibelle();
+        String roleNormalise = role == null ? "" : role.trim().toUpperCase(java.util.Locale.ROOT);
         if (!Set.of("GESTIONNAIRE", "ADMIN", "ADMINISTRATEUR").contains(roleNormalise)) {
             throw new ResponseStatusException(
                     HttpStatus.FORBIDDEN, "Seul un gestionnaire ou administrateur peut valider.");
         }
-        if (!"EN_ATTENTE_GESTIONNAIRE".equals(demande.getStatut())) {
+        if (!"BROUILLON".equals(demande.getStatut())) {
             throw new ResponseStatusException(
-                    HttpStatus.CONFLICT, "La demande n'attend pas une validation gestionnaire.");
+                    HttpStatus.CONFLICT, "Seule une demande brouillon peut être validée.");
         }
         if (demande.getLignes().isEmpty()) {
             throw new ResponseStatusException(
@@ -117,22 +87,32 @@ public class DemandeAchatService {
         }
         return transition(
                 demande,
-                "VALIDEE_GESTIONNAIRE",
+                "VALIDEE",
                 gestionnaire,
-                "VALIDATION_GESTIONNAIRE");
+                "VALIDATION_DEMANDE");
     }
 
     @Transactional
-    public void changerStatut(Integer demandeId, String nouveauStatut) {
-        if (!STATUTS_VALIDES.contains(nouveauStatut)) {
-            throw new IllegalArgumentException("Statut invalide : " + nouveauStatut);
+    public DemandeAchat annuler(Integer demandeId, Integer acteurId) {
+        DemandeAchat demande = getDemandeForUpdate(demandeId);
+        Utilisateur acteur = utilisateurRepository.findById(acteurId)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.FORBIDDEN, "Utilisateur introuvable."));
+        String role = acteur.getRole() == null ? null : acteur.getRole().getLibelle();
+        String roleNormalise = role == null ? "" : role.trim().toUpperCase(java.util.Locale.ROOT);
+        boolean estGestionnaire = Set.of("GESTIONNAIRE", "ADMIN", "ADMINISTRATEUR")
+                .contains(roleNormalise);
+        boolean estProprietaire = demande.getUtilisateur() != null
+                && demande.getUtilisateur().getId().equals(acteurId);
+        if (!estProprietaire && !estGestionnaire) {
+            throw new ResponseStatusException(
+                    HttpStatus.FORBIDDEN, "Seul le demandeur ou un gestionnaire peut annuler la demande.");
         }
-        DemandeAchat demande = getDemande(demandeId);
-        String ancienStatut = demande.getStatut();
-        demande.setStatut(nouveauStatut);
-        DemandeAchat sauvegardee = demandeAchatRepository.save(demande);
-        tracerTransition(
-                sauvegardee, ancienStatut, nouveauStatut, demande.getUtilisateur(), "DEMANDE_ACHAT");
+        if (!"BROUILLON".equals(demande.getStatut())) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT, "Seule une demande brouillon peut être annulée.");
+        }
+        return transition(demande, "ANNULEE", acteur, "ANNULATION_DEMANDE");
     }
 
     @Transactional
@@ -172,6 +152,13 @@ public class DemandeAchatService {
         return demandeAchatRepository.findAvecLignesById(demandeId)
                 .orElseThrow(() -> new ResponseStatusException(
                         HttpStatus.NOT_FOUND, "Demande introuvable : " + demandeId));
+    }
+
+    private DemandeAchat getDemandeForUpdate(Integer demandeId) {
+        demandeAchatRepository.findByIdForUpdate(demandeId)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND, "Demande introuvable : " + demandeId));
+        return getDemande(demandeId);
     }
 
     private DemandeAchat transition(DemandeAchat demande,

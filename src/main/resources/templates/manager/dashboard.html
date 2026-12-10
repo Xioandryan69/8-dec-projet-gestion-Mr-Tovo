@@ -13,12 +13,12 @@
 </p>
 
 <h2>À traiter</h2>
-<p>Demandes en attente de validation :
+<p>Demandes brouillon à valider :
     <strong th:text="${nombreDemandesEnAttente}">0</strong>
 </p>
 <p>Alertes de stock : <strong th:text="${stocksEnAlerte}">0</strong></p>
 
-<h2>Demandes à valider</h2>
+<h2>Demandes brouillon à valider</h2>
 <table>
     <thead>
     <tr>
@@ -42,10 +42,17 @@
                     th:text="${ligne.produit.libelle + ' — quantité : ' + ligne.quantite}"></li>
             </ul>
         </td>
-        <td><a th:href="@{/demandes-achat/{id}(id=${demande.id})}">Ouvrir la demande</a></td>
+        <td>
+            <a th:href="@{/demandes-achat/{id}(id=${demande.id})}">Ouvrir</a>
+            <form th:action="@{/demandes-achat/{id}/valider-gestionnaire(id=${demande.id})}"
+                  method="post" style="display:inline"
+                  onsubmit="return confirm('Valider définitivement cette demande ?')">
+                <button type="submit">Valider</button>
+            </form>
+        </td>
     </tr>
     <tr th:if="${#lists.isEmpty(demandesEnAttente)}">
-        <td colspan="6">Aucune demande en attente de validation.</td>
+        <td colspan="6">Aucune demande brouillon à valider.</td>
     </tr>
     </tbody>
 </table>

@@ -62,10 +62,8 @@ public class FournisseurDemandeService {
                                       List<LigneDemande> lignesSelectionnees) {
         DemandeAchat demande = demandeAchatService.getDemandeAvecLignes(demandeId)
                 .orElseThrow(() -> new IllegalArgumentException("Demande introuvable : " + demandeId));
-        if (!"VALIDEE_GESTIONNAIRE".equals(demande.getStatut())
-                && !"ENVOYEE".equals(demande.getStatut())) {
-            throw new IllegalStateException(
-                    "La demande doit être validée par un gestionnaire avant l'envoi fournisseur.");
+        if (!"VALIDEE".equals(demande.getStatut())) {
+            throw new IllegalStateException("La demande doit être validée avant l'envoi fournisseur.");
         }
         if (lignesSelectionnees == null || lignesSelectionnees.isEmpty()) {
             throw new IllegalArgumentException("Sélectionnez au moins une ligne de demande.");
@@ -91,7 +89,6 @@ public class FournisseurDemandeService {
                     fournisseur, demande, lignesSelectionnees).get();
             fd.setStatut("ENVOYEE");
             fd.setDateEnvoi(LocalDateTime.now());
-            demandeAchatService.changerStatut(demandeId, "ENVOYEE");
         } catch (InterruptedException exception) {
             Thread.currentThread().interrupt();
             fd.setStatut("A_ENVOYER");
@@ -130,7 +127,6 @@ public class FournisseurDemandeService {
         fd.setStatut("REPONDU");
         detailFournisseurDemandeRepository.flush();
         fournisseurDemandeRepository.save(fd);
-        demandeAchatService.changerStatut(fd.getDemandeAchat().getId(), "EN_EVALUATION");
         return reponse;
     }
 
@@ -145,8 +141,6 @@ public class FournisseurDemandeService {
         }
         if (retenue) {
             reponse.getFournisseurDemande().setStatut("REPONDU");
-            demandeAchatService.changerStatut(
-                    reponse.getFournisseurDemande().getDemandeAchat().getId(), "CLOTUREE");
         }
         return fournisseurReponseRepository.save(reponse);
     }

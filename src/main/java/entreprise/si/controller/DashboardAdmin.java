@@ -74,7 +74,7 @@ public class DashboardAdmin {
         model.addAttribute("nombreDepartements", departementRepository.count());
         model.addAttribute("nombreCategories", categorieRepository.count());
         model.addAttribute("nombreDemandes", demandeAchatRepository.count());
-        model.addAttribute("demandesEnAttente", demandeAchatRepository.countByStatut("EN_ATTENTE_GESTIONNAIRE"));
+        model.addAttribute("demandesEnAttente", demandeAchatRepository.countByStatut("BROUILLON"));
         model.addAttribute("stocksEnAlerte", stockRepository.countStocksEnAlerte());
         model.addAttribute("nombreMouvements", mouvementRepository.count());
         model.addAttribute("nombreInventaires", inventaireRepository.count());

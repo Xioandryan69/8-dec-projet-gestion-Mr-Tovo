@@ -29,37 +29,40 @@ import static org.mockito.Mockito.when;
 class DemandeAchatServiceTest {
 
     @Test
-    void submitMovesOwnedDraftToManagerQueue() {
+    void creationForceLeStatutBrouillon() {
         Fixture fixture = fixture("BROUILLON", "UTILISATEUR");
+        DemandeAchat nouvelleDemande = new DemandeAchat();
+        nouvelleDemande.setStatut("VALIDEE");
         when(fixture.demandeAchatRepository.save(any(DemandeAchat.class)))
                 .thenAnswer(invocation -> invocation.getArgument(0));
 
-        DemandeAchat result = fixture.service.soumettreAuGestionnaire(3, 10);
+        DemandeAchat result = fixture.service.save(nouvelleDemande);
 
-        assertEquals("EN_ATTENTE_GESTIONNAIRE", result.getStatut());
-        verify(fixture.historiqueRepository).save(any(Historique.class));
+        assertEquals("BROUILLON", result.getStatut());
     }
 
     @Test
-    void managerValidationRecordsTheManagerInHistory() {
-        Fixture fixture = fixture("EN_ATTENTE_GESTIONNAIRE", "GESTIONNAIRE");
+    void managerValideUnBrouillonEtLaTransitionEstTracee() {
+        Fixture fixture = fixture("BROUILLON", "GESTIONNAIRE");
+        when(fixture.demandeAchatRepository.findByIdForUpdate(3)).thenReturn(Optional.of(fixture.demande));
         when(fixture.utilisateurRepository.findById(20)).thenReturn(Optional.of(fixture.acteur));
         when(fixture.demandeAchatRepository.save(any(DemandeAchat.class)))
                 .thenAnswer(invocation -> invocation.getArgument(0));
 
         DemandeAchat result = fixture.service.validerParGestionnaire(3, 20);
 
-        assertEquals("VALIDEE_GESTIONNAIRE", result.getStatut());
+        assertEquals("VALIDEE", result.getStatut());
         org.mockito.ArgumentCaptor<Historique> historique =
                 org.mockito.ArgumentCaptor.forClass(Historique.class);
         verify(fixture.historiqueRepository).save(historique.capture());
         assertEquals(20, historique.getValue().getUtilisateur().getId());
-        assertEquals("VALIDATION_GESTIONNAIRE", historique.getValue().getTypeMouvement());
+        assertEquals("VALIDATION_DEMANDE", historique.getValue().getTypeMouvement());
     }
 
     @Test
-    void nonManagerCannotValidate() {
-        Fixture fixture = fixture("EN_ATTENTE_GESTIONNAIRE", "UTILISATEUR");
+    void nonManagerNePeutPasValider() {
+        Fixture fixture = fixture("BROUILLON", "UTILISATEUR");
+        when(fixture.demandeAchatRepository.findByIdForUpdate(3)).thenReturn(Optional.of(fixture.demande));
         when(fixture.utilisateurRepository.findById(20)).thenReturn(Optional.of(fixture.acteur));
 
         ResponseStatusException exception = assertThrows(
@@ -67,7 +70,37 @@ class DemandeAchatServiceTest {
                 () -> fixture.service.validerParGestionnaire(3, 20));
 
         assertEquals(HttpStatus.FORBIDDEN, exception.getStatusCode());
-        assertEquals("EN_ATTENTE_GESTIONNAIRE", fixture.demande.getStatut());
+        assertEquals("BROUILLON", fixture.demande.getStatut());
+        verify(fixture.demandeAchatRepository, never()).save(any(DemandeAchat.class));
+    }
+
+    @Test
+    void proprietairePeutAnnulerSonBrouillon() {
+        Fixture fixture = fixture("BROUILLON", "UTILISATEUR");
+        fixture.acteur.setId(10);
+        when(fixture.demandeAchatRepository.findByIdForUpdate(3)).thenReturn(Optional.of(fixture.demande));
+        when(fixture.utilisateurRepository.findById(10)).thenReturn(Optional.of(fixture.acteur));
+        when(fixture.demandeAchatRepository.save(any(DemandeAchat.class)))
+                .thenAnswer(invocation -> invocation.getArgument(0));
+
+        DemandeAchat result = fixture.service.annuler(3, 10);
+
+        assertEquals("ANNULEE", result.getStatut());
+        verify(fixture.historiqueRepository).save(any(Historique.class));
+    }
+
+    @Test
+    void statutFinalNePeutPlusEtreModifie() {
+        Fixture fixture = fixture("VALIDEE", "UTILISATEUR");
+        fixture.acteur.setId(10);
+        when(fixture.demandeAchatRepository.findByIdForUpdate(3)).thenReturn(Optional.of(fixture.demande));
+        when(fixture.utilisateurRepository.findById(10)).thenReturn(Optional.of(fixture.acteur));
+
+        ResponseStatusException exception = assertThrows(
+                ResponseStatusException.class, () -> fixture.service.annuler(3, 10));
+
+        assertEquals(HttpStatus.CONFLICT, exception.getStatusCode());
+        assertEquals("VALIDEE", fixture.demande.getStatut());
         verify(fixture.demandeAchatRepository, never()).save(any(DemandeAchat.class));
     }
 
