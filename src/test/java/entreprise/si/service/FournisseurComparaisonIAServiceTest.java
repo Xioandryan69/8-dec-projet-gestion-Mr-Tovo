@@ -97,6 +97,25 @@ class FournisseurComparaisonIAServiceTest {
         verify(fixture.repository, never()).saveAndFlush(any(FournisseurComparaisonIA.class));
     }
 
+    @Test
+    void inclutLeJsonEnvoyeQuandGroqRetourneUnScoreInvalide() {
+        Fixture fixture = fixture();
+        when(fixture.groqService.analyser(any())).thenReturn(new GroqComparaisonService.ResultatComparaison(
+                "Résumé",
+                List.of(
+                        resultat("F1", 1, 101.0, 21, 70.0),
+                        resultat("F2", 2, 70.0, 21, 70.0))));
+
+        ErreurValidationGroqException exception = assertThrows(
+                ErreurValidationGroqException.class,
+                () -> fixture.service.analyser(2, List.of(21)));
+
+        assertEquals("Groq a retourné un classement ou un score invalide.", exception.getMessage());
+        assertTrue(exception.getJsonEnvoye().contains("\"reference\":\"F1\""));
+        assertFalse(exception.getJsonEnvoye().contains("Fournisseur confidentiel"));
+        verify(fixture.repository, never()).saveAndFlush(any(FournisseurComparaisonIA.class));
+    }
+
     private Fixture fixture() {
         FournisseurComparaisonDataService dataService = mock(FournisseurComparaisonDataService.class);
         GroqComparaisonService groqService = mock(GroqComparaisonService.class);

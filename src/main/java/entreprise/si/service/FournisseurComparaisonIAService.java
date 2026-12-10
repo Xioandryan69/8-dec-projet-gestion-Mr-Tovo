@@ -55,10 +55,15 @@ public class FournisseurComparaisonIAService {
             offresParReference.put("F" + (index + 1), donnees.offres().get(index));
         }
 
-        GroqComparaisonService.ResultatComparaison resultatGroq = groqService.analyser(
-                creerDonneesIA(donnees, offresParReference));
-        List<FournisseurScoreDTO> resultats = validerEtMapper(
-                resultatGroq, offresParReference, donnees.criteres());
+        String jsonEnvoye = creerDonneesIA(donnees, offresParReference);
+        GroqComparaisonService.ResultatComparaison resultatGroq = groqService.analyser(jsonEnvoye);
+        List<FournisseurScoreDTO> resultats;
+        try {
+            resultats = validerEtMapper(resultatGroq, offresParReference, donnees.criteres());
+        } catch (IllegalStateException exception) {
+            throw new ErreurValidationGroqException(
+                    exception.getMessage(), jsonEnvoye, exception);
+        }
         ResultatSauvegarde sauvegarde = new ResultatSauvegarde(
                 resultatGroq.synthese(), resultats);
 

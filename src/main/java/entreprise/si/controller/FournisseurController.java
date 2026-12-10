@@ -5,6 +5,7 @@ import entreprise.si.model.DemandeAchat;
 import entreprise.si.model.Fournisseur;
 import entreprise.si.model.Ville;
 import entreprise.si.service.FournisseurComparaisonIAService;
+import entreprise.si.service.ErreurValidationGroqException;
 import entreprise.si.service.CategorieService;
 import entreprise.si.service.DemandeAchatService;
 import entreprise.si.service.FournisseurService;
@@ -210,6 +211,10 @@ public class FournisseurController {
         try {
             ComparaisonIAResultDTO analyse = comparaisonIAService.analyser(demandeId, critereIds);
             return "redirect:/fournisseurs/comparaison/" + demandeId + "?analyseId=" + analyse.id();
+        } catch (ErreurValidationGroqException exception) {
+            redirectAttributes.addFlashAttribute("erreur", exception.getMessage());
+            redirectAttributes.addFlashAttribute("jsonGroq", exception.getJsonEnvoye());
+            return "redirect:/fournisseurs/comparaison/" + demandeId;
         } catch (IllegalArgumentException | IllegalStateException exception) {
             redirectAttributes.addFlashAttribute("erreur", exception.getMessage());
             return "redirect:/fournisseurs/comparaison/" + demandeId;
