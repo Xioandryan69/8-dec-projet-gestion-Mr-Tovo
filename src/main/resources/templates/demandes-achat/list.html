@@ -7,6 +7,7 @@
 <body>
 <h1>Demandes d'achat</h1>
 <a th:href="@{/demandes-achat/new}">Créer une demande</a>
+| <a th:href="@{/criteres}">Gérer les critères</a>
 
 <h2>Demandes</h2>
 <table border="1">
@@ -67,11 +68,6 @@
         <td>
             <form th:action="@{/demandes-achat/depuis-stock/{stockId}(stockId=${stock.id})}"
                   method="post">
-                <select name="utilisateurId" required>
-                    <option th:each="utilisateur : ${utilisateurs}"
-                            th:value="${utilisateur.id}"
-                            th:text="${utilisateur.login}"></option>
-                </select>
                 <button type="submit">Créer la demande</button>
             </form>
         </td>

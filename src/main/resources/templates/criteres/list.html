@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Gestion des critères</title>
+</head>
+<body>
+<h1>Gestion des critères</h1>
+
+<form th:action="${critere.id == null} ? @{/criteres} : @{/criteres/{id}(id=${critere.id})}"
+      method="post">
+    <label>Libellé
+        <input type="text" name="libelle" th:value="${critere.libelle}"
+               maxlength="150" required>
+    </label>
+    <button type="submit"
+            th:text="${critere.id == null} ? 'Créer' : 'Modifier'"></button>
+    <a th:if="${critere.id != null}" th:href="@{/criteres}">Annuler</a>
+</form>
+
+<h2>Critères existants</h2>
+<table border="1">
+    <thead>
+    <tr>
+        <th>ID</th>
+        <th>Libellé</th>
+        <th>Actions</th>
+    </tr>
+    </thead>
+    <tbody>
+    <tr th:each="item : ${criteres}">
+        <td th:text="${item.id}"></td>
+        <td th:text="${item.libelle}"></td>
+        <td>
+            <a th:href="@{/criteres/{id}/edit(id=${item.id})}">Modifier</a>
+            |
+            <form th:action="@{/criteres/{id}/delete(id=${item.id})}" method="post"
+                  style="display:inline"
+                  onsubmit="return confirm('Supprimer ce critère ?')">
+                <button type="submit">Supprimer</button>
+            </form>
+        </td>
+    </tr>
+    <tr th:if="${#lists.isEmpty(criteres)}">
+        <td colspan="3">Aucun critère enregistré.</td>
+    </tr>
+    </tbody>
+</table>
+
+<p><a th:href="@{/demandes-achat}">Retour aux demandes d'achat</a></p>
+</body>
+</html>

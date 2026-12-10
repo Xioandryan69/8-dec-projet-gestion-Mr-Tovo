@@ -62,6 +62,11 @@ public class FournisseurDemandeService {
                                       List<LigneDemande> lignesSelectionnees) {
         DemandeAchat demande = demandeAchatService.getDemandeAvecLignes(demandeId)
                 .orElseThrow(() -> new IllegalArgumentException("Demande introuvable : " + demandeId));
+        if (!"VALIDEE_GESTIONNAIRE".equals(demande.getStatut())
+                && !"ENVOYEE".equals(demande.getStatut())) {
+            throw new IllegalStateException(
+                    "La demande doit être validée par un gestionnaire avant l'envoi fournisseur.");
+        }
         if (lignesSelectionnees == null || lignesSelectionnees.isEmpty()) {
             throw new IllegalArgumentException("Sélectionnez au moins une ligne de demande.");
         }

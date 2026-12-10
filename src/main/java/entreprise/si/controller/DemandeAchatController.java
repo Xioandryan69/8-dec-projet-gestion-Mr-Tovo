@@ -5,12 +5,16 @@ import entreprise.si.model.Departement;
 import entreprise.si.model.LigneDemande;
 import entreprise.si.model.Produit;
 import entreprise.si.model.Utilisateur;
+import entreprise.si.security.AuthInterceptor;
 import entreprise.si.repository.StockRepository;
 import entreprise.si.service.DemandeAchatService;
 import entreprise.si.service.DemandeAchatCritereService;
+import entreprise.si.service.LivraisonService;
+import entreprise.si.service.SatisfactionStockService;
+import entreprise.si.service.UtilisateurService;
 import entreprise.si.service.DepartementService;
 import entreprise.si.service.ProduitService;
-import entreprise.si.service.UtilisateurService;
+import jakarta.servlet.http.HttpSession;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
@@ -24,6 +28,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.server.ResponseStatusException;
 import java.util.List;
 import java.util.Map;
+import java.util.HashMap;
 import java.util.ArrayList;
 
 @Controller
@@ -32,30 +37,33 @@ public class DemandeAchatController {
 
     private final DemandeAchatService demandeAchatService;
     private final DepartementService departementService;
-    private final UtilisateurService utilisateurService;
     private final ProduitService produitService;
     private final StockRepository stockRepository;
     private final DemandeAchatCritereService demandeAchatCritereService;
-
+    private final LivraisonService livraisonService;
+    private final SatisfactionStockService satisfactionStockService;
+    private final UtilisateurService utilisateurService ; 
     public DemandeAchatController(DemandeAchatService demandeAchatService,
                                   DepartementService departementService,
-                                  UtilisateurService utilisateurService,
                                   ProduitService produitService,
                                   StockRepository stockRepository,
-                                  DemandeAchatCritereService demandeAchatCritereService) {
+                                  DemandeAchatCritereService demandeAchatCritereService,
+                                  LivraisonService livraisonService,
+                                  SatisfactionStockService satisfactionStockService , UtilisateurService utilisateurService) {
         this.demandeAchatService = demandeAchatService;
         this.departementService = departementService;
-        this.utilisateurService = utilisateurService;
         this.produitService = produitService;
         this.stockRepository = stockRepository;
         this.demandeAchatCritereService = demandeAchatCritereService;
+        this.livraisonService = livraisonService;
+        this.satisfactionStockService = satisfactionStockService;
+        this.utilisateurService = utilisateurService;
     }
 
     @GetMapping
     public String list(Model model) {
         model.addAttribute("demandes", demandeAchatService.findAll());
         model.addAttribute("stocksAlerte", stockRepository.findStocksEnAlerte());
-        model.addAttribute("utilisateurs", utilisateurService.findAll());
         return "demandes-achat/list";
     }
 
@@ -67,8 +75,10 @@ public class DemandeAchatController {
     }
 
     @GetMapping("/{id}/edit")
-    public String editForm(@PathVariable Integer id, Model model) {
-        model.addAttribute("demande", findDemande(id));
+    public String editForm(@PathVariable Integer id, Model model, HttpSession session) {
+        DemandeAchat demande = findDemande(id);
+        verifierProprietaireBrouillon(demande, utilisateurConnecte(session));
+        model.addAttribute("demande", demande);
         addFormData(model);
         return "demandes-achat/form";
     }
@@ -82,21 +92,22 @@ public class DemandeAchatController {
         }
         model.addAttribute("demande", demande);
         model.addAttribute("produits", produitService.findAll());
+        model.addAttribute("utilisateurs", utilisateurService.findAll());
         model.addAttribute("criteres", demandeAchatCritereService.findAllCriteres());
         return "demandes-achat/detail";
     }
 
     @PostMapping
     public String save(@RequestParam Integer departementId,
-                       @RequestParam Integer utilisateurId,
                        @RequestParam String motif,
                        @RequestParam(required = false) Integer produitId,
                        @RequestParam(required = false) Integer quantite,
                        @RequestParam(required = false) List<String> critereLibelles,
-                       @RequestParam(required = false) List<String> critereValeurs) {
+                       @RequestParam(required = false) List<String> critereValeurs,
+                       HttpSession session) {
         DemandeAchat demande = new DemandeAchat();
         demande.setDepartement(findDepartement(departementId));
-        demande.setUtilisateur(findUtilisateur(utilisateurId));
+        demande.setUtilisateur(utilisateurConnecte(session));
         demande.setMotif(motif);
         demande = demandeAchatService.save(demande);
 
@@ -130,11 +141,11 @@ public class DemandeAchatController {
     @PostMapping("/{id}")
     public String update(@PathVariable Integer id,
                          @RequestParam Integer departementId,
-                         @RequestParam Integer utilisateurId,
-                         @RequestParam String motif) {
+                         @RequestParam String motif,
+                         HttpSession session) {
         DemandeAchat demande = findDemande(id);
+        verifierProprietaireBrouillon(demande, utilisateurConnecte(session));
         demande.setDepartement(findDepartement(departementId));
-        demande.setUtilisateur(findUtilisateur(utilisateurId));
         demande.setMotif(motif);
         demandeAchatService.save(demande);
         return "redirect:/demandes-achat/" + id;
@@ -143,8 +154,10 @@ public class DemandeAchatController {
     @PostMapping("/{id}/lignes")
     public String ajouterLigne(@PathVariable Integer id,
                                @RequestParam Integer produitId,
-                               @RequestParam Integer quantite) {
+                               @RequestParam Integer quantite,
+                               HttpSession session) {
         DemandeAchat demande = findDemande(id);
+        verifierProprietaireBrouillon(demande, utilisateurConnecte(session));
         LigneDemande ligne = new LigneDemande();
         ligne.setProduit(findProduit(produitId));
         ligne.setQuantite(quantite);
@@ -214,28 +227,62 @@ public class DemandeAchatController {
         return "redirect:/demandes-achat/" + demandeId;
     }
 
-    @PostMapping("/{id}/valider")
-    public String valider(@PathVariable Integer id) {
-        demandeAchatService.validerDemande(id);
+    @PostMapping("/{id}/soumettre")
+    public String soumettre(@PathVariable Integer id, HttpSession session) {
+        demandeAchatService.soumettreAuGestionnaire(
+                id, utilisateurConnecte(session).getId());
         return "redirect:/demandes-achat/" + id;
     }
 
-    @PostMapping("/{id}/statut")
-    public String changerStatut(@PathVariable Integer id,
-                                @RequestParam String statut) {
-        demandeAchatService.changerStatut(id, statut);
+    @PostMapping("/{id}/valider-gestionnaire")
+    public String validerParGestionnaire(@PathVariable Integer id, HttpSession session) {
+        demandeAchatService.validerParGestionnaire(
+                id, utilisateurConnecte(session).getId());
         return "redirect:/demandes-achat/" + id;
     }
 
     @PostMapping("/depuis-stock/{stockId}")
-    public String creerDepuisAlerte(@PathVariable Integer stockId,
-                                    @RequestParam Integer utilisateurId) {
-        DemandeAchat demande = demandeAchatService.creerDepuisAlerteStock(stockId, utilisateurId);
+    public String creerDepuisAlerte(@PathVariable Integer stockId, HttpSession session) {
+        DemandeAchat demande = demandeAchatService.creerDepuisAlerteStock(
+                stockId, utilisateurConnecte(session).getId());
         return "redirect:/demandes-achat/" + demande.getId();
     }
 
+    @PostMapping("/{id}/satisfaire-stock")
+    public String satisfaireDepuisStock(@PathVariable Integer id,
+                                        @RequestParam(required = false) Integer utilisateurId) {
+        satisfactionStockService.satisfaireDepuisStock(id, utilisateurId);
+        return "redirect:/demandes-achat/" + id;
+    }
+
+    @PostMapping("/{id}/livraison")
+    public String enregistrerLivraison(@PathVariable Integer id,
+                                       @RequestParam(required = false) Integer utilisateurId,
+                                       @RequestParam List<Integer> produitIds,
+                                       @RequestParam List<Integer> quantitesLivrees) {
+        if (produitIds.size() != quantitesLivrees.size()) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Les listes de produits et de quantités doivent avoir la même taille.");
+        }
+
+        Map<Integer, Integer> quantites = new HashMap<>();
+        for (int i = 0; i < produitIds.size(); i++) {
+            Integer produitId = produitIds.get(i);
+            Integer quantite = quantitesLivrees.get(i);
+            if (quantite != null) {
+                quantites.put(produitId, quantite);
+            }
+        }
+
+        livraisonService.enregistrerLivraison(id, quantites, utilisateurId);
+        return "redirect:/demandes-achat/" + id;
+    }
+
     @PostMapping("/{id}/delete")
-    public String delete(@PathVariable Integer id) {
+    public String delete(@PathVariable Integer id, HttpSession session) {
+        DemandeAchat demande = findDemande(id);
+        verifierProprietaireBrouillon(demande, utilisateurConnecte(session));
         demandeAchatService.deleteById(id);
         return "redirect:/demandes-achat";
     }
@@ -252,10 +299,23 @@ public class DemandeAchatController {
                         HttpStatus.NOT_FOUND, "Département introuvable : " + id));
     }
 
-    private Utilisateur findUtilisateur(Integer id) {
-        return utilisateurService.findById(id)
-                .orElseThrow(() -> new ResponseStatusException(
-                        HttpStatus.NOT_FOUND, "Utilisateur introuvable : " + id));
+    private Utilisateur utilisateurConnecte(HttpSession session) {
+        Object utilisateur = session.getAttribute(AuthInterceptor.SESSION_USER_ATTRIBUTE);
+        if (utilisateur instanceof Utilisateur currentUser) {
+            return currentUser;
+        }
+        throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Connexion requise.");
+    }
+
+    private void verifierProprietaireBrouillon(DemandeAchat demande, Utilisateur utilisateur) {
+        if (!demande.getUtilisateur().getId().equals(utilisateur.getId())) {
+            throw new ResponseStatusException(
+                    HttpStatus.FORBIDDEN, "Seul le demandeur peut modifier cette demande.");
+        }
+        if (!"BROUILLON".equals(demande.getStatut())) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT, "Seule une demande brouillon peut être modifiée.");
+        }
     }
 
     private Produit findProduit(Integer id) {
@@ -266,7 +326,6 @@ public class DemandeAchatController {
 
     private void addFormData(Model model) {
         model.addAttribute("departements", departementService.findAll());
-        model.addAttribute("utilisateurs", utilisateurService.findAll());
         model.addAttribute("produits", produitService.findAll());
         model.addAttribute("criteres", demandeAchatCritereService.findAllCriteres());
     }

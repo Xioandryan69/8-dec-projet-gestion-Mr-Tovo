@@ -29,9 +29,36 @@ public class DemandeAchatCritereService {
         return critereRepository.findAll();
     }
 
+    @Transactional
     public Critere saveCritere(Critere critere) {
+        if (critere.getLibelle() == null || critere.getLibelle().trim().isBlank()) {
+            throw new IllegalArgumentException("Le libellé du critère est obligatoire.");
+        }
+        Critere existant = critereRepository.findByLibelleIgnoreCase(critere.getLibelle().trim())
+                .orElse(null);
+        if (existant != null && (critere.getId() == null || !existant.getId().equals(critere.getId()))) {
+            throw new IllegalArgumentException("Ce libellé de critère existe déjà.");
+        }
         critere.setLibelle(critere.getLibelle().trim());
         return critereRepository.save(critere);
+    }
+
+    public Critere findCritere(Integer id) {
+        return critereRepository.findById(id)
+                .orElseThrow(() -> new IllegalArgumentException("Critère introuvable : " + id));
+    }
+
+    @Transactional
+    public Critere modifierCritere(Integer id, String libelle) {
+        Critere critere = findCritere(id);
+        critere.setLibelle(libelle);
+        return saveCritere(critere);
+    }
+
+    @Transactional
+    public void supprimerCritereStandard(Integer id) {
+        findCritere(id);
+        critereRepository.deleteById(id);
     }
 
     @Transactional

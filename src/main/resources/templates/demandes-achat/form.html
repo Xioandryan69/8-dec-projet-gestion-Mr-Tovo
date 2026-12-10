@@ -21,16 +21,8 @@
             </select>
         </label>
     </p>
-    <p>
-        <label>Utilisateur
-            <select name="utilisateurId" required>
-                <option th:each="utilisateur : ${utilisateurs}"
-                        th:value="${utilisateur.id}"
-                        th:text="${utilisateur.login}"
-                        th:selected="${demande.utilisateur != null and demande.utilisateur.id == utilisateur.id}">
-                </option>
-            </select>
-        </label>
+    <p th:if="${demande.utilisateur != null}">
+        Demandeur : <strong th:text="${demande.utilisateur.login}"></strong>
     </p>
     <p>
         <label>Motif
