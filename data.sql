@@ -4,6 +4,10 @@ VALUES
     (2, 'UTILISATEUR')
 ON CONFLICT (libelle) DO NOTHING;
 
+INSERT INTO roles (libelle)
+VALUES ('GESTIONNAIRE')
+ON CONFLICT (libelle) DO NOTHING;
+
 INSERT INTO statuts_utilisateurs (id, libelle)
 VALUES
     (1, 'ACTIF'),
@@ -12,8 +16,9 @@ ON CONFLICT (libelle) DO NOTHING;
 
 INSERT INTO utilisateurs (id, login, mot_de_passe, role_id, statut_id)
 VALUES
-    (1, 'admin', 'admin', 1, 1),
-    (2, 'gestionnaire', 'gestionnaire', 2, 1),
+    (1, 'admin', 'admin123', 1, 1),
+    (2, 'gestionnaire', 'gestionnaire',
+        (SELECT id FROM roles WHERE libelle = 'GESTIONNAIRE'), 1),
     (3, 'achat', 'achat', 2, 1)
 ON CONFLICT (login) DO UPDATE
 SET mot_de_passe = EXCLUDED.mot_de_passe,

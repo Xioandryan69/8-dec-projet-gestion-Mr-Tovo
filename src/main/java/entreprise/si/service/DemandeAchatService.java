@@ -10,16 +10,25 @@ import entreprise.si.repository.HistoriqueRepository;
 import entreprise.si.repository.StockRepository;
 import entreprise.si.repository.UtilisateurRepository;
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 import java.util.Set;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
 
 @Service
 public class DemandeAchatService {
 
     private static final Set<String> STATUTS_VALIDES = Set.of(
-            "BROUILLON", "ENVOYEE", "EN_EVALUATION", "VALIDEE_GESTIONNAIRE", "LIVREE", "CLOTUREE", "ANNULEE");
+            "BROUILLON",
+            "EN_ATTENTE_GESTIONNAIRE",
+            "VALIDEE_GESTIONNAIRE",
+            "ENVOYEE",
+            "EN_EVALUATION",
+            "CLOTUREE",
+            "ANNULEE");
 
     private final DemandeAchatRepository demandeAchatRepository;
     private final StockRepository stockRepository;
@@ -63,27 +72,67 @@ public class DemandeAchatService {
     }
 
     @Transactional
-    public DemandeAchat validerDemande(Integer demandeId) {
-        DemandeAchat demande = demandeAchatRepository.findAvecLignesById(demandeId)
-                .orElseThrow(() -> new IllegalArgumentException("Demande introuvable : " + demandeId));
-        if (demande.getLignes().isEmpty()) {
-            throw new IllegalStateException("Une demande doit contenir au moins une ligne.");
+    public DemandeAchat soumettreAuGestionnaire(Integer demandeId, Integer demandeurId) {
+        DemandeAchat demande = getDemande(demandeId);
+        if (demande.getUtilisateur() == null
+                || !demande.getUtilisateur().getId().equals(demandeurId)) {
+            throw new ResponseStatusException(
+                    HttpStatus.FORBIDDEN, "Seul le demandeur peut soumettre cette demande.");
         }
-        return changerStatut(demandeId, "ENVOYEE");
+        if (!"BROUILLON".equals(demande.getStatut())) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT, "Seule une demande brouillon peut être soumise.");
+        }
+        if (demande.getLignes().isEmpty()) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT, "Une demande doit contenir au moins une ligne.");
+        }
+        return transition(
+                demande,
+                "EN_ATTENTE_GESTIONNAIRE",
+                demande.getUtilisateur(),
+                "SOUMISSION_DEMANDEUR");
     }
 
     @Transactional
-    public DemandeAchat changerStatut(Integer demandeId, String nouveauStatut) {
+    public DemandeAchat validerParGestionnaire(Integer demandeId, Integer gestionnaireId) {
+        DemandeAchat demande = getDemande(demandeId);
+        Utilisateur gestionnaire = utilisateurRepository.findById(gestionnaireId)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.FORBIDDEN, "Gestionnaire introuvable."));
+
+        String role = gestionnaire.getRole().getLibelle();
+        String roleNormalise = role == null ? "" : role.trim().toUpperCase(Locale.ROOT);
+        if (!Set.of("GESTIONNAIRE", "ADMIN", "ADMINISTRATEUR").contains(roleNormalise)) {
+            throw new ResponseStatusException(
+                    HttpStatus.FORBIDDEN, "Seul un gestionnaire ou administrateur peut valider.");
+        }
+        if (!"EN_ATTENTE_GESTIONNAIRE".equals(demande.getStatut())) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT, "La demande n'attend pas une validation gestionnaire.");
+        }
+        if (demande.getLignes().isEmpty()) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT, "Une demande doit contenir au moins une ligne.");
+        }
+        return transition(
+                demande,
+                "VALIDEE_GESTIONNAIRE",
+                gestionnaire,
+                "VALIDATION_GESTIONNAIRE");
+    }
+
+    @Transactional
+    void changerStatut(Integer demandeId, String nouveauStatut) {
         if (!STATUTS_VALIDES.contains(nouveauStatut)) {
             throw new IllegalArgumentException("Statut invalide : " + nouveauStatut);
         }
-        DemandeAchat demande = demandeAchatRepository.findAvecLignesById(demandeId)
-                .orElseThrow(() -> new IllegalArgumentException("Demande introuvable : " + demandeId));
+        DemandeAchat demande = getDemande(demandeId);
         String ancienStatut = demande.getStatut();
         demande.setStatut(nouveauStatut);
         DemandeAchat sauvegardee = demandeAchatRepository.save(demande);
-        tracerTransition(sauvegardee, ancienStatut, nouveauStatut);
-        return sauvegardee;
+        tracerTransition(
+                sauvegardee, ancienStatut, nouveauStatut, demande.getUtilisateur(), "DEMANDE_ACHAT");
     }
 
     @Transactional
@@ -109,7 +158,8 @@ public class DemandeAchatService {
         demande.ajouterLigne(ligne);
 
         DemandeAchat sauvegardee = demandeAchatRepository.save(demande);
-        tracerTransition(sauvegardee, null, "BROUILLON");
+        tracerTransition(
+                sauvegardee, null, "BROUILLON", utilisateur, "DEMANDE_ACHAT");
         return sauvegardee;
     }
 
@@ -118,13 +168,34 @@ public class DemandeAchatService {
         demandeAchatRepository.deleteById(id);
     }
 
-    private void tracerTransition(DemandeAchat demande, String ancienStatut, String nouveauStatut) {
+    private DemandeAchat getDemande(Integer demandeId) {
+        return demandeAchatRepository.findAvecLignesById(demandeId)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND, "Demande introuvable : " + demandeId));
+    }
+
+    private DemandeAchat transition(DemandeAchat demande,
+                                    String nouveauStatut,
+                                    Utilisateur acteur,
+                                    String typeAction) {
+        String ancienStatut = demande.getStatut();
+        demande.setStatut(nouveauStatut);
+        DemandeAchat sauvegardee = demandeAchatRepository.save(demande);
+        tracerTransition(sauvegardee, ancienStatut, nouveauStatut, acteur, typeAction);
+        return sauvegardee;
+    }
+
+    private void tracerTransition(DemandeAchat demande,
+                                  String ancienStatut,
+                                  String nouveauStatut,
+                                  Utilisateur acteur,
+                                  String typeAction) {
         for (LigneDemande ligne : demande.getLignes()) {
             Historique historique = new Historique();
             historique.setProduit(ligne.getProduit());
             historique.setDepartement(demande.getDepartement());
-            historique.setUtilisateur(demande.getUtilisateur());
-            historique.setTypeMouvement("DEMANDE_ACHAT");
+            historique.setUtilisateur(acteur);
+            historique.setTypeMouvement(typeAction);
             historique.setQuantite(ligne.getQuantite());
             historique.setMotif("Demande #" + demande.getId()
                     + " : " + (ancienStatut == null ? "créée" : ancienStatut + " -> " + nouveauStatut));
