@@ -10,8 +10,17 @@
 <body>
 <h1>Comparaison des offres</h1>
 <p>Demande <strong th:text="${demande.id}"></strong> — <span th:text="${demande.motif}"></span></p>
-<p th:text="${nombreFournisseurs + ' fournisseur(s) sollicité(s) et éligible(s) au classement.'}"></p>
-<p th:if="${#lists.isEmpty(resultats)}">Aucune offre évaluable pour cette demande.</p>
+<p th:if="${!#lists.isEmpty(resultats)}"
+   th:text="${nombreFournisseurs + ' fournisseur(s) sollicité(s) et éligible(s) au classement.'}"></p>
+<div th:if="${#lists.isEmpty(resultats)}">
+    <p><strong>Aucun fournisseur éligible à comparer pour cette demande.</strong></p>
+    <p>La comparaison ne prend en compte que les fournisseurs réellement sollicités pour cette demande.
+        Si aucun envoi n'a encore été effectué, commencez par sélectionner les fournisseurs.
+        Les fournisseurs bloqués, les sollicitations annulées et les réponses rejetées sont exclus.</p>
+    <a th:href="@{/demandes-achat/{id}/fournisseurs(id=${demande.id})}">
+        Sélectionner et envoyer la demande aux fournisseurs
+    </a>
+</div>
 
 <table border="1" th:if="${!#lists.isEmpty(resultats)}">
     <thead>
