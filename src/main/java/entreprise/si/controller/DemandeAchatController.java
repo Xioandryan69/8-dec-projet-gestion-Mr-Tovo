@@ -11,6 +11,7 @@ import entreprise.si.service.DemandeAchatService;
 import entreprise.si.service.DemandeAchatCritereService;
 import entreprise.si.service.LivraisonService;
 import entreprise.si.service.SatisfactionStockService;
+import entreprise.si.service.UtilisateurService;
 import entreprise.si.service.DepartementService;
 import entreprise.si.service.ProduitService;
 import jakarta.servlet.http.HttpSession;
@@ -41,14 +42,14 @@ public class DemandeAchatController {
     private final DemandeAchatCritereService demandeAchatCritereService;
     private final LivraisonService livraisonService;
     private final SatisfactionStockService satisfactionStockService;
-
+    private final UtilisateurService utilisateurService ; 
     public DemandeAchatController(DemandeAchatService demandeAchatService,
                                   DepartementService departementService,
                                   ProduitService produitService,
                                   StockRepository stockRepository,
                                   DemandeAchatCritereService demandeAchatCritereService,
                                   LivraisonService livraisonService,
-                                  SatisfactionStockService satisfactionStockService) {
+                                  SatisfactionStockService satisfactionStockService , UtilisateurService utilisateurService) {
         this.demandeAchatService = demandeAchatService;
         this.departementService = departementService;
         this.produitService = produitService;
@@ -56,6 +57,7 @@ public class DemandeAchatController {
         this.demandeAchatCritereService = demandeAchatCritereService;
         this.livraisonService = livraisonService;
         this.satisfactionStockService = satisfactionStockService;
+        this.utilisateurService = utilisateurService;
     }
 
     @GetMapping
