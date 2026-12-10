@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title th:text="'Bon de commande #' + ${bonCommande.id}"></title>
+    <style>
+        @media print {
+            .actions, .messages { display: none; }
+            body { font-family: serif; }
+        }
+    </style>
+</head>
+<body>
+<div class="messages">
+    <p th:if="${succes != null}" th:text="${succes}" role="status"></p>
+    <p th:if="${erreur != null}" th:text="${erreur}" role="alert"></p>
+</div>
+<h1>Bon de commande #<span th:text="${bonCommande.id}"></span></h1>
+<p><strong>Statut : </strong><span th:text="${bonCommande.statut}"></span></p>
+<p><strong>Demande d'achat : </strong><span th:text="${bonCommande.demandeAchat.id}"></span></p>
+<p><strong>Fournisseur : </strong><span th:text="${bonCommande.fournisseur.nom}"></span></p>
+<p><strong>Département : </strong>
+    <span th:text="${bonCommande.departement != null ? bonCommande.departement.libelle : '—'}"></span>
+</p>
+<p><strong>Créé par : </strong>
+    <span th:text="${bonCommande.utilisateur != null ? bonCommande.utilisateur.login : '—'}"></span>
+</p>
+<p><strong>Date de commande : </strong><span th:text="${bonCommande.dateCommande}"></span></p>
+<p><strong>Date d'arrivée prévue : </strong>
+    <span th:text="${bonCommande.dateArriver != null ? bonCommande.dateArriver : '—'}"></span>
+</p>
+
+<table border="1">
+    <thead>
+    <tr><th>Produit</th><th>Quantité</th><th>Prix unitaire</th><th>Montant</th></tr>
+    </thead>
+    <tbody>
+    <tr th:each="ligne : ${bonCommande.details}">
+        <td th:text="${ligne.produit.libelle}"></td>
+        <td th:text="${ligne.quantiteCommandee}"></td>
+        <td th:text="${ligne.prixUnitaire}"></td>
+        <td th:text="${ligne.quantiteCommandee.multiply(ligne.prixUnitaire)}"></td>
+    </tr>
+    </tbody>
+</table>
+<p><strong>Montant total : </strong><span th:text="${bonCommande.montantTotal}"></span></p>
+<p><strong>Observation : </strong><span th:text="${bonCommande.observation != null ? bonCommande.observation : '—'}"></span></p>
+
+<section class="actions">
+    <a th:if="${bonCommande.statut == 'BROUILLON'}"
+       th:href="@{/bons-commande/{id}/edit(id=${bonCommande.id})}">Modifier</a>
+    <form th:if="${bonCommande.statut == 'BROUILLON'}"
+          th:action="@{/bons-commande/{id}/valider(id=${bonCommande.id})}" method="post">
+        <button type="submit">Valider</button>
+    </form>
+    <form th:if="${bonCommande.statut == 'VALIDE'}"
+          th:action="@{/bons-commande/{id}/envoyer-email(id=${bonCommande.id})}" method="post">
+        <button type="submit">Envoyer au fournisseur par email</button>
+    </form>
+    <a th:if="${bonCommande.statut == 'ENVOYE' or bonCommande.statut == 'PARTIELLEMENT_LIVRE'}"
+       th:href="@{/bons-livraison/nouveau(bonCommandeId=${bonCommande.id})}">
+        Enregistrer une livraison
+    </a>
+    <form th:if="${bonCommande.statut != 'ANNULE' and bonCommande.statut != 'LIVRE'}"
+          th:action="@{/bons-commande/{id}/annuler(id=${bonCommande.id})}"
+          method="post" onsubmit="return confirm('Annuler ce bon de commande ?')">
+        <button type="submit">Annuler</button>
+    </form>
+    <button type="button" onclick="window.print()">Imprimer</button>
+    <a th:href="@{/bons-commande}">Retour à la liste</a>
+</section>
+</body>
+</html>

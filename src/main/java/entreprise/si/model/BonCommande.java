@@ -9,6 +9,7 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
+import jakarta.persistence.OneToOne;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.Table;
 import java.math.BigDecimal;
@@ -34,8 +35,8 @@ public class BonCommande {
     @JoinColumn(name = "id_demande_achat", nullable = false, columnDefinition = "BIGINT")
     private DemandeAchat demandeAchat;
 
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "id_fournisseur_reponse", columnDefinition = "BIGINT")
+    @OneToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "id_fournisseur_reponse", columnDefinition = "BIGINT", unique = true)
     private FournisseurReponse fournisseurReponse;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)

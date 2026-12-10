@@ -222,10 +222,14 @@ public class FournisseurDemandeController {
 
     @PostMapping("/reponses/{id}/valider")
     public String valider(@PathVariable Long id,
-                          @RequestParam(defaultValue = "false") boolean retenue) {
+                          @RequestParam(defaultValue = "false") boolean retenue,
+                          @RequestParam(defaultValue = "false") boolean retourComparaison) {
         // reponseId is validated here because retenue is the explicit final decision.
         FournisseurReponse reponse = fournisseurDemandeService.validerResponse(id, retenue);
         Integer demandeId = reponse.getFournisseurDemande().getDemandeAchat().getId();
+        if (retourComparaison) {
+            return "redirect:/fournisseurs/comparaison/" + demandeId;
+        }
         return "redirect:/demandes-achat/" + demandeId + "/fournisseurs";
     }
 }

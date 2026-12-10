@@ -6,7 +6,9 @@ import entreprise.si.dto.CritereOptionDTO;
 import entreprise.si.dto.FournisseurScoreDTO;
 import entreprise.si.ia.GroqComparaisonService;
 import entreprise.si.model.FournisseurComparaisonIA;
+import entreprise.si.model.FournisseurReponse;
 import entreprise.si.repository.FournisseurComparaisonIARepository;
+import entreprise.si.repository.FournisseurReponseRepository;
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -27,14 +29,17 @@ public class FournisseurComparaisonIAService {
     private final FournisseurComparaisonDataService dataService;
     private final GroqComparaisonService groqService;
     private final FournisseurComparaisonIARepository comparaisonRepository;
+    private final FournisseurReponseRepository fournisseurReponseRepository;
     private final ObjectMapper objectMapper = new ObjectMapper();
 
     public FournisseurComparaisonIAService(FournisseurComparaisonDataService dataService,
                                            GroqComparaisonService groqService,
-                                           FournisseurComparaisonIARepository comparaisonRepository) {
+                                           FournisseurComparaisonIARepository comparaisonRepository,
+                                           FournisseurReponseRepository fournisseurReponseRepository) {
         this.dataService = dataService;
         this.groqService = groqService;
         this.comparaisonRepository = comparaisonRepository;
+        this.fournisseurReponseRepository = fournisseurReponseRepository;
     }
 
     public List<CritereOptionDTO> criteresDisponibles(Integer demandeId) {
@@ -77,7 +82,7 @@ public class FournisseurComparaisonIAService {
         Optional<FournisseurComparaisonIA> analyse = analyseId == null
                 ? comparaisonRepository.findTopByDemandeAchatIdOrderByDateAnalyseDesc(demandeId)
                 : comparaisonRepository.findByIdAndDemandeAchatId(analyseId, demandeId);
-        return analyse.map(this::lireAnalyse);
+        return analyse.map(this::lireAnalyse).map(resultat -> actualiserDecisions(demandeId, resultat));
     }
 
     private String creerDonneesIA(
@@ -202,6 +207,8 @@ public class FournisseurComparaisonIAService {
             FournisseurScoreDTO dto = new FournisseurScoreDTO();
             dto.setFournisseurId(offre.fournisseurId());
             dto.setNomFournisseur(offre.nomFournisseur());
+            dto.setReponseId(offre.reponseId());
+            dto.setReponseStatut(offre.reponseStatut());
             dto.setMontantTotal(offre.montantTotal());
             dto.setRang(resultatFournisseur.rang());
             dto.setScoreTotal(resultatFournisseur.scoreTotal());
@@ -224,6 +231,23 @@ public class FournisseurComparaisonIAService {
         return resultats.stream()
                 .sorted(java.util.Comparator.comparing(FournisseurScoreDTO::getRang))
                 .toList();
+    }
+
+    private ComparaisonIAResultDTO actualiserDecisions(
+            Integer demandeId,
+            ComparaisonIAResultDTO resultat) {
+        Map<Integer, FournisseurReponse> reponsesParFournisseur =
+                fournisseurReponseRepository.findByDemandeIdAvecLignes(demandeId).stream()
+                        .collect(Collectors.toMap(
+                                reponse -> reponse.getFournisseurDemande().getFournisseur().getId(),
+                                reponse -> reponse,
+                                (first, ignored) -> first));
+        for (FournisseurScoreDTO score : resultat.resultats()) {
+            FournisseurReponse reponse = reponsesParFournisseur.get(score.getFournisseurId());
+            score.setReponseId(reponse == null ? null : reponse.getId());
+            score.setReponseStatut(reponse == null ? null : reponse.getStatut());
+        }
+        return resultat;
     }
 
     private boolean scoreValide(Double score) {

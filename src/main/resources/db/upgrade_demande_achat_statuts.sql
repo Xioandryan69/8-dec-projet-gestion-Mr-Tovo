@@ -24,3 +24,23 @@ CREATE TABLE IF NOT EXISTS fournisseur_comparaisons_ia (
     modele VARCHAR(100) NOT NULL,
     date_analyse TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
+
+ALTER TABLE bons_commande
+    DROP CONSTRAINT IF EXISTS bons_commande_statut_check;
+
+UPDATE bons_commande
+SET statut = CASE
+    WHEN statut = 'EN COURS DE LIVRAISON' THEN 'ENVOYE'
+    WHEN statut IN ('BROUILLON', 'VALIDE', 'ENVOYE', 'PARTIELLEMENT_LIVRE', 'LIVRE', 'ANNULE')
+        THEN statut
+    ELSE 'BROUILLON'
+END;
+
+ALTER TABLE bons_commande
+    ADD CONSTRAINT bons_commande_statut_check
+        CHECK (statut IN (
+            'BROUILLON', 'VALIDE', 'ENVOYE', 'PARTIELLEMENT_LIVRE', 'LIVRE', 'ANNULE'
+        ));
+
+CREATE UNIQUE INDEX IF NOT EXISTS uq_bons_commande_fournisseur_reponse
+    ON bons_commande (id_fournisseur_reponse);

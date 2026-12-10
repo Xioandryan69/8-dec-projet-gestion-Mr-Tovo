@@ -13,10 +13,15 @@ import static org.mockito.Mockito.when;
 import entreprise.si.dto.CritereOptionDTO;
 import entreprise.si.ia.GroqComparaisonService;
 import entreprise.si.model.FournisseurComparaisonIA;
+import entreprise.si.model.Fournisseur;
+import entreprise.si.model.FournisseurDemande;
+import entreprise.si.model.FournisseurReponse;
 import entreprise.si.repository.FournisseurComparaisonIARepository;
+import entreprise.si.repository.FournisseurReponseRepository;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 
@@ -43,6 +48,8 @@ class FournisseurComparaisonIAServiceTest {
         assertEquals(9L, result.id());
         assertEquals(List.of(21), result.criteresSelectionnes());
         assertEquals(Integer.valueOf(200), result.resultats().getFirst().getFournisseurId());
+        assertEquals(Long.valueOf(200), result.resultats().getFirst().getReponseId());
+        assertEquals("RECUE", result.resultats().getFirst().getReponseStatut());
         assertEquals("Fournisseur confidentiel B", result.resultats().getFirst().getNomFournisseur());
         assertEquals("Garantie", result.resultats().getFirst().getCriteres().getFirst().libelle());
         assertEquals(94.0, result.resultats().getFirst().getScoreTotal());
@@ -57,6 +64,23 @@ class FournisseurComparaisonIAServiceTest {
         assertEquals("[21]", analyse.getValue().getCriteresSelectionnes());
         assertTrue(analyse.getValue().getResultatJson().contains("Fournisseur confidentiel B"));
         assertEquals("llama-test", analyse.getValue().getModele());
+
+        Fournisseur fournisseur = new Fournisseur();
+        fournisseur.setId(200);
+        FournisseurDemande sollicitation = new FournisseurDemande();
+        sollicitation.setFournisseur(fournisseur);
+        FournisseurReponse reponseRetenue = new FournisseurReponse();
+        reponseRetenue.setId(900L);
+        reponseRetenue.setStatut("RETENUE");
+        reponseRetenue.setFournisseurDemande(sollicitation);
+        when(fixture.repository.findTopByDemandeAchatIdOrderByDateAnalyseDesc(2))
+                .thenReturn(Optional.of(analyse.getValue()));
+        when(fixture.fournisseurReponseRepository.findByDemandeIdAvecLignes(2))
+                .thenReturn(List.of(reponseRetenue));
+
+        var analyseActualisee = fixture.service.trouverAnalyse(2, null).orElseThrow();
+        assertEquals(Long.valueOf(900), analyseActualisee.resultats().getFirst().getReponseId());
+        assertEquals("RETENUE", analyseActualisee.resultats().getFirst().getReponseStatut());
     }
 
     @Test
@@ -77,6 +101,7 @@ class FournisseurComparaisonIAServiceTest {
         FournisseurComparaisonDataService dataService = mock(FournisseurComparaisonDataService.class);
         GroqComparaisonService groqService = mock(GroqComparaisonService.class);
         FournisseurComparaisonIARepository repository = mock(FournisseurComparaisonIARepository.class);
+        FournisseurReponseRepository fournisseurReponseRepository = mock(FournisseurReponseRepository.class);
         when(groqService.modeleConfigure()).thenReturn("llama-test");
         when(dataService.charger(2, List.of(21))).thenReturn(new FournisseurComparaisonDataService.DonneesComparaison(
                 List.of(new CritereOptionDTO(21, "Garantie", List.of("Ordinateur : 2 ans"))),
@@ -84,15 +109,19 @@ class FournisseurComparaisonIAServiceTest {
                         offre(100, "Fournisseur confidentiel A"),
                         offre(200, "Fournisseur confidentiel B"))));
         return new Fixture(
-                new FournisseurComparaisonIAService(dataService, groqService, repository),
+                new FournisseurComparaisonIAService(
+                        dataService, groqService, repository, fournisseurReponseRepository),
                 groqService,
-                repository);
+                repository,
+                fournisseurReponseRepository);
     }
 
     private FournisseurComparaisonDataService.OffreFournisseur offre(Integer id, String nom) {
         return new FournisseurComparaisonDataService.OffreFournisseur(
                 id,
                 nom,
+                (long) id,
+                "RECUE",
                 new BigDecimal("100.00"),
                 true,
                 false,
@@ -123,6 +152,7 @@ class FournisseurComparaisonIAServiceTest {
     private record Fixture(
             FournisseurComparaisonIAService service,
             GroqComparaisonService groqService,
-            FournisseurComparaisonIARepository repository) {
+            FournisseurComparaisonIARepository repository,
+            FournisseurReponseRepository fournisseurReponseRepository) {
     }
 }

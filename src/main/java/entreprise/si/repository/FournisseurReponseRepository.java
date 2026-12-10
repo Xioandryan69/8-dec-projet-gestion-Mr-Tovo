@@ -14,6 +14,8 @@ public interface FournisseurReponseRepository extends JpaRepository<FournisseurR
         FROM FournisseurReponse r
         JOIN FETCH r.fournisseurDemande fd
         JOIN FETCH fd.fournisseur
+        JOIN FETCH fd.demandeAchat demande
+        JOIN FETCH demande.departement
         LEFT JOIN FETCH r.lignes rl
         LEFT JOIN FETCH rl.ligneDemande ld
         LEFT JOIN FETCH ld.produit

@@ -365,13 +365,18 @@ CREATE TABLE bons_commande (
     statut VARCHAR(30) NOT NULL DEFAULT 'BROUILLON' CHECK (
         statut IN (
             'BROUILLON',
-            'EN COURS DE LIVRAISON',
+            'VALIDE',
+            'ENVOYE',
+            'PARTIELLEMENT_LIVRE',
             'LIVRE',
             'ANNULE'
         )
     ),
     observation TEXT
 );
+
+CREATE UNIQUE INDEX uq_bons_commande_fournisseur_reponse
+    ON bons_commande (id_fournisseur_reponse);
 
 -- 29. DETAILS BONS DE COMMANDE
 CREATE TABLE details_bon_commande (

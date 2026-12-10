@@ -218,6 +218,8 @@ public class FournisseurComparaisonDataService {
         return new OffreFournisseur(
                 fournisseur.getId(),
                 fournisseur.getNom(),
+                reponse.getId(),
+                reponse.getStatut(),
                 reponse.getMontantTotal(),
                 complete,
                 "A_RISQUE".equalsIgnoreCase(fournisseur.getStatutRisque()),
@@ -243,6 +245,8 @@ public class FournisseurComparaisonDataService {
     public record OffreFournisseur(
             Integer fournisseurId,
             String nomFournisseur,
+            Long reponseId,
+            String reponseStatut,
             BigDecimal montantTotal,
             boolean complete,
             boolean aRisque,

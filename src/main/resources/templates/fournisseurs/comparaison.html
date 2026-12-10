@@ -82,6 +82,20 @@
                         th:text="${avertissement}"></li>
                 </ul>
                 <p th:text="${resultat.justification}"></p>
+                <form th:if="${resultat.rang == 1 and resultat.offreComplete and resultat.reponseId != null and resultat.reponseStatut == 'RECUE'}"
+                      th:action="@{/demandes-achat/reponses/{id}/valider(id=${resultat.reponseId})}"
+                      method="post">
+                    <input type="hidden" name="retenue" value="true">
+                    <input type="hidden" name="retourComparaison" value="true">
+                    <button type="submit">Retenir l'offre recommandée par l'IA</button>
+                </form>
+                <p th:if="${resultat.rang == 1 and not resultat.offreComplete}">
+                    L'offre recommandée est incomplète; vérification manuelle requise.
+                </p>
+                <a th:if="${resultat.reponseStatut == 'RETENUE'}"
+                   th:href="@{/bons-commande/nouveau(reponseId=${resultat.reponseId})}">
+                    Créer le Bon de Commande
+                </a>
             </td>
         </tr>
         </tbody>

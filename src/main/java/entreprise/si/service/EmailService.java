@@ -15,7 +15,9 @@ import jakarta.mail.internet.MimeMessage;
 import jakarta.mail.internet.MimeMultipart;
 import jakarta.mail.util.ByteArrayDataSource;
 import java.io.UnsupportedEncodingException;
+import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Properties;
 import java.util.concurrent.CompletableFuture;
@@ -106,6 +108,61 @@ public class EmailService {
         } catch (Exception exception) {
             return CompletableFuture.failedFuture(exception);
         }
+    }
+
+    @Async
+    public CompletableFuture<Void> envoyerBonCommandeFournisseur(
+            String emailFournisseur,
+            Long bonCommandeId,
+            Integer demandeId,
+            LocalDate dateCommande,
+            BigDecimal montantTotal,
+            List<LigneBonCommandeEmail> lignes) {
+        try {
+            envoyerBonCommande(emailFournisseur, bonCommandeId, demandeId, dateCommande, montantTotal, lignes);
+            return CompletableFuture.completedFuture(null);
+        } catch (Exception exception) {
+            return CompletableFuture.failedFuture(exception);
+        }
+    }
+
+    private void envoyerBonCommande(
+            String emailFournisseur,
+            Long bonCommandeId,
+            Integer demandeId,
+            LocalDate dateCommande,
+            BigDecimal montantTotal,
+            List<LigneBonCommandeEmail> lignes) throws Exception {
+        String motDePasseNettoye = password == null ? "" : password.replaceAll("\\s", "");
+        if (username == null || username.isBlank() || motDePasseNettoye.isBlank()) {
+            throw new IllegalStateException(
+                    "Identifiants SMTP manquants : configurez l'adresse et le mot de passe.");
+        }
+
+        StringBuilder lignesHtml = new StringBuilder();
+        for (LigneBonCommandeEmail ligne : lignes) {
+            lignesHtml.append("<tr><td>").append(echapper(ligne.produit()))
+                    .append("</td><td>").append(ligne.quantite())
+                    .append("</td><td>").append(ligne.prixUnitaire().toPlainString())
+                    .append("</td><td>").append(ligne.montant().toPlainString())
+                    .append("</td></tr>");
+        }
+        String html = "<h2>Bon de commande #" + bonCommandeId + "</h2>"
+                + "<p>Demande d'achat #" + demandeId + " — date : " + dateCommande + "</p>"
+                + "<table border=\"1\"><tr><th>Produit</th><th>Quantité</th>"
+                + "<th>Prix unitaire</th><th>Montant</th></tr>"
+                + lignesHtml + "</table>"
+                + "<p><strong>Total : </strong>" + montantTotal.toPlainString() + "</p>";
+
+        Session session = creerSession(motDePasseNettoye);
+        MimeMessage message = new MimeMessage(session);
+        message.setFrom(new InternetAddress(from, senderName, StandardCharsets.UTF_8.name()));
+        message.setRecipients(Message.RecipientType.TO, InternetAddress.parse(emailFournisseur));
+        message.setSubject("Bon de commande #" + bonCommandeId, StandardCharsets.UTF_8.name());
+        message.setSentDate(new java.util.Date());
+        message.setContent(html, "text/html; charset=UTF-8");
+        message.saveChanges();
+        transport.envoyer(message);
     }
 
     private void envoyer(
@@ -213,5 +270,12 @@ public class EmailService {
         public LigneDemandeEmail(String produit, int quantite) {
             this(produit, quantite, "");
         }
+    }
+
+    public record LigneBonCommandeEmail(
+            String produit,
+            BigDecimal quantite,
+            BigDecimal prixUnitaire,
+            BigDecimal montant) {
     }
 }
