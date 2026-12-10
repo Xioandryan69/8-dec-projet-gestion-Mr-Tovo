@@ -94,7 +94,9 @@
           <td th:text="${inventaire.observation != null and !inventaire.observation.isEmpty() ? inventaire.observation : '—'}">—</td>
           <td th:text="${inventaire.statut}">EN_COURS</td>
           <td>
-            <a th:href="@{/inventaires/{id}/edit(id=${inventaire.id})}">Voir / modifier</a>
+            <a th:href="@{/inventaires/{id}(id=${inventaire.id})}">Voir</a>
+            |
+            <a th:href="@{/inventaires/{id}/edit(id=${inventaire.id})}">Modifier</a>
             <form th:if="${inventaire.statut == 'EN_COURS'}"
                   method="post"
                   th:action="@{/inventaires/{id}/delete(id=${inventaire.id})}"

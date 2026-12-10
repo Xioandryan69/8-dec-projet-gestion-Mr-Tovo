@@ -51,8 +51,8 @@
 
   function produitsDisponibles() {
     return (stocksParDepartement[departement.value] || []).map(stock => ({
-      id: stock.produit.id,
-      libelle: stock.produit.libelle,
+      id: stock.id,
+      libelle: stock.libelle,
       quantite: stock.quantite
     }));
   }

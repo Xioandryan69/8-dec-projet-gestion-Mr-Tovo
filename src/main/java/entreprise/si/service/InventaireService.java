@@ -16,11 +16,11 @@ public class InventaireService {
     }
 
     public List<Inventaire> findAll() {
-        return inventaireRepository.findAll();
+        return inventaireRepository.findAllAvecRelations();
     }
 
     public Optional<Inventaire> findById(Integer id) {
-        return inventaireRepository.findById(id);
+        return inventaireRepository.findAvecRelationsById(id);
     }
 
     public Inventaire save(Inventaire inventaire) {

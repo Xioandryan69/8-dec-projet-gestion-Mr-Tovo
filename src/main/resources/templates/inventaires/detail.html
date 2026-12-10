@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title th:text="'Détail inventaire ' + ${inventaire.reference}">Détail inventaire</title>
+  <style>
+    body { max-width: 1100px; margin: 0 auto; padding: 32px 20px; font-family: system-ui, sans-serif; color: #172033; background: #f4f6fa; }
+    header, .actions { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+    a { color: #2457c5; }
+    .card { margin: 20px 0; padding: 20px; border: 1px solid #dfe4ee; border-radius: 12px; background: #fff; }
+    .info-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 18px; }
+    .label { display: block; margin-bottom: 4px; color: #68738a; font-size: .9rem; }
+    .status { display: inline-block; padding: 5px 10px; border-radius: 999px; background: #fff3cf; color: #795800; font-weight: 650; }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { padding: 12px; border-bottom: 1px solid #e6e9f0; text-align: left; }
+    th { color: #59647a; background: #f8f9fc; }
+    .positive { color: #16794b; }
+    .negative { color: #b42318; }
+    .button { display: inline-block; padding: 10px 15px; border: 0; border-radius: 8px; background: #2457c5; color: white; font: inherit; text-decoration: none; cursor: pointer; }
+    .button.secondary { background: #e9edf5; color: #172033; }
+    @media (max-width: 600px) { header, .actions { align-items: flex-start; flex-direction: column; } }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <a th:href="@{/inventaires}">← Retour à la liste</a>
+      <h1 th:text="'Inventaire ' + ${inventaire.reference}">Inventaire</h1>
+    </div>
+    <span class="status" th:text="${inventaire.statut}">EN_COURS</span>
+  </header>
+
+  <section class="card" aria-labelledby="infos-title">
+    <h2 id="infos-title">Informations générales</h2>
+    <div class="info-grid">
+      <div>
+        <span class="label">Référence</span>
+        <strong th:text="${inventaire.reference}">INV-0001</strong>
+      </div>
+      <div>
+        <span class="label">Département</span>
+        <strong th:text="${inventaire.departement.libelle}">Département</strong>
+      </div>
+      <div>
+        <span class="label">Responsable</span>
+        <strong th:text="${inventaire.utilisateur != null ? inventaire.utilisateur.login : '—'}">—</strong>
+      </div>
+      <div>
+        <span class="label">Date d'inventaire</span>
+        <strong th:text="${inventaire.dateInventaire != null ? #temporals.format(inventaire.dateInventaire, 'dd/MM/yyyy HH:mm') : '—'}">—</strong>
+      </div>
+    </div>
+    <p>
+      <span class="label">Observation</span>
+      <span th:text="${inventaire.observation != null and !inventaire.observation.isBlank() ? inventaire.observation : 'Aucune observation'}">Observation</span>
+    </p>
+  </section>
+
+  <section class="card" aria-labelledby="details-title">
+    <h2 id="details-title">Produits comptés</h2>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Produit</th>
+            <th>Quantité théorique</th>
+            <th>Quantité physique</th>
+            <th>Écart</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr th:each="detail : ${details}">
+            <td th:text="${detail.produitLibelle}">Produit</td>
+            <td th:text="${detail.quantiteTheorique}">0</td>
+            <td th:text="${detail.quantitePhysique}">0</td>
+            <td th:text="${detail.ecart}"
+                th:classappend="${detail.ecart > 0 ? 'positive' : (detail.ecart < 0 ? 'negative' : '')}">0</td>
+          </tr>
+          <tr th:if="${#lists.isEmpty(details)}">
+            <td colspan="4">Aucun produit enregistré pour cet inventaire.</td>
+          </tr>
+        </tbody>
+        <tfoot>
+          <tr>
+            <th colspan="2">Total des quantités physiques</th>
+            <th th:text="${totalPhysique}">0</th>
+            <th></th>
+          </tr>
+        </tfoot>
+      </table>
+    </div>
+  </section>
+
+  <div class="actions">
+    <a class="button secondary" th:href="@{/inventaires}">Retour</a>
+    <a class="button" th:if="${inventaire.statut == 'EN_COURS'}"
+       th:href="@{/inventaires/{id}/edit(id=${inventaire.id})}">Modifier l'inventaire</a>
+  </div>
+</body>
+</html>
