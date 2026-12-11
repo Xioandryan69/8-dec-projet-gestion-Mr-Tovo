@@ -1,57 +1,58 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org" lang="fr">
+<html xmlns:th="http://www.thymeleaf.org" lang="fr" data-bs-theme="dark">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Connexion</title>
+    <title>Connexion | Gestion Entreprise</title>
     <link rel="stylesheet" th:href="@{/webjars/bootstrap/5.3.8/css/bootstrap.min.css}">
     <link rel="stylesheet" th:href="@{/webjars/bootstrap-icons/1.13.2/font/bootstrap-icons.min.css}">
+    <link rel="stylesheet" th:href="@{/css/app.css(v=7)}">
 </head>
-<body class="bg-light">
-    <main class="container min-vh-100 d-flex align-items-center justify-content-center py-4">
-        <section class="card shadow-sm border-0 w-100" style="max-width: 440px">
-            <div class="card-body p-4 p-md-5">
-                <div class="text-center mb-4">
-                    <i class="bi bi-box-seam fs-1 text-primary"></i>
-                    <h1 class="h3 mt-2 mb-1">Connexion</h1>
-                    <p class="text-secondary mb-0">Gestion des ressources</p>
-                </div>
+<body class="login-screen">
+    <div class="login-bg" aria-hidden="true"></div>
+    <div class="login-glow g1" aria-hidden="true"></div>
+    <div class="login-glow g2" aria-hidden="true"></div>
 
-                <div th:if="${errorMessage}" class="alert alert-danger d-flex align-items-center" role="alert">
-                    <i class="bi bi-exclamation-triangle-fill me-2"></i>
-                    <span th:text="${errorMessage}"></span>
-                </div>
+    <main>
+        <section class="login-card">
+            <div class="login-logo" aria-hidden="true"><i class="bi bi-lightning-charge-fill"></i></div>
+            <h1>Connexion</h1>
+            <p class="login-sub">Gestion des ressources de l'entreprise</p>
 
-                <div th:if="${logoutMessage}" class="alert alert-success d-flex align-items-center" role="alert">
-                    <i class="bi bi-check-circle-fill me-2"></i>
-                    <span th:text="${logoutMessage}"></span>
-                </div>
-
-                <form th:action="@{/login}" method="post">
-                    <div class="mb-3">
-                        <label for="username" class="form-label">Nom d'utilisateur</label>
-                        <div class="input-group">
-                            <span class="input-group-text"><i class="bi bi-person"></i></span>
-                            <input type="text" class="form-control" id="username" name="login"
-                                   placeholder="Entrez votre identifiant" required autofocus>
-                        </div>
-                    </div>
-
-                    <div class="mb-4">
-                        <label for="password" class="form-label">Mot de passe</label>
-                        <div class="input-group">
-                            <span class="input-group-text"><i class="bi bi-lock"></i></span>
-                            <input type="password" class="form-control" id="password" name="motDePasse"
-                                   placeholder="Entrez votre mot de passe" required>
-                        </div>
-                    </div>
-
-                    <button type="submit" class="btn btn-primary w-100">
-                        <i class="bi bi-box-arrow-in-right me-1"></i>
-                        Se connecter
-                    </button>
-                </form>
+            <div th:if="${errorMessage}" class="login-alert" role="alert">
+                <i class="bi bi-exclamation-circle" aria-hidden="true"></i>
+                <span th:text="${errorMessage}"></span>
             </div>
+
+            <div th:if="${logoutMessage}" class="login-alert ok" role="status">
+                <i class="bi bi-check-circle" aria-hidden="true"></i>
+                <span th:text="${logoutMessage}"></span>
+            </div>
+
+            <form th:action="@{/login}" method="post">
+                <div class="stagger">
+                    <label for="username">Nom d'utilisateur</label>
+                    <div class="login-field">
+                        <i class="bi bi-person" aria-hidden="true"></i>
+                        <input type="text" id="username" name="login"
+                               placeholder="Votre identifiant" autocomplete="username" required autofocus>
+                    </div>
+                </div>
+
+                <div class="stagger">
+                    <label for="password">Mot de passe</label>
+                    <div class="login-field">
+                        <i class="bi bi-lock" aria-hidden="true"></i>
+                        <input type="password" id="password" name="motDePasse"
+                               placeholder="Votre mot de passe" autocomplete="current-password" required>
+                    </div>
+                </div>
+
+                <button type="submit" class="stagger">
+                    <span>Se connecter</span>
+                    <i class="bi bi-arrow-right" aria-hidden="true"></i>
+                </button>
+            </form>
         </section>
     </main>
 

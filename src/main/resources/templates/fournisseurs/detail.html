@@ -1,10 +1,17 @@
 <!DOCTYPE html>
-<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<html lang="fr" xmlns:th="http://www.thymeleaf.org" data-bs-theme="dark">
 <head>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Détail du fournisseur</title>
+    <link rel="stylesheet" th:href="@{/webjars/bootstrap/5.3.8/css/bootstrap.min.css}">
+    <link rel="stylesheet" th:href="@{/webjars/bootstrap-icons/1.13.2/font/bootstrap-icons.min.css}">
+    <link rel="stylesheet" th:href="@{/css/app.css(v=7)}">
 </head>
 <body>
+<div th:replace="~{fragments/navigation :: topbar}"></div>
+<div class="erp-workspace">
+
 <h1 th:text="${fournisseur.nom}"></h1>
 <dl>
     <dt>Email</dt><dd th:text="${fournisseur.email}"></dd>
@@ -21,5 +28,7 @@
 </ul>
 <a th:href="@{/fournisseurs/{id}/edit(id=${fournisseur.id})}">Modifier</a>
 <a th:href="@{/fournisseurs}">Retour à la liste</a>
+</div>
+    <script th:src="@{/js/app.js(v=7)}"></script>
 </body>
 </html>

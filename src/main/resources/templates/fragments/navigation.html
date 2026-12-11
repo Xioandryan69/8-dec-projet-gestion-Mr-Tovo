@@ -1,0 +1,84 @@
+<th:block th:fragment="topbar">
+    <div class="erp-progress" aria-hidden="true"></div>
+
+    <div class="erp-mobilebar">
+        <button type="button" class="erp-burger" aria-label="Ouvrir le menu" aria-controls="erp-sidebar">
+            <i class="bi bi-list" aria-hidden="true"></i>
+        </button>
+        <span class="erp-brand">
+            <span class="erp-brand-mark" aria-hidden="true"><i class="bi bi-lightning-charge-fill"></i></span>
+            <span class="erp-brand-text">Gestion Entreprise</span>
+        </span>
+    </div>
+
+    <aside class="erp-sidebar" id="erp-sidebar" aria-label="Navigation principale"
+           th:with="userRole=${userConnecte != null and userConnecte.role != null ? #strings.toUpperCase(#strings.trim(userConnecte.role.libelle)) : 'UTILISATEUR'}">
+
+        <div class="erp-sb-head">
+            <a class="erp-brand"
+               th:href="${userRole == 'GESTIONNAIRE' ? '/manager' : (userRole == 'UTILISATEUR' ? '/demandes-achat' : '/admin')}"
+               aria-label="Gestion Entreprise, accueil">
+                <span class="erp-brand-mark" aria-hidden="true"><i class="bi bi-lightning-charge-fill"></i></span>
+                <span class="erp-brand-text">Gestion Entreprise</span>
+            </a>
+            <button type="button" class="erp-collapse" aria-label="Réduire ou agrandir le menu" title="Réduire le menu">
+                <i class="bi bi-chevron-double-left" aria-hidden="true"></i>
+            </button>
+        </div>
+
+        <label class="erp-sb-search">
+            <span class="visually-hidden">Rechercher un module</span>
+            <i class="bi bi-search" aria-hidden="true"></i>
+            <input type="search" placeholder="Rechercher" aria-label="Rechercher un module" autocomplete="off">
+            <kbd>/</kbd>
+        </label>
+
+        <nav class="erp-nav" aria-label="Navigation des modules">
+            <div class="erp-menu-group" th:if="${userRole == 'ADMIN' or userRole == 'ADMINISTRATEUR'}">
+                <h2>Vue d'ensemble</h2>
+                <a th:href="@{/admin}" title="Tableau de bord"><i class="bi bi-speedometer2" aria-hidden="true"></i><span>Tableau de bord</span></a>
+            </div>
+            <div class="erp-menu-group" th:if="${userRole == 'GESTIONNAIRE'}">
+                <h2>Vue d'ensemble</h2>
+                <a th:href="@{/manager}" title="Tableau de bord"><i class="bi bi-speedometer2" aria-hidden="true"></i><span>Tableau de bord</span></a>
+            </div>
+            <div class="erp-menu-group">
+                <h2 th:text="${userRole == 'UTILISATEUR' ? 'Mon espace' : 'Achats'}">Achats</h2>
+                <a th:href="@{/demandes-achat}" title="Demandes d'achat"><i class="bi bi-file-earmark-text" aria-hidden="true"></i><span>Demandes d'achat</span></a>
+                <a th:if="${userRole != 'UTILISATEUR'}" th:href="@{/fournisseurs}" title="Fournisseurs"><i class="bi bi-truck" aria-hidden="true"></i><span>Fournisseurs</span></a>
+                <a th:if="${userRole != 'UTILISATEUR'}" th:href="@{/bons-commande}" title="Bons de commande"><i class="bi bi-receipt" aria-hidden="true"></i><span>Bons de commande</span></a>
+                <a th:if="${userRole != 'UTILISATEUR'}" th:href="@{/criteres}" title="Critères d'évaluation"><i class="bi bi-sliders" aria-hidden="true"></i><span>Critères d'évaluation</span></a>
+            </div>
+            <div class="erp-menu-group">
+                <h2>Stocks &amp; logistique</h2>
+                <a th:href="@{/stocks}" title="Stocks"><i class="bi bi-boxes" aria-hidden="true"></i><span>Stocks</span></a>
+                <a th:href="@{/produits}" title="Produits"><i class="bi bi-box-seam" aria-hidden="true"></i><span>Produits</span></a>
+                <a th:if="${userRole != 'UTILISATEUR'}" th:href="@{/mouvements}" title="Mouvements"><i class="bi bi-arrow-left-right" aria-hidden="true"></i><span>Mouvements</span></a>
+                <a th:if="${userRole != 'UTILISATEUR'}" th:href="@{/inventaires}" title="Inventaires"><i class="bi bi-clipboard-check" aria-hidden="true"></i><span>Inventaires</span></a>
+            </div>
+            <div class="erp-menu-group" th:if="${userRole == 'ADMIN' or userRole == 'ADMINISTRATEUR'}">
+                <h2>Administration</h2>
+                <a th:href="@{/employes}" title="Employés"><i class="bi bi-people" aria-hidden="true"></i><span>Employés</span></a>
+                <a th:href="@{/departements}" title="Départements"><i class="bi bi-diagram-3" aria-hidden="true"></i><span>Départements</span></a>
+                <a th:href="@{/categories}" title="Catégories"><i class="bi bi-tags" aria-hidden="true"></i><span>Catégories</span></a>
+                <a th:href="@{/utilisateurs}" title="Utilisateurs"><i class="bi bi-person-gear" aria-hidden="true"></i><span>Utilisateurs</span></a>
+            </div>
+        </nav>
+
+        <div class="erp-sb-foot">
+            <div class="erp-user-chip" th:if="${userConnecte != null}">
+                <span class="erp-avatar" aria-hidden="true"
+                      th:text="${#strings.substring(userConnecte.login, 0, 1)}">U</span>
+                <span class="erp-user-meta">
+                    <strong th:text="${userConnecte.login}">utilisateur</strong>
+                    <small th:text="${#strings.toLowerCase(userRole)}">role</small>
+                </span>
+            </div>
+            <a class="erp-logout" th:href="@{/logout}" title="Déconnexion" aria-label="Déconnexion">
+                <i class="bi bi-box-arrow-right" aria-hidden="true"></i>
+            </a>
+        </div>
+    </aside>
+
+    <div class="erp-scrim" aria-hidden="true"></div>
+</th:block>

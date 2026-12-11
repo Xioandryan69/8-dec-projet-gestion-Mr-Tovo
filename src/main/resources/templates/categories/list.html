@@ -1,11 +1,17 @@
 <!DOCTYPE html>
-<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<html lang="fr" xmlns:th="http://www.thymeleaf.org" data-bs-theme="dark">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Catégories - Gestion de stock</title>
+    <link rel="stylesheet" th:href="@{/webjars/bootstrap/5.3.8/css/bootstrap.min.css}">
+    <link rel="stylesheet" th:href="@{/webjars/bootstrap-icons/1.13.2/font/bootstrap-icons.min.css}">
+    <link rel="stylesheet" th:href="@{/css/app.css(v=7)}">
 </head>
 <body>
+<div th:replace="~{fragments/navigation :: topbar}"></div>
+<div class="erp-workspace">
+
   <header>
     <h1>Liste des catégories</h1>
     <a th:href="@{/categories/new}">Ajouter une catégorie</a>
@@ -22,7 +28,7 @@
 
   <section>
     <h2>Catégories enregistrées</h2>
-    <table border="1">
+    <table>
       <thead>
         <tr>
           <th>ID</th>
@@ -70,5 +76,7 @@
       });
     });
   </script>
+</div>
+    <script th:src="@{/js/app.js(v=7)}"></script>
 </body>
 </html>

@@ -1,22 +1,39 @@
 <!DOCTYPE html>
-<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<html lang="fr" xmlns:th="http://www.thymeleaf.org" data-bs-theme="dark">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Tableau de bord gestionnaire</title>
+    <link rel="stylesheet" th:href="@{/webjars/bootstrap/5.3.8/css/bootstrap.min.css}">
+    <link rel="stylesheet" th:href="@{/webjars/bootstrap-icons/1.13.2/font/bootstrap-icons.min.css}">
+    <link rel="stylesheet" th:href="@{/css/app.css(v=7)}">
 </head>
 <body>
-<h1>Tableau de bord gestionnaire</h1>
-<p th:if="${userConnecte != null}">
-    Connecté : <span th:text="${userConnecte.login}"></span>
-    | <a th:href="@{/logout}">Déconnexion</a>
-</p>
+<div th:replace="~{fragments/navigation :: topbar}"></div>
+<div class="erp-workspace">
 
-<h2>À traiter</h2>
-<p>Demandes brouillon à valider :
-    <strong th:text="${nombreDemandesEnAttente}">0</strong>
-</p>
-<p>Alertes de stock : <strong th:text="${stocksEnAlerte}">0</strong></p>
+<header>
+    <div>
+        <h1>Tableau de bord gestionnaire</h1>
+        <p th:if="${userConnecte != null}" class="text-muted">
+            Connecté en tant que <strong th:text="${userConnecte.login}"></strong>
+        </p>
+    </div>
+</header>
+
+<section aria-labelledby="a-traiter-title">
+    <h2 id="a-traiter-title">À traiter</h2>
+    <div class="stats">
+        <article class="stat">
+            <span>Demandes brouillon à valider</span>
+            <strong th:text="${nombreDemandesEnAttente}">0</strong>
+        </article>
+        <article class="stat">
+            <span>Alertes de stock</span>
+            <strong th:text="${stocksEnAlerte}">0</strong>
+        </article>
+    </div>
+</section>
 
 <h2>Demandes brouillon à valider</h2>
 <table>
@@ -57,11 +74,15 @@
     </tbody>
 </table>
 
-<h2>Liens utiles</h2>
-<ul>
-    <li><a th:href="@{/demandes-achat}">Toutes les demandes d’achat</a></li>
-    <li><a th:href="@{/stocks}">Stocks</a></li>
-    <li><a th:href="@{/produits}">Produits</a></li>
-</ul>
+<section aria-labelledby="liens-utiles-title">
+    <h2 id="liens-utiles-title">Accès rapide</h2>
+    <nav class="dashboard-links" aria-label="Accès rapide aux modules">
+        <a th:href="@{/demandes-achat}">Toutes les demandes d'achat</a>
+        <a th:href="@{/stocks}">Stocks</a>
+        <a th:href="@{/produits}">Produits</a>
+    </nav>
+</section>
+</div>
+    <script th:src="@{/js/app.js(v=7)}"></script>
 </body>
 </html>

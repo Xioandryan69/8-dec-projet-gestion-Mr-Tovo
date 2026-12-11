@@ -1,13 +1,19 @@
 <!DOCTYPE html>
-<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<html lang="fr" xmlns:th="http://www.thymeleaf.org" data-bs-theme="dark">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title th:text="${utilisateur.id == null ? 'Créer un utilisateur' : 'Modifier un utilisateur'}">
         Gestion utilisateur
     </title>
+    <link rel="stylesheet" th:href="@{/webjars/bootstrap/5.3.8/css/bootstrap.min.css}">
+    <link rel="stylesheet" th:href="@{/webjars/bootstrap-icons/1.13.2/font/bootstrap-icons.min.css}">
+    <link rel="stylesheet" th:href="@{/css/app.css(v=7)}">
 </head>
 <body>
+<div th:replace="~{fragments/navigation :: topbar}"></div>
+<div class="erp-workspace">
+
 <h1 th:text="${utilisateur.id == null ? 'Créer un utilisateur' : 'Modifier un utilisateur'}">
     Gestion utilisateur
 </h1>
@@ -51,5 +57,7 @@
     <button type="submit">Enregistrer</button>
     <a th:href="@{/utilisateurs}">Annuler</a>
 </form>
+</div>
+    <script th:src="@{/js/app.js(v=7)}"></script>
 </body>
 </html>
