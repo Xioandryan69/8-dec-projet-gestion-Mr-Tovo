@@ -1116,6 +1116,62 @@ summary:focus-visible {
     border: 0;
 }
 
+.comparaison > .table-responsive {
+    min-height: 0;
+    flex: 1 1 auto;
+    overflow: auto;
+}
+
+.comparaison .table-responsive table {
+    width: 100%;
+    min-width: 1544px;
+    table-layout: fixed;
+    font-size: 14px;
+}
+
+.comparaison .table-responsive th,
+.comparaison .table-responsive td {
+    padding: 14px 16px;
+    vertical-align: top;
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
+.comparaison .table-responsive th:nth-child(1),
+.comparaison .table-responsive td:nth-child(1) {
+    width: 64px;
+}
+
+.comparaison .table-responsive th:nth-child(2),
+.comparaison .table-responsive td:nth-child(2) {
+    width: 180px;
+}
+
+.comparaison .table-responsive th:nth-child(3),
+.comparaison .table-responsive td:nth-child(3) {
+    width: 180px;
+}
+
+.comparaison .table-responsive th:nth-child(4),
+.comparaison .table-responsive td:nth-child(4) {
+    width: 110px;
+}
+
+.comparaison .table-responsive th:nth-child(5),
+.comparaison .table-responsive td:nth-child(5) {
+    width: 110px;
+}
+
+.comparaison .table-responsive th:nth-child(6),
+.comparaison .table-responsive td:nth-child(6) {
+    width: 430px;
+}
+
+.comparaison .table-responsive th:nth-child(7),
+.comparaison .table-responsive td:nth-child(7) {
+    width: 470px;
+}
+
 .erp-workspace th {
     position: sticky;
     z-index: 2;
@@ -1806,6 +1862,11 @@ body.login-screen {
         overflow: visible;
         border: 0;
         background: transparent;
+    }
+
+    .comparaison .table-responsive table {
+        min-width: 0;
+        table-layout: auto;
     }
 
     .erp-workspace .table-responsive table,

@@ -50,12 +50,14 @@
                         <option value="">Sélectionner un produit</option>
                         <option th:each="produit : ${produits}"
                                 th:value="${produit.id}"
-                                th:text="${produit.libelle}">
+                                th:text="${produit.libelle}"
+                                th:selected="${prefillProduitId != null and produit.id == prefillProduitId}">
                         </option>
                     </select>
                 </label>
                 <label>Quantité demandée
-                    <input class="quantite-produit" type="number" min="1" required>
+                    <input class="quantite-produit" type="number" min="1"
+                           th:value="${prefillQuantite}" required>
                 </label>
                 <h4>Critères du produit</h4>
                 <div class="criteres-produit"></div>
