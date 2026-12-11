@@ -35,4 +35,5 @@ src/main/resources/application.properties
 *.properties
 ./src/main/resources/application.properties
 
-.vscode/
+.vscode/ia/.env
+.env
