@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org" data-bs-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Bon de livraison</title>
+    <link rel="stylesheet" th:href="@{/webjars/bootstrap/5.3.8/css/bootstrap.min.css}">
+    <link rel="stylesheet" th:href="@{/webjars/bootstrap-icons/1.13.2/font/bootstrap-icons.min.css}">
+    <link rel="stylesheet" th:href="@{/css/app.css(v=8)}">
+</head>
+<body>
+<div th:replace="~{fragments/navigation :: topbar}"></div>
+<div class="erp-workspace">
+
+<header>
+    <div>
+        <a class="head-back" th:href="@{/bons-commande/{id}(id=${bonCommande.id})}"><i class="bi bi-arrow-left" aria-hidden="true"></i> Bon de commande</a>
+        <h1 th:text="${bonLivraisonForm.id == null ? 'Nouvelle livraison' : 'Modifier le brouillon de livraison'}"></h1>
+        <p>Commande <strong th:text="'#' + ${bonCommande.id}"></strong> —
+            Fournisseur <strong th:text="${bonCommande.fournisseur.nom}"></strong></p>
+    </div>
+</header>
+
+<div class="messages" th:if="${erreur != null}">
+    <p class="erreur" th:text="${erreur}" role="alert"></p>
+</div>
+
+<div th:replace="~{fragments/circuit :: etapes('done', 'current', 'pending', 'pending', 'none')}"></div>
+
+<section aria-labelledby="form-title">
+    <h2 id="form-title">Marchandise reçue</h2>
+    <form th:action="@{/bons-livraison}" th:object="${bonLivraisonForm}" method="post">
+        <input type="hidden" th:field="*{id}">
+        <input type="hidden" th:field="*{bonCommandeId}">
+
+        <div class="hint">
+            <i class="bi bi-info-circle" aria-hidden="true"></i>
+            <p>Les quantités livrées sont des unités entières. Indiquez 0 pour les produits non livrés.</p>
+        </div>
+
+        <div>
+            <label for="dateLivraison">Date de livraison</label>
+            <input id="dateLivraison" type="date" th:field="*{dateLivraison}" required>
+        </div>
+        <div class="full">
+            <label for="observation">Observation</label>
+            <textarea id="observation" th:field="*{observation}" rows="3" placeholder="Remarque sur la livraison (optionnel)"></textarea>
+        </div>
+
+        <div class="table-responsive full">
+            <table>
+                <thead>
+                <tr>
+                    <th>Produit</th>
+                    <th class="num">Quantité commandée</th>
+                    <th class="num">Déjà réservée/livrée</th>
+                    <th class="num">Encore disponible</th>
+                    <th class="num">Quantité de cette livraison</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="ligne, iter : ${bonLivraisonForm.lignes}">
+                    <td>
+                        <span th:text="${ligne.produit}"></span>
+                        <input type="hidden" th:field="*{lignes[__${iter.index}__].detailBonCommandeId}">
+                    </td>
+                    <td class="num" th:text="${ligne.quantiteCommandee}"></td>
+                    <td class="num" th:text="${ligne.quantiteDejaLivree}"></td>
+                    <td class="num"><span class="qty" th:text="${ligne.quantiteDisponible}"></span></td>
+                    <td class="num">
+                        <input type="number" min="0" step="1" required
+                               th:field="*{lignes[__${iter.index}__].quantiteLivree}">
+                    </td>
+                </tr>
+                <tr class="empty-row" th:if="${#lists.isEmpty(bonLivraisonForm.lignes)}">
+                    <td colspan="5">Aucune ligne commandée à livrer.</td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <button type="submit"><i class="bi bi-save" aria-hidden="true"></i> Enregistrer le brouillon</button>
+        <a th:href="@{/bons-commande/{id}(id=${bonCommande.id})}">Annuler</a>
+    </form>
+</section>
+</div>
+<script th:src="@{/js/app.js(v=8)}"></script>
+</body>
+</html>

@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org" data-bs-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Tableau de bord gestionnaire</title>
+    <link rel="stylesheet" th:href="@{/webjars/bootstrap/5.3.8/css/bootstrap.min.css}">
+    <link rel="stylesheet" th:href="@{/webjars/bootstrap-icons/1.13.2/font/bootstrap-icons.min.css}">
+    <link rel="stylesheet" th:href="@{/css/app.css(v=8)}">
+</head>
+<body>
+<div th:replace="~{fragments/navigation :: topbar}"></div>
+<div class="erp-workspace">
+    <header>
+        <div>
+            <h1>Tableau de bord gestionnaire</h1>
+            <p th:if="${userConnecte != null}" class="text-muted">
+                Connecté en tant que <strong th:text="${userConnecte.login}"></strong>
+            </p>
+        </div>
+    </header>
+
+    <section aria-labelledby="a-traiter-title">
+        <h2 id="a-traiter-title">À traiter</h2>
+        <div class="stats">
+            <article class="stat">
+                <span>Demandes brouillon à valider</span>
+                <strong th:text="${nombreDemandesEnAttente}">0</strong>
+            </article>
+            <article class="stat">
+                <span>Alertes de stock</span>
+                <strong th:text="${stocksEnAlerte}">0</strong>
+            </article>
+            <article class="stat"><span>Bons de commande</span><strong th:text="${nombreBonsCommande}">0</strong></article>
+            <article class="stat"><span>Bons de livraison</span><strong th:text="${nombreBonsLivraison}">0</strong></article>
+            <article class="stat"><span>Bons de réception</span><strong th:text="${nombreBonsReception}">0</strong></article>
+            <article class="stat"><span>Bons de retour</span><strong th:text="${nombreBonsRetour}">0</strong></article>
+            <article class="stat"><span>Factures</span><strong th:text="${nombreFactures}">0</strong></article>
+        </div>
+    </section>
+
+    <section aria-labelledby="demandes-title">
+        <h2 id="demandes-title">Demandes brouillon à valider</h2>
+        <table>
+            <thead>
+            <tr>
+                <th>Numéro</th>
+                <th>Date</th>
+                <th>Département</th>
+                <th>Demandeur</th>
+                <th>Produits</th>
+                <th>Action</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="demande : ${demandesEnAttente}">
+                <td th:text="${demande.id}"></td>
+                <td th:text="${demande.dateDemande}"></td>
+                <td th:text="${demande.departement.libelle}"></td>
+                <td th:text="${demande.utilisateur.login}"></td>
+                <td>
+                    <ul>
+                        <li th:each="ligne : ${demande.lignes}"
+                            th:text="${ligne.produit.libelle + ' — quantité : ' + ligne.quantite}"></li>
+                    </ul>
+                </td>
+                <td>
+                    <a th:href="@{/demandes-achat/{id}(id=${demande.id})}">Ouvrir</a>
+                    <form th:action="@{/demandes-achat/{id}/valider-gestionnaire(id=${demande.id})}"
+                          method="post" style="display:inline"
+                          onsubmit="return confirm('Valider définitivement cette demande ?')">
+                        <button type="submit">Valider</button>
+                    </form>
+                </td>
+            </tr>
+            <tr th:if="${#lists.isEmpty(demandesEnAttente)}">
+                <td colspan="6">Aucune demande brouillon à valider.</td>
+            </tr>
+            </tbody>
+        </table>
+    </section>
+
+    <section aria-labelledby="liens-utiles-title">
+        <h2 id="liens-utiles-title">Accès rapide</h2>
+        <nav class="dashboard-links" aria-label="Accès rapide aux modules">
+            <a th:href="@{/demandes-achat}">Toutes les demandes d'achat</a>
+            <a th:href="@{/stocks}">Stocks</a>
+            <a th:href="@{/produits}">Produits</a>
+            <a th:href="@{/bons-commande}">Bons de commande</a>
+            <a th:href="@{/bons-livraison}">Bons de livraison</a>
+            <a th:href="@{/bons-reception}">Bons de réception</a>
+            <a th:href="@{/bons-retour}">Bons de retour</a>
+            <a th:href="@{/factures}">Factures</a>
+            <a th:href="@{/chat}">Assistant IA</a>
+        </nav>
+    </section>
+</div>
+<script th:src="@{/js/app.js(v=8)}"></script>
+</body>
+</html>

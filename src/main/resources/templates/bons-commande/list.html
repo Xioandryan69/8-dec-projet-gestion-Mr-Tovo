@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org" data-bs-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Bons de commande</title>
+    <link rel="stylesheet" th:href="@{/webjars/bootstrap/5.3.8/css/bootstrap.min.css}">
+    <link rel="stylesheet" th:href="@{/webjars/bootstrap-icons/1.13.2/font/bootstrap-icons.min.css}">
+    <link rel="stylesheet" th:href="@{/css/app.css(v=8)}">
+</head>
+<body>
+<div th:replace="~{fragments/navigation :: topbar}"></div>
+<div class="erp-workspace">
+
+<p th:if="${succes != null}" th:text="${succes}" role="status"></p>
+<p th:if="${erreur != null}" th:text="${erreur}" role="alert"></p>
+<header>
+    <h1>Bons de commande</h1>
+    <a th:href="@{/bons-commande/nouveau}">Créer un bon de commande manuel</a>
+</header>
+
+<section>
+    <h2>Filtres</h2>
+    <form method="get" th:action="@{/bons-commande}">
+        <label for="statut">Statut</label>
+        <select id="statut" name="statut">
+            <option value="">Tous</option>
+            <option th:each="option : ${statuts}"
+                    th:value="${option}"
+                    th:text="${option}"
+                    th:selected="${option == statutSelectionne}"></option>
+        </select>
+
+        <label for="fournisseurId">Fournisseur</label>
+        <select id="fournisseurId" name="fournisseurId">
+            <option value="">Tous</option>
+            <option th:each="fournisseur : ${fournisseurs}"
+                    th:value="${fournisseur.id}"
+                    th:text="${fournisseur.nom}"
+                    th:selected="${fournisseur.id == fournisseurSelectionne}"></option>
+        </select>
+        <button type="submit">Filtrer</button>
+        <a th:href="@{/bons-commande}">Effacer les filtres</a>
+    </form>
+</section>
+
+<section>
+    <h2>Commandes enregistrées</h2>
+    <table>
+        <thead>
+        <tr>
+            <th>N°</th>
+            <th>Demande</th>
+            <th>Fournisseur</th>
+            <th>Département</th>
+            <th>Date</th>
+            <th>Montant total</th>
+            <th>Statut</th>
+            <th>Actions</th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr th:each="commande : ${bonsCommande}">
+            <td th:text="${commande.id}"></td>
+            <td th:text="${commande.demandeAchat.id}"></td>
+            <td th:text="${commande.fournisseur.nom}"></td>
+            <td th:text="${commande.departement != null ? commande.departement.libelle : '—'}"></td>
+            <td th:text="${commande.dateCommande}"></td>
+            <td th:text="${commande.montantTotal}"></td>
+            <td th:text="${commande.statut}"></td>
+            <td><a th:href="@{/bons-commande/{id}(id=${commande.id})}">Détails</a></td>
+        </tr>
+        <tr th:if="${#lists.isEmpty(bonsCommande)}">
+            <td colspan="8">Aucun bon de commande trouvé.</td>
+        </tr>
+        </tbody>
+    </table>
+</section>
+</div>
+    <script th:src="@{/js/app.js(v=8)}"></script>
+</body>
+</html>

@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org" data-bs-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Demandes d'achat</title>
+    <link rel="stylesheet" th:href="@{/webjars/bootstrap/5.3.8/css/bootstrap.min.css}">
+    <link rel="stylesheet" th:href="@{/webjars/bootstrap-icons/1.13.2/font/bootstrap-icons.min.css}">
+    <link rel="stylesheet" th:href="@{/css/app.css(v=8)}">
+</head>
+<body>
+<div th:replace="~{fragments/navigation :: topbar}"></div>
+<div class="erp-workspace">
+
+<h1>Demandes d'achat</h1>
+<a th:href="@{/demandes-achat/new}">Créer une demande</a>
+<a th:href="@{/criteres}">Gérer les critères</a>
+
+<h2>Demandes</h2>
+<table>
+    <thead>
+    <tr>
+        <th>ID</th>
+        <th>Date</th>
+        <th>Département</th>
+        <th>Utilisateur</th>
+        <th>Statut</th>
+        <th>Nombre de lignes</th>
+        <th>Actions</th>
+    </tr>
+    </thead>
+    <tbody>
+    <tr th:each="demande : ${demandes}">
+        <td th:text="${demande.id}"></td>
+        <td th:text="${demande.dateDemande}"></td>
+        <td th:text="${demande.departement.libelle}"></td>
+        <td th:text="${demande.utilisateur.login}"></td>
+        <td th:text="${demande.statut}"></td>
+        <td th:text="${#lists.size(demande.lignes)}"></td>
+        <td>
+            <a th:href="@{/demandes-achat/{id}(id=${demande.id})}">Voir</a>
+            <th:block th:if="${demande.statut == 'BROUILLON'}">
+                <a th:href="@{/demandes-achat/{id}/edit(id=${demande.id})}">Modifier</a>
+                <form th:action="@{/demandes-achat/{id}/delete(id=${demande.id})}"
+                      method="post" style="display:inline"
+                      onsubmit="return confirm('Supprimer cette demande ?')">
+                    <button type="submit">Supprimer</button>
+                </form>
+            </th:block>
+        </td>
+    </tr>
+    <tr th:if="${#lists.isEmpty(demandes)}">
+        <td colspan="7">Aucune demande enregistrée.</td>
+    </tr>
+    </tbody>
+</table>
+
+<h2>Alertes de stock</h2>
+<table>
+    <thead>
+    <tr>
+        <th>Produit</th>
+        <th>Département</th>
+        <th>Quantité</th>
+        <th>Minimum</th>
+        <th>Création</th>
+    </tr>
+    </thead>
+    <tbody>
+    <tr th:each="stock : ${stocksAlerte}">
+        <td th:text="${stock.produit.libelle}"></td>
+        <td th:text="${stock.departement.libelle}"></td>
+        <td th:text="${stock.quantite}"></td>
+        <td th:text="${stock.stockMinimum}"></td>
+        <td>
+            <form th:action="@{/demandes-achat/depuis-stock/{stockId}(stockId=${stock.id})}"
+                  method="post">
+                <button type="submit">Créer la demande</button>
+            </form>
+        </td>
+    </tr>
+    <tr th:if="${#lists.isEmpty(stocksAlerte)}">
+        <td colspan="5">Aucune alerte de stock.</td>
+    </tr>
+    </tbody>
+</table>
+</div>
+    <script th:src="@{/js/app.js(v=8)}"></script>
+</body>
+</html>

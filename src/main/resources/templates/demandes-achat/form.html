@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org" data-bs-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title th:text="${demande.id == null ? 'Nouvelle demande' : 'Modifier la demande'}"></title>
+    <link rel="stylesheet" th:href="@{/webjars/bootstrap/5.3.8/css/bootstrap.min.css}">
+    <link rel="stylesheet" th:href="@{/webjars/bootstrap-icons/1.13.2/font/bootstrap-icons.min.css}">
+    <link rel="stylesheet" th:href="@{/css/app.css(v=8)}">
+</head>
+<body>
+<div th:replace="~{fragments/navigation :: topbar}"></div>
+<div class="erp-workspace">
+
+<h1 th:text="${demande.id == null ? &quot;Nouvelle demande d'achat&quot; : &quot;Modifier la demande d'achat&quot;}">
+</h1>
+
+<form th:action="${demande.id == null ? '/demandes-achat' : '/demandes-achat/' + demande.id}"
+      method="post">
+    <p>
+        <label>Département
+            <select name="departementId" required>
+                <option th:each="departement : ${departements}"
+                        th:value="${departement.id}"
+                        th:text="${departement.libelle}"
+                        th:selected="${demande.departement != null and demande.departement.id == departement.id}">
+                </option>
+            </select>
+        </label>
+    </p>
+    <p th:if="${demande.utilisateur != null}">
+        Demandeur : <strong th:text="${demande.utilisateur.login}"></strong>
+    </p>
+    <p>
+        <label>Motif
+            <textarea name="motif" required th:text="${demande.motif}"></textarea>
+        </label>
+    </p>
+    <div th:if="${demande.id == null}">
+        <h2>Produits demandés</h2>
+        <div id="lignes-produits"></div>
+        <button type="button" id="ajouter-produit">Ajouter un produit</button>
+        <p id="erreur-formulaire" role="alert" aria-live="polite"></p>
+
+        <template id="modele-ligne-produit">
+            <section class="ligne-produit">
+                <h3>Produit</h3>
+                <label>Produit demandé
+                    <select class="produit-select" required>
+                        <option value="">Sélectionner un produit</option>
+                        <option th:each="produit : ${produits}"
+                                th:value="${produit.id}"
+                                th:text="${produit.libelle}"
+                                th:selected="${prefillProduitId != null and produit.id == prefillProduitId}">
+                        </option>
+                    </select>
+                </label>
+                <label>Quantité demandée
+                    <input class="quantite-produit" type="number" min="1"
+                           th:value="${prefillQuantite}" required>
+                </label>
+                <h4>Critères du produit</h4>
+                <div class="criteres-produit"></div>
+                <button type="button" class="ajouter-critere">Ajouter un critère</button>
+                <button type="button" class="supprimer-produit">Supprimer le produit</button>
+            </section>
+        </template>
+        <template id="modele-critere-produit">
+            <div class="ligne-critere">
+                <select class="select-critere" required>
+                    <option value="">Sélectionner un critère</option>
+                    <option th:each="critere : ${criteres}"
+                            th:value="${critere.libelle}"
+                            th:text="${critere.libelle}">
+                    </option>
+                    <option value="__nouveau__">Créer un nouveau critère</option>
+                </select>
+                <input class="nouveau-critere" placeholder="Nom du nouveau critère"
+                       style="display:none" disabled>
+                <input class="valeur-critere" placeholder="Valeur du critère" required>
+                <button type="button" class="supprimer-critere">Supprimer</button>
+            </div>
+        </template>
+    </div>
+    <button type="submit">Enregistrer</button>
+    <a th:href="@{/demandes-achat}">Annuler</a>
+</form>
+
+<script th:if="${demande.id == null}">
+(() => {
+    const form = document.querySelector("form");
+    const lignes = document.getElementById("lignes-produits");
+    const modeleLigne = document.getElementById("modele-ligne-produit");
+    const modeleCritere = document.getElementById("modele-critere-produit");
+    const erreur = document.getElementById("erreur-formulaire");
+
+    function ajouterCritere(conteneur) {
+        const ligne = modeleCritere.content.firstElementChild.cloneNode(true);
+        const select = ligne.querySelector(".select-critere");
+        const nouveau = ligne.querySelector(".nouveau-critere");
+        select.addEventListener("change", () => {
+            const creation = select.value === "__nouveau__";
+            nouveau.style.display = creation ? "inline" : "none";
+            nouveau.required = creation;
+            nouveau.disabled = !creation;
+        });
+        ligne.querySelector(".supprimer-critere").addEventListener("click", () => ligne.remove());
+        conteneur.appendChild(ligne);
+    }
+
+    function ajouterProduit() {
+        const ligne = modeleLigne.content.firstElementChild.cloneNode(true);
+        const criteres = ligne.querySelector(".criteres-produit");
+        ligne.querySelector(".ajouter-critere").addEventListener("click", () => ajouterCritere(criteres));
+        ligne.querySelector(".supprimer-produit").addEventListener("click", () => ligne.remove());
+        lignes.appendChild(ligne);
+    }
+
+    document.getElementById("ajouter-produit").addEventListener("click", ajouterProduit);
+    ajouterProduit();
+
+    form.addEventListener("submit", event => {
+        erreur.textContent = "";
+        const lignesProduits = [...lignes.querySelectorAll(".ligne-produit")];
+        const produitsChoisis = lignesProduits.map(ligne => ligne.querySelector(".produit-select").value);
+        if (lignesProduits.length === 0) {
+            event.preventDefault();
+            erreur.textContent = "Ajoutez au moins un produit à la demande.";
+            return;
+        }
+        if (new Set(produitsChoisis).size !== produitsChoisis.length) {
+            event.preventDefault();
+            erreur.textContent = "Chaque produit ne peut être ajouté qu'une seule fois.";
+            return;
+        }
+
+        const donnees = document.createElement("div");
+        donnees.hidden = true;
+        lignesProduits.forEach((ligne, index) => {
+            const produit = ligne.querySelector(".produit-select");
+            const quantite = ligne.querySelector(".quantite-produit");
+            produit.name = "produitIds";
+            quantite.name = "quantites";
+
+            ligne.querySelectorAll(".ligne-critere").forEach(critere => {
+                const select = critere.querySelector(".select-critere");
+                const nouveau = critere.querySelector(".nouveau-critere");
+                const valeur = critere.querySelector(".valeur-critere").value.trim();
+                const libelle = select.value === "__nouveau__" ? nouveau.value.trim() : select.value;
+                if (!libelle || !valeur) return;
+
+                [
+                    ["critereLigneIndexes", index],
+                    ["critereLibelles", libelle],
+                    ["critereValeurs", valeur]
+                ].forEach(([name, value]) => {
+                    const input = document.createElement("input");
+                    input.type = "hidden";
+                    input.name = name;
+                    input.value = value;
+                    donnees.appendChild(input);
+                });
+            });
+        });
+        form.appendChild(donnees);
+    });
+})();
+</script>
+</div>
+    <script th:src="@{/js/app.js(v=8)}"></script>
+</body>
+</html>

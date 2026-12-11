@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org" data-bs-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title th:text="${stock.id == null ? 'Ajouter un stock' : 'Modifier le stock'}"></title>
+    <link rel="stylesheet" th:href="@{/webjars/bootstrap/5.3.8/css/bootstrap.min.css}">
+    <link rel="stylesheet" th:href="@{/webjars/bootstrap-icons/1.13.2/font/bootstrap-icons.min.css}">
+    <link rel="stylesheet" th:href="@{/css/app.css(v=8)}">
+</head>
+<body>
+<div th:replace="~{fragments/navigation :: topbar}"></div>
+<div class="erp-workspace">
+
+<h1 th:text="${stock.id == null ? 'Ajouter un stock' : 'Modifier le stock'}"></h1>
+<form th:action="${stock.id == null ? '/stocks' : '/stocks/' + stock.id}" method="post">
+    <p>
+        <label>Produit
+            <select name="produit.id" required>
+                <option th:each="produit : ${produits}"
+                        th:value="${produit.id}"
+                        th:text="${produit.libelle}"
+                        th:selected="${stock.produit != null and stock.produit.id == produit.id}">
+                </option>
+            </select>
+        </label>
+    </p>
+    <p>
+        <label>Département
+            <select name="departement.id" required>
+                <option th:each="departement : ${departements}"
+                        th:value="${departement.id}"
+                        th:text="${departement.libelle}"
+                        th:selected="${stock.departement != null and stock.departement.id == departement.id}">
+                </option>
+            </select>
+        </label>
+    </p>
+    <p><label>Quantité <input type="number" name="quantite" min="0" th:value="${stock.quantite}" required></label></p>
+    <p><label>Stock minimum <input type="number" name="stockMinimum" min="0" th:value="${stock.stockMinimum}" required></label></p>
+    <button type="submit">Enregistrer</button>
+    <a th:href="@{/stocks}">Annuler</a>
+</form>
+</div>
+    <script th:src="@{/js/app.js(v=8)}"></script>
+</body>
+</html>

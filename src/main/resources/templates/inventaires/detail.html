@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org" data-bs-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title th:text="'Détail inventaire ' + ${inventaire.reference}">Détail inventaire</title>
+    <link rel="stylesheet" th:href="@{/webjars/bootstrap/5.3.8/css/bootstrap.min.css}">
+    <link rel="stylesheet" th:href="@{/webjars/bootstrap-icons/1.13.2/font/bootstrap-icons.min.css}">
+    <link rel="stylesheet" th:href="@{/css/app.css(v=8)}">
+</head>
+<body>
+<div th:replace="~{fragments/navigation :: topbar}"></div>
+<div class="erp-workspace">
+
+  <header>
+    <div>
+      <a th:href="@{/inventaires}"><i class="bi bi-arrow-left"></i> Retour à la liste</a>
+      <h1 th:text="'Inventaire ' + ${inventaire.reference}">Inventaire</h1>
+    </div>
+    <span class="status" th:text="${inventaire.statut}">EN_COURS</span>
+  </header>
+
+  <section class="card" aria-labelledby="infos-title">
+    <h2 id="infos-title">Informations générales</h2>
+    <div class="info-grid">
+      <div>
+        <span class="label">Référence</span>
+        <strong th:text="${inventaire.reference}">INV-0001</strong>
+      </div>
+      <div>
+        <span class="label">Département</span>
+        <strong th:text="${inventaire.departement.libelle}">Département</strong>
+      </div>
+      <div>
+        <span class="label">Responsable</span>
+        <strong th:text="${inventaire.utilisateur != null ? inventaire.utilisateur.login : '—'}">—</strong>
+      </div>
+      <div>
+        <span class="label">Date d'inventaire</span>
+        <strong th:text="${inventaire.dateInventaire != null ? #temporals.format(inventaire.dateInventaire, 'dd/MM/yyyy HH:mm') : '—'}">—</strong>
+      </div>
+    </div>
+    <p>
+      <span class="label">Observation</span>
+      <span th:text="${inventaire.observation != null and !inventaire.observation.isBlank() ? inventaire.observation : 'Aucune observation'}">Observation</span>
+    </p>
+  </section>
+
+  <section class="card" aria-labelledby="details-title">
+    <h2 id="details-title">Produits comptés</h2>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Produit</th>
+            <th>Quantité théorique</th>
+            <th>Quantité physique</th>
+            <th>Écart</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr th:each="detail : ${details}">
+            <td th:text="${detail.produitLibelle}">Produit</td>
+            <td th:text="${detail.quantiteTheorique}">0</td>
+            <td th:text="${detail.quantitePhysique}">0</td>
+            <td th:text="${detail.ecart}"
+                th:classappend="${detail.ecart > 0 ? 'positive' : (detail.ecart < 0 ? 'negative' : '')}">0</td>
+          </tr>
+          <tr th:if="${#lists.isEmpty(details)}">
+            <td colspan="4">Aucun produit enregistré pour cet inventaire.</td>
+          </tr>
+        </tbody>
+        <tfoot>
+          <tr>
+            <th colspan="2">Total des quantités physiques</th>
+            <th th:text="${totalPhysique}">0</th>
+            <th></th>
+          </tr>
+        </tfoot>
+      </table>
+    </div>
+  </section>
+
+  <div class="actions">
+    <a class="button secondary" th:href="@{/inventaires}">Retour</a>
+    <a class="button" th:if="${inventaire.statut == 'EN_COURS'}"
+       th:href="@{/inventaires/{id}/edit(id=${inventaire.id})}">Modifier l'inventaire</a>
+    <form th:if="${inventaire.statut == 'EN_COURS'}"
+          th:action="@{/inventaires/{id}/valider(id=${inventaire.id})}"
+          method="post"
+          onsubmit="return confirm('La validation appliquera les écarts au stock et créera les mouvements correspondants. Cette action est irréversible. Continuer ?')">
+      <button class="button" type="submit">Valider et réajuster le stock</button>
+    </form>
+  </div>
+</div>
+    <script th:src="@{/js/app.js(v=8)}"></script>
+</body>
+</html>

@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org" data-bs-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Gestion des employés</title>
+    <link rel="stylesheet" th:href="@{/webjars/bootstrap/5.3.8/css/bootstrap.min.css}">
+    <link rel="stylesheet" th:href="@{/webjars/bootstrap-icons/1.13.2/font/bootstrap-icons.min.css}">
+    <link rel="stylesheet" th:href="@{/css/app.css(v=8)}">
+</head>
+<body>
+<div th:replace="~{fragments/navigation :: topbar}"></div>
+<div class="erp-workspace">
+
+<h1>Gestion des employés</h1>
+<p><a th:href="@{/admin}">Retour au tableau de bord</a></p>
+<p><a th:href="@{/employes/new}">Créer un employé</a></p>
+
+<table>
+    <thead>
+    <tr>
+        <th>Matricule</th>
+        <th>Nom</th>
+        <th>Prénom</th>
+        <th>Courriel</th>
+        <th>Téléphone</th>
+        <th>Compte utilisateur</th>
+        <th>Statut</th>
+        <th>Date d’embauche</th>
+        <th>Actions</th>
+    </tr>
+    </thead>
+    <tbody>
+    <tr th:each="employe : ${employes}">
+        <td th:text="${employe.matricule}"></td>
+        <td th:text="${employe.nom}"></td>
+        <td th:text="${employe.prenom}"></td>
+        <td th:text="${employe.email != null ? employe.email : '-'}"></td>
+        <td th:text="${employe.telephone != null ? employe.telephone : '-'}"></td>
+        <td th:text="${employe.utilisateur != null ? employe.utilisateur.login : '-'}"></td>
+        <td th:text="${statutsEmployes[employe.statutId]}"></td>
+        <td th:text="${employe.dateEmbauche != null ? employe.dateEmbauche : '-'}"></td>
+        <td>
+            <a th:href="@{/employes/{id}/edit(id=${employe.id})}">Modifier</a>
+            <form th:action="@{/employes/{id}/delete(id=${employe.id})}"
+                  method="post" style="display:inline"
+                  onsubmit="return confirm('Supprimer cet employé ?')">
+                <button type="submit">Supprimer</button>
+            </form>
+        </td>
+    </tr>
+    <tr th:if="${#lists.isEmpty(employes)}">
+        <td colspan="9">Aucun employé enregistré.</td>
+    </tr>
+    </tbody>
+</table>
+</div>
+    <script th:src="@{/js/app.js(v=8)}"></script>
+</body>
+</html>

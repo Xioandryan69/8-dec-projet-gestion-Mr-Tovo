@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org" data-bs-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title th:text="'Modifier l’inventaire ' + ${inventaire.reference}">Modifier l'inventaire</title>
+    <link rel="stylesheet" th:href="@{/webjars/bootstrap/5.3.8/css/bootstrap.min.css}">
+    <link rel="stylesheet" th:href="@{/webjars/bootstrap-icons/1.13.2/font/bootstrap-icons.min.css}">
+    <link rel="stylesheet" th:href="@{/css/app.css(v=8)}">
+</head>
+<body>
+<div th:replace="~{fragments/navigation :: topbar}"></div>
+<div class="erp-workspace">
+
+  <header>
+    <a th:href="@{/inventaires/{id}(id=${inventaire.id})}"><i class="bi bi-arrow-left"></i> Retour au détail</a>
+    <h1 th:text="'Modifier l’inventaire ' + ${inventaire.reference}">Modifier l'inventaire</h1>
+  </header>
+
+  <form th:action="@{/inventaires/{id}(id=${inventaire.id})}"
+        th:object="${inventaire}" method="post" id="form-inventaire">
+    <section class="card" aria-labelledby="infos-title">
+      <h2 id="infos-title">Informations générales</h2>
+      <div class="form-grid">
+        <label for="reference">Référence
+          <input id="reference" type="text" th:field="*{reference}" maxlength="100" required>
+        </label>
+        <label for="departement">Département
+          <select id="departement" th:field="*{departement.id}" required>
+            <option value="">-- Choisir un département --</option>
+            <option th:each="departement : ${departements}"
+                    th:value="${departement.id}"
+                    th:text="${departement.libelle}"></option>
+          </select>
+        </label>
+        <div>
+          <span class="note">Statut</span>
+          <p><strong th:text="*{statut}">EN_COURS</strong></p>
+        </div>
+      </div>
+      <p>
+        <label for="observation">Observation
+          <textarea id="observation" th:field="*{observation}" rows="3"></textarea>
+        </label>
+      </p>
+    </section>
+
+    <section class="card" aria-labelledby="produits-title">
+      <h2 id="produits-title">Produits comptés</h2>
+      <p class="note">Les quantités théoriques proviennent du stock du département sélectionné.</p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Produit</th>
+              <th>Quantité théorique</th>
+              <th>Quantité physique</th>
+              <th>Écart</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="lignes-details"></tbody>
+          <tfoot>
+            <tr>
+              <th colspan="2">Total physique</th>
+              <th id="total-physique">0</th>
+              <th colspan="2"></th>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+      <p><button type="button" id="ajouter-ligne">+ Ajouter un produit</button></p>
+    </section>
+
+    <div class="actions">
+      <a class="button secondary" th:href="@{/inventaires/{id}(id=${inventaire.id})}">Annuler</a>
+      <button class="button" type="submit">Enregistrer les modifications</button>
+    </div>
+  </form>
+
+  <script th:inline="javascript">
+    const stocksParDepartement = /*[[${produitsParDepartement}]]*/ {};
+    const detailsInitiaux = /*[[${details}]]*/ [];
+    const departement = document.getElementById('departement');
+    const tbody = document.getElementById('lignes-details');
+
+    function produitsDisponibles() {
+      return (stocksParDepartement[departement.value] || []);
+    }
+
+    function recalculer() {
+      let total = 0;
+      tbody.querySelectorAll('tr').forEach(ligne => {
+        const input = ligne.querySelector('.quantite-physique');
+        const select = ligne.querySelector('.produit');
+        const theorique = Number(select.selectedOptions[0]?.dataset.quantite || 0);
+        const physique = Number(input.value || 0);
+        ligne.querySelector('.ecart').textContent = input.value === '' ? '—' : physique - theorique;
+        total += physique;
+      });
+      document.getElementById('total-physique').textContent = total;
+    }
+
+    function ajouterLigne(detail = null) {
+      const produits = produitsDisponibles();
+      if (!departement.value || !produits.length) {
+        alert('Choisissez un département avec des produits en stock.');
+        return;
+      }
+
+      const tr = document.createElement('tr');
+      const tdProduit = document.createElement('td');
+      const select = document.createElement('select');
+      select.className = 'produit';
+      select.name = 'produitIds';
+      select.required = true;
+
+      const placeholder = document.createElement('option');
+      placeholder.value = '';
+      placeholder.textContent = '-- Produit --';
+      select.appendChild(placeholder);
+
+      produits.forEach(produit => {
+        const option = document.createElement('option');
+        option.value = produit.id;
+        option.textContent = produit.libelle;
+        option.dataset.quantite = produit.quantite;
+        option.selected = detail && Number(detail.produitId) === Number(produit.id);
+        select.appendChild(option);
+      });
+      tdProduit.appendChild(select);
+      tr.appendChild(tdProduit);
+
+      const tdTheorique = document.createElement('td');
+      tdTheorique.textContent = '—';
+      tr.appendChild(tdTheorique);
+      select.addEventListener('change', () => {
+        tdTheorique.textContent = select.selectedOptions[0]?.dataset.quantite ?? '—';
+        recalculer();
+      });
+
+      const tdPhysique = document.createElement('td');
+      const input = document.createElement('input');
+      input.type = 'number';
+      input.min = '0';
+      input.required = true;
+      input.name = 'quantitesPhysiques';
+      input.className = 'quantite-physique';
+      input.value = detail ? detail.quantitePhysique : '0';
+      input.addEventListener('input', recalculer);
+      tdPhysique.appendChild(input);
+      tr.appendChild(tdPhysique);
+
+      const tdEcart = document.createElement('td');
+      tdEcart.className = 'ecart';
+      tdEcart.textContent = '—';
+      tr.appendChild(tdEcart);
+
+      const tdAction = document.createElement('td');
+      const supprimer = document.createElement('button');
+      supprimer.type = 'button';
+      supprimer.textContent = 'Retirer';
+      supprimer.addEventListener('click', () => {
+        tr.remove();
+        recalculer();
+      });
+      tdAction.appendChild(supprimer);
+      tr.appendChild(tdAction);
+
+      tbody.appendChild(tr);
+      if (detail) {
+        tdTheorique.textContent = detail.quantiteTheorique;
+      }
+      select.dispatchEvent(new Event('change'));
+      recalculer();
+    }
+
+    document.getElementById('ajouter-ligne').addEventListener('click', () => ajouterLigne());
+    departement.addEventListener('change', () => {
+      tbody.innerHTML = '';
+      recalculer();
+    });
+    detailsInitiaux.forEach(ajouterLigne);
+  </script>
+</div>
+    <script th:src="@{/js/app.js(v=8)}"></script>
+</body>
+</html>

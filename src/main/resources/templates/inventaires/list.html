@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org" data-bs-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Inventaires - Gestion de stock</title>
+    <link rel="stylesheet" th:href="@{/webjars/bootstrap/5.3.8/css/bootstrap.min.css}">
+    <link rel="stylesheet" th:href="@{/webjars/bootstrap-icons/1.13.2/font/bootstrap-icons.min.css}">
+    <link rel="stylesheet" th:href="@{/css/app.css(v=8)}">
+</head>
+<body>
+<div th:replace="~{fragments/navigation :: topbar}"></div>
+<div class="erp-workspace">
+
+
+  <header>
+    <h1>Inventaires</h1>
+    <a th:href="@{/inventaires/new}">Nouvel inventaire</a>
+  </header>
+
+  <hr>
+
+  <section>
+    <p>
+      <i class="bi bi-info-circle" aria-hidden="true"></i> <strong>Rappel :</strong> un inventaire compare le stock théorique (système)
+      au stock physique (compté). La validation <strong>écrase</strong> le stock
+      théorique par le stock physique — elle est <strong>irréversible</strong>.
+    </p>
+  </section>
+
+  <hr>
+
+  <section>
+    <h2>Filtres</h2>
+    <form method="GET" th:action="@{/inventaires}">
+      <div>
+        <label for="filtre_statut">Statut :</label>
+        <select id="filtre_statut" name="statut">
+          <option value="">-- Tous --</option>
+          <option value="EN_COURS">En cours</option>
+          <option value="VALIDE">Validé</option>
+          <option value="ANNULE">Annulé</option>
+        </select>
+      </div>
+
+      <div>
+        <label for="filtre_departement">Département :</label>
+        <select id="filtre_departement" name="departement">
+          <option value="">-- Tous --</option>
+          <option th:each="departement : ${departements}"
+                  th:value="${departement.id}"
+                  th:text="${departement.libelle}">Département</option>
+        </select>
+      </div>
+
+      <div>
+        <label for="filtre_date_debut">Date début :</label>
+        <input type="date" id="filtre_date_debut" name="date_debut">
+      </div>
+      <div>
+        <label for="filtre_date_fin">Date fin :</label>
+        <input type="date" id="filtre_date_fin" name="date_fin">
+      </div>
+      <div>
+        <label for="filtre_recherche">Recherche :</label>
+        <input type="text" id="filtre_recherche" name="q"
+               placeholder="Référence de l'inventaire...">
+      </div>
+      <div>
+        <button type="submit">Filtrer</button>
+        <a class="button secondary" th:href="@{/inventaires}">Réinitialiser</a>
+      </div>
+    </form>
+  </section>
+
+  <hr>
+
+  <section>
+    <h2>Liste des inventaires</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Référence</th>
+          <th>Département</th>
+          <th>Utilisateur</th>
+          <th>Date d'inventaire</th>
+          <th>Observation</th>
+          <th>Statut</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr th:each="inventaire : ${inventaires}">
+          <td th:text="${inventaire.id}">1</td>
+          <td th:text="${inventaire.reference}">INV-0001</td>
+          <td th:text="${inventaire.departement.libelle}">Département</td>
+          <td th:text="${inventaire.utilisateur != null ? inventaire.utilisateur.login : '—'}">—</td>
+          <td th:text="${inventaire.dateInventaire != null ? #temporals.format(inventaire.dateInventaire, 'yyyy-MM-dd HH:mm') : '—'}">—</td>
+          <td th:text="${inventaire.observation != null and !inventaire.observation.isEmpty() ? inventaire.observation : '—'}">—</td>
+          <td th:text="${inventaire.statut}">EN_COURS</td>
+          <td>
+            <a th:href="@{/inventaires/{id}(id=${inventaire.id})}">Voir</a>
+            <a th:href="@{/inventaires/{id}/edit(id=${inventaire.id})}">Modifier</a>
+            <form th:if="${inventaire.statut == 'EN_COURS'}"
+                  method="post"
+                  th:action="@{/inventaires/{id}/delete(id=${inventaire.id})}"
+                  style="display: inline;"
+                  onsubmit="return confirm('Supprimer cet inventaire en cours ? La saisie sera perdue.')">
+              <button type="submit">Supprimer</button>
+            </form>
+          </td>
+        </tr>
+        <tr th:if="${#lists.isEmpty(inventaires)}">
+          <td colspan="8">Aucun inventaire enregistré.</td>
+        </tr>
+      </tbody>
+    </table>
+  </section>
+
+  <hr>
+
+  <footer>
+    <p>Total : <span th:text="${#lists.size(inventaires)}">0</span> inventaire(s)</p>
+  </footer>
+
+</div>
+    <script th:src="@{/js/app.js(v=8)}"></script>
+</body>
+</html>

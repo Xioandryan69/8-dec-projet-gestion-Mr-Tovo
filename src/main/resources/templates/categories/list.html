@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org" data-bs-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Catégories - Gestion de stock</title>
+    <link rel="stylesheet" th:href="@{/webjars/bootstrap/5.3.8/css/bootstrap.min.css}">
+    <link rel="stylesheet" th:href="@{/webjars/bootstrap-icons/1.13.2/font/bootstrap-icons.min.css}">
+    <link rel="stylesheet" th:href="@{/css/app.css(v=8)}">
+</head>
+<body>
+<div th:replace="~{fragments/navigation :: topbar}"></div>
+<div class="erp-workspace">
+
+  <header>
+    <h1>Liste des catégories</h1>
+    <a th:href="@{/categories/new}">Ajouter une catégorie</a>
+  </header>
+
+  <hr>
+
+  <section>
+    <label for="recherche">Rechercher :</label>
+    <input type="search" id="recherche" placeholder="Nom de la catégorie...">
+  </section>
+
+  <hr>
+
+  <section>
+    <h2>Catégories enregistrées</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Libellé</th>
+          <th>Description</th>
+          <th>Statut</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody id="table-categories">
+        <tr class="category-row" th:each="categorie : ${categories}">
+          <td th:text="${categorie.id}"></td>
+          <td th:text="${categorie.libelle}"></td>
+          <td th:text="${categorie.description ?: '—'}"></td>
+          <td th:text="${categorie.statut ? 'Actif' : 'Inactif'}"></td>
+          <td>
+            <a th:href="@{/categories/{id}/edit(id=${categorie.id})}">Modifier</a>
+            <form th:action="@{/categories/{id}/delete(id=${categorie.id})}"
+                  method="post"
+                  style="display:inline"
+                  onsubmit="return confirm('Supprimer cette catégorie ?')">
+              <button type="submit">Supprimer</button>
+            </form>
+          </td>
+        </tr>
+        <tr th:if="${#lists.isEmpty(categories)}">
+          <td colspan="5">Aucune catégorie enregistrée.</td>
+        </tr>
+      </tbody>
+    </table>
+  </section>
+
+  <hr>
+
+  <footer>
+    <p>Total : <span th:text="${#lists.size(categories)}">0</span> catégories</p>
+  </footer>
+
+  <script>
+    const recherche = document.getElementById('recherche');
+    recherche.addEventListener('input', () => {
+      const valeur = recherche.value.toLowerCase();
+      document.querySelectorAll('.category-row').forEach(ligne => {
+        ligne.hidden = !ligne.textContent.toLowerCase().includes(valeur);
+      });
+    });
+  </script>
+</div>
+    <script th:src="@{/js/app.js(v=8)}"></script>
+</body>
+</html>

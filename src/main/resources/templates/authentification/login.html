@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="fr" data-bs-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Connexion | Gestion Entreprise</title>
+    <link rel="stylesheet" th:href="@{/webjars/bootstrap/5.3.8/css/bootstrap.min.css}">
+    <link rel="stylesheet" th:href="@{/webjars/bootstrap-icons/1.13.2/font/bootstrap-icons.min.css}">
+    <link rel="stylesheet" th:href="@{/css/app.css(v=8)}">
+</head>
+<body class="login-screen">
+    <div class="login-bg" aria-hidden="true"></div>
+    <div class="login-glow g1" aria-hidden="true"></div>
+    <div class="login-glow g2" aria-hidden="true"></div>
+
+    <main>
+        <section class="login-card">
+            <div class="login-logo" aria-hidden="true">O</div>
+            <h1>Connexion</h1>
+            <p class="login-sub">Gestion des ressources de l'entreprise</p>
+
+            <div th:if="${errorMessage}" class="login-alert" role="alert">
+                <i class="bi bi-exclamation-circle" aria-hidden="true"></i>
+                <span th:text="${errorMessage}"></span>
+            </div>
+
+            <div th:if="${logoutMessage}" class="login-alert ok" role="status">
+                <i class="bi bi-check-circle" aria-hidden="true"></i>
+                <span th:text="${logoutMessage}"></span>
+            </div>
+
+            <form th:action="@{/login}" method="post">
+                <div class="stagger">
+                    <label for="username">Nom d'utilisateur</label>
+                    <div class="login-field">
+                        <i class="bi bi-person" aria-hidden="true"></i>
+                        <input type="text" id="username" name="login"
+                               placeholder="Votre identifiant" autocomplete="username" required autofocus>
+                    </div>
+                </div>
+
+                <div class="stagger">
+                    <label for="password">Mot de passe</label>
+                    <div class="login-field">
+                        <i class="bi bi-lock" aria-hidden="true"></i>
+                        <input type="password" id="password" name="motDePasse"
+                               placeholder="Votre mot de passe" autocomplete="current-password" required>
+                    </div>
+                </div>
+
+                <button type="submit" class="stagger">
+                    <span>Se connecter</span>
+                    <i class="bi bi-arrow-right" aria-hidden="true"></i>
+                </button>
+            </form>
+        </section>
+    </main>
+
+    <script th:src="@{/webjars/bootstrap/5.3.8/js/bootstrap.bundle.min.js}"></script>
+</body>
+</html>

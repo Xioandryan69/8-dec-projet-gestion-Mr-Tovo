@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org" data-bs-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Contrôle de réception</title>
+    <link rel="stylesheet" th:href="@{/webjars/bootstrap/5.3.8/css/bootstrap.min.css}">
+    <link rel="stylesheet" th:href="@{/webjars/bootstrap-icons/1.13.2/font/bootstrap-icons.min.css}">
+    <link rel="stylesheet" th:href="@{/css/app.css(v=8)}">
+</head>
+<body>
+<div th:replace="~{fragments/navigation :: topbar}"></div>
+<div class="erp-workspace">
+
+<header>
+    <div>
+        <a class="head-back" th:href="@{/bons-livraison/{id}(id=${bonLivraison.id})}"><i class="bi bi-arrow-left" aria-hidden="true"></i> Bon de livraison</a>
+        <h1 th:text="${bonReceptionForm.id == null ? 'Contrôle de réception' : 'Modifier le contrôle de réception'}"></h1>
+        <p>Livraison <strong th:text="${bonLivraison.reference}"></strong> —
+            Fournisseur <strong th:text="${bonLivraison.bonCommande.fournisseur.nom}"></strong></p>
+    </div>
+</header>
+
+<div class="messages" th:if="${erreur != null}">
+    <p class="erreur" th:text="${erreur}" role="alert"></p>
+</div>
+
+<div th:replace="~{fragments/circuit :: etapes('done', 'done', 'current', 'pending', 'none')}"></div>
+
+<section aria-labelledby="form-title">
+    <h2 id="form-title">Contrôle des quantités</h2>
+    <form th:action="@{/bons-reception}" th:object="${bonReceptionForm}" method="post">
+        <input type="hidden" th:field="*{id}">
+        <input type="hidden" th:field="*{bonLivraisonId}">
+
+        <div class="hint">
+            <i class="bi bi-info-circle" aria-hidden="true"></i>
+            <p>Saisissez les quantités conformes réellement reçues. Entrez 0 pour une ligne refusée.
+                Toute différence avec la quantité livrée doit être expliquée par un motif détaillé ou général.</p>
+        </div>
+
+        <div>
+            <label for="dateArrive">Date d'arrivée</label>
+            <input id="dateArrive" type="date" th:field="*{dateArrive}" required>
+        </div>
+        <div class="full">
+            <label for="motifGeneral">Motif général en cas d'anomalie</label>
+            <textarea id="motifGeneral" th:field="*{motifGeneral}" rows="3" placeholder="Ex : cartons abîmés à l'arrivée"></textarea>
+        </div>
+
+        <div class="table-responsive full">
+            <table>
+                <thead>
+                <tr>
+                    <th>Produit</th>
+                    <th class="num">Quantité livrée</th>
+                    <th class="num">Quantité conforme reçue</th>
+                    <th>Motif de l'écart / défaut</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="ligne, iter : ${bonReceptionForm.lignes}">
+                    <td>
+                        <span th:text="${ligne.produit}"></span>
+                        <input type="hidden" th:field="*{lignes[__${iter.index}__].produitId}">
+                    </td>
+                    <td class="num" th:text="${ligne.quantiteLivree}"></td>
+                    <td class="num">
+                        <input type="number" min="0" step="1" required
+                               th:field="*{lignes[__${iter.index}__].quantiteRecu}">
+                    </td>
+                    <td><input type="text" placeholder="Motif (si écart)" th:field="*{lignes[__${iter.index}__].motifDetail}"></td>
+                </tr>
+                <tr class="empty-row" th:if="${#lists.isEmpty(bonReceptionForm.lignes)}">
+                    <td colspan="4">Aucune ligne à contrôler.</td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <button type="submit"><i class="bi bi-save" aria-hidden="true"></i> Enregistrer le brouillon</button>
+        <a th:href="@{/bons-livraison/{id}(id=${bonLivraison.id})}">Annuler</a>
+    </form>
+</section>
+</div>
+<script th:src="@{/js/app.js(v=8)}"></script>
+</body>
+</html>

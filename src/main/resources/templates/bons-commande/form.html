@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org" data-bs-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Bon de commande</title>
+    <link rel="stylesheet" th:href="@{/webjars/bootstrap/5.3.8/css/bootstrap.min.css}">
+    <link rel="stylesheet" th:href="@{/webjars/bootstrap-icons/1.13.2/font/bootstrap-icons.min.css}">
+    <link rel="stylesheet" th:href="@{/css/app.css(v=8)}">
+</head>
+<body>
+<div th:replace="~{fragments/navigation :: topbar}"></div>
+<div class="erp-workspace">
+
+<h1 th:if="${bonCommandeApercu != null}">Créer le bon de commande depuis l'offre retenue</h1>
+<h1 th:if="${bonCommandeApercu == null and bonCommandeForm.id == null}">Nouveau bon de commande</h1>
+<h1 th:if="${bonCommandeApercu == null and bonCommandeForm.id != null}">Modifier le brouillon</h1>
+
+<p th:if="${erreur != null}" th:text="${erreur}" role="alert"></p>
+
+<section th:if="${bonCommandeApercu != null}">
+    <p>Cette commande reprend les quantités demandées et les prix de l'offre retenue.</p>
+    <p>
+        Demande <strong th:text="${bonCommandeApercu.demandeAchat.id}"></strong> —
+        Fournisseur <strong th:text="${bonCommandeApercu.fournisseur.nom}"></strong>
+    </p>
+    <table>
+        <thead>
+        <tr><th>Produit</th><th>Quantité commandée</th><th>Prix unitaire</th><th>Montant</th></tr>
+        </thead>
+        <tbody>
+        <tr th:each="ligne : ${bonCommandeApercu.details}">
+            <td th:text="${ligne.produit.libelle}"></td>
+            <td th:text="${ligne.quantiteCommandee}"></td>
+            <td th:text="${ligne.prixUnitaire}"></td>
+            <td th:text="${ligne.quantiteCommandee.multiply(ligne.prixUnitaire)}"></td>
+        </tr>
+        </tbody>
+    </table>
+    <p><strong>Total : </strong><span th:text="${bonCommandeApercu.montantTotal}"></span></p>
+    <form th:action="@{/bons-commande}" method="post">
+        <input type="hidden" name="reponseId" th:value="${reponseId}">
+        <button type="submit">Créer le brouillon</button>
+    </form>
+</section>
+
+<section th:if="${bonCommandeApercu == null}">
+    <form method="get" th:action="@{/bons-commande/nouveau}">
+        <label for="demandeSelection">Demande validée</label>
+        <select id="demandeSelection" name="demandeId" required onchange="this.form.submit()">
+            <option value="">Sélectionner une demande</option>
+            <option th:each="demande : ${demandes}"
+                    th:value="${demande.id}"
+                    th:text="${'#' + demande.id + ' — ' + demande.motif}"
+                    th:selected="${bonCommandeForm.demandeId != null and demande.id == bonCommandeForm.demandeId}">
+            </option>
+        </select>
+        <noscript><button type="submit">Charger les produits</button></noscript>
+    </form>
+
+    <form th:action="@{/bons-commande}" th:object="${bonCommandeForm}" method="post">
+        <input type="hidden" th:field="*{id}">
+        <input type="hidden" th:field="*{demandeId}">
+
+        <div th:if="${bonCommandeForm.id != null}">
+            <p>Demande <strong th:text="${demandeSelectionnee.id}"></strong></p>
+            <input type="hidden" th:field="*{fournisseurId}">
+            <p>Fournisseur <strong th:text="${fournisseurSelectionne != null ? fournisseurSelectionne.nom : '—'}"></strong></p>
+        </div>
+        <label th:if="${bonCommandeForm.id == null}" for="fournisseur">Fournisseur</label>
+        <select th:if="${bonCommandeForm.id == null}" id="fournisseur" th:field="*{fournisseurId}" required>
+            <option value="">Sélectionner un fournisseur</option>
+            <option th:each="fournisseur : ${fournisseurs}"
+                    th:value="${fournisseur.id}"
+                    th:text="${fournisseur.nom}"></option>
+        </select>
+
+        <section id="groq-suggestion" th:if="${analyseIA != null}" aria-live="polite">
+            <h2>Suggestion Groq pour le fournisseur sélectionné</h2>
+            <p id="groq-selection-message">Sélectionnez un fournisseur pour afficher son évaluation.</p>
+            <article class="groq-fournisseur"
+                     th:each="resultat : ${analyseIA.resultats}"
+                     th:attr="data-fournisseur-id=${resultat.fournisseurId}"
+                     hidden>
+                <h3>
+                    Rang <span th:text="${resultat.rang}"></span> —
+                    <span th:text="${resultat.nomFournisseur}"></span>
+                </h3>
+                <p><strong>Score IA :</strong> <span th:text="${resultat.scoreTotal + ' / 100'}"></span></p>
+                <p th:text="${resultat.justification}"></p>
+                <p><strong>Avantages et avertissements</strong></p>
+                <ul>
+                    <li th:each="avantage : ${resultat.avantages}" th:text="${avantage}"></li>
+                    <li th:each="avertissement : ${resultat.avertissements}"
+                        th:text="${avertissement}"></li>
+                </ul>
+                <div th:each="critere : ${resultat.criteres}">
+                    <strong th:text="${critere.libelle + ' — ' + critere.score + ' / 100'}"></strong>
+                    <p th:text="${critere.analyse}"></p>
+                </div>
+            </article>
+            <p th:if="${#lists.isEmpty(analyseIA.resultats)}">
+                L’analyse Groq ne contient aucune évaluation de fournisseur.
+            </p>
+            <p><strong>Synthèse de l’analyse :</strong> <span th:text="${analyseIA.synthese}"></span></p>
+        </section>
+        <p th:if="${bonCommandeForm.demandeId != null and analyseIA == null}">
+            Aucune analyse Groq n’est disponible pour cette demande.
+            <a th:href="@{/fournisseurs/comparaison/{id}(id=${bonCommandeForm.demandeId})}">
+                Analyser les offres
+            </a>
+        </p>
+
+        <label for="dateCommande">Date de commande</label>
+        <input id="dateCommande" type="date" th:field="*{dateCommande}" required>
+        <label for="dateArriver">Date d'arrivée prévue</label>
+        <input id="dateArriver" type="date" th:field="*{dateArriver}">
+        <label for="observation">Observation</label>
+        <textarea id="observation" th:field="*{observation}"></textarea>
+
+        <h2>Produits de la demande</h2>
+        <table>
+            <thead>
+            <tr><th>Inclure</th><th>Produit</th><th>Demandé</th><th>Quantité commandée</th><th>Prix unitaire</th></tr>
+            </thead>
+            <tbody>
+            <tr th:each="ligne, iter : ${lignesDemande}">
+                <td>
+                    <input type="hidden"
+                           th:field="*{lignes[__${iter.index}__].produitId}">
+                    <input type="checkbox"
+                           th:field="*{lignes[__${iter.index}__].selectionnee}">
+                </td>
+                <td th:text="${ligne.produit.libelle}"></td>
+                <td th:text="${ligne.quantite}"></td>
+                <td>
+                    <input type="number" min="1" step="1"
+                           th:field="*{lignes[__${iter.index}__].quantite}">
+                </td>
+                <td>
+                    <input type="number" min="0" step="0.01"
+                           th:field="*{lignes[__${iter.index}__].prixUnitaire}">
+                </td>
+            </tr>
+            <tr th:if="${#lists.isEmpty(lignesDemande)}">
+                <td colspan="5">Choisissez une demande validée pour afficher ses produits.</td>
+            </tr>
+            </tbody>
+        </table>
+        <button type="submit">Enregistrer le brouillon</button>
+    </form>
+</section>
+
+<p><a th:href="@{/bons-commande}">Retour aux bons de commande</a></p>
+<script th:if="${analyseIA != null}">
+    const fournisseurSelect = document.getElementById('fournisseur');
+    const suggestionArticles = document.querySelectorAll('.groq-fournisseur');
+    const selectionMessage = document.getElementById('groq-selection-message');
+
+    function afficherSuggestionGroq() {
+        const fournisseurId = fournisseurSelect
+            ? fournisseurSelect.value
+            : document.querySelector('input[name="fournisseurId"]')?.value;
+        let suggestionTrouvee = false;
+
+        suggestionArticles.forEach((article) => {
+            const correspond = article.dataset.fournisseurId === fournisseurId;
+            article.hidden = !correspond;
+            suggestionTrouvee = suggestionTrouvee || correspond;
+        });
+
+        selectionMessage.hidden = suggestionTrouvee;
+        if (!suggestionTrouvee && fournisseurId) {
+            selectionMessage.textContent = 'Aucune suggestion Groq enregistrée pour ce fournisseur.';
+            selectionMessage.hidden = false;
+        }
+    }
+
+    fournisseurSelect?.addEventListener('change', afficherSuggestionGroq);
+    afficherSuggestionGroq();
+</script>
+</div>
+    <script th:src="@{/js/app.js(v=8)}"></script>
+</body>
+</html>

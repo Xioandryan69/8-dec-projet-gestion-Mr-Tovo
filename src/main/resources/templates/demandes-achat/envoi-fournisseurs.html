@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org" data-bs-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Envoi aux fournisseurs</title>
+    <link rel="stylesheet" th:href="@{/webjars/bootstrap/5.3.8/css/bootstrap.min.css}">
+    <link rel="stylesheet" th:href="@{/webjars/bootstrap-icons/1.13.2/font/bootstrap-icons.min.css}">
+    <link rel="stylesheet" th:href="@{/css/app.css(v=8)}">
+</head>
+<body>
+<div th:replace="~{fragments/navigation :: topbar}"></div>
+<div class="erp-workspace">
+
+<h1 th:text="'Demande #' + ${demande.id} + ' — Fournisseurs'"></h1>
+<p th:text="${demande.motif}"></p>
+
+<h2>Sélection pour envoi</h2>
+<form th:action="@{/demandes-achat/{id}/envoyer(id=${demande.id})}" method="post">
+    <h3>Produits demandés</h3>
+    <div th:each="ligne : ${demande.lignes}">
+        <label>
+            <input type="checkbox" name="ligneIds" th:value="${ligne.id}" checked>
+            <span th:text="${ligne.produit.libelle}"></span>
+            (<span th:text="${ligne.quantite}"></span>)
+        </label>
+        <span th:text="${ligne.produit.categorie != null ? 'Catégorie : ' + ligne.produit.categorie.libelle : 'Sans catégorie'}"></span>
+    </div>
+
+    <h3>Fournisseurs</h3>
+    <div th:each="fournisseur : ${fournisseurs}">
+        <label>
+            <input type="checkbox" name="fournisseurIds" th:value="${fournisseur.id}"
+                   th:disabled="${fournisseursDejaSollicites.contains(fournisseur.id)}">
+            <strong th:text="${fournisseur.nom}"></strong>
+            - <span th:text="${fournisseur.email}"></span>
+            - <span th:text="${fournisseur.statutRisque}"></span>
+            <span th:if="${fournisseursDejaSollicites.contains(fournisseur.id)}">(déjà sollicité)</span>
+        </label>
+        <span th:each="lien : ${fournisseur.categories}">
+            [<span th:text="${lien.categorie.libelle}"></span>]
+        </span>
+    </div>
+    <button type="submit">Envoyer les demandes par email</button>
+</form>
+
+<h2>Historique des envois</h2>
+<table>
+    <thead>
+    <tr><th>Référence</th><th>Fournisseur</th><th>Statut envoi</th><th>Date</th><th>Réponse</th></tr>
+    </thead>
+    <tbody>
+    <tr th:each="envoi : ${envois}">
+        <td th:text="${envoi.reference}"></td>
+        <td th:text="${envoi.fournisseur.nom}"></td>
+        <td th:text="${envoi.statut}"></td>
+        <td th:text="${envoi.dateEnvoi}"></td>
+        <td>
+            <div th:with="reponse=${responses[envoi.id]}">
+                <span th:if="${reponse != null}"
+                      th:text="${reponse.statut}"
+                      th:id="${'reponse-' + reponse.id}">
+                </span>
+                <strong th:if="${envoi.statut == 'ECHEC'}"
+                        class="erreur">
+                    Échec de l'envoi par email. Veuillez réessayer.
+                </strong>
+                <form th:if="${envoi.statut == 'ECHEC' and reponse == null}"
+                      th:action="@{/demandes-achat/fournisseur-demandes/{id}/renvoyer(id=${envoi.id})}"
+                      method="post">
+                    <button type="submit">Renvoyer le courriel</button>
+                </form>
+                <form th:if="${reponse == null}"
+                      th:action="@{/demandes-achat/fournisseur-demandes/{id}/recevoir(id=${envoi.id})}"
+                      method="post" enctype="multipart/form-data">
+                    <a th:href="@{/demandes-achat/fournisseur-demandes/{id}/modele-reponse(id=${envoi.id})}">
+                        Télécharger le modèle Excel correspondant à cet envoi
+                    </a>
+                    <label>Modèle Excel complété
+                        <input type="file" name="fichierReponse" accept=".xlsx" required>
+                    </label>
+                    <label>Référence de la proforma
+                        <input name="pathDocument" placeholder="Facultatif">
+                    </label>
+                    <button type="submit">Importer la réponse Excel</button>
+                </form>
+                <a th:if="${reponse == null}"
+                   th:href="@{/demandes-achat/fournisseur-demandes/{id}/proforma(id=${envoi.id})}">
+                    Saisir la proforma directement
+                </a>
+                <form th:if="${reponse != null and reponse.statut == 'RECUE'}"
+                      th:action="@{/demandes-achat/reponses/{id}/valider(id=${reponse.id})}"
+                      method="post">
+                    <button type="submit" name="retenue" value="true">Valider / Retenir</button>
+                    <button type="submit" name="retenue" value="false">Rejeter</button>
+                </form>
+                <a th:if="${reponse != null and reponse.statut == 'RETENUE'}"
+                   th:href="@{/bons-commande/nouveau(reponseId=${reponse.id})}">
+                    Créer le Bon de Commande
+                </a>
+            </div>
+        </td>
+    </tr>
+    <tr th:if="${#lists.isEmpty(envois)}">
+        <td colspan="5">Aucun envoi effectué.</td>
+    </tr>
+    </tbody>
+</table>
+
+<p><a th:href="@{/demandes-achat/{id}(id=${demande.id})}">Retour à la demande</a></p>
+</div>
+    <script th:src="@{/js/app.js(v=8)}"></script>
+</body>
+</html>

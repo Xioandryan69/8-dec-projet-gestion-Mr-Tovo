@@ -1,7 +1,7 @@
 services:
   postgres:
     image: postgres:17
-    container_name: entreprise-postgres
+    container_name: stock-postgres
     restart: unless-stopped
 
     environment:
@@ -14,7 +14,7 @@ services:
 
     volumes:
       - postgres_data:/var/lib/postgresql/data
-      - ./tab.sql:/docker-entrypoint-initdb.d/01-table.sql:ro
+      - ./table.sql:/docker-entrypoint-initdb.d/01-table.sql:ro
       - ./data.sql:/docker-entrypoint-initdb.d/02-data.sql:ro
 
     healthcheck:

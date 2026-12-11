@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org" data-bs-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title th:text="'Bon de réception #' + ${bonReception.id}"></title>
+    <link rel="stylesheet" th:href="@{/webjars/bootstrap/5.3.8/css/bootstrap.min.css}">
+    <link rel="stylesheet" th:href="@{/webjars/bootstrap-icons/1.13.2/font/bootstrap-icons.min.css}">
+    <link rel="stylesheet" th:href="@{/css/app.css(v=8)}">
+</head>
+<body>
+<div th:replace="~{fragments/navigation :: topbar}"></div>
+<div class="erp-workspace">
+
+
+<div class="messages no-print" th:if="${succes != null or erreur != null}">
+    <p class="alert alert-success" th:if="${succes != null}" th:text="${succes}" role="status"></p>
+    <p class="erreur" th:if="${erreur != null}" th:text="${erreur}" role="alert"></p>
+</div>
+
+<header>
+    <div>
+        <a class="head-back" th:href="@{/bons-reception}"><i class="bi bi-arrow-left" aria-hidden="true"></i> Bons de réception</a>
+        <div class="head-title">
+            <h1>Réception #<span th:text="${bonReception.id}"></span></h1>
+            <span th:replace="~{fragments/statut :: pill(${bonReception.statut})}"></span>
+        </div>
+        <p>Livraison <strong th:text="${bonReception.bonLivraison.reference}"></strong>
+            — arrivée le <span th:text="${#temporals.format(bonReception.dateArrive, 'dd/MM/yyyy')}"></span></p>
+    </div>
+    <div class="head-actions doc-actions no-print">
+        <a th:if="${bonReception.statut == 'BROUILLON'}"
+           th:href="@{/bons-reception/{id}/modifier(id=${bonReception.id})}"><i class="bi bi-pencil" aria-hidden="true"></i> Modifier</a>
+        <form th:if="${bonReception.statut == 'BROUILLON'}"
+              th:action="@{/bons-reception/{id}/valider(id=${bonReception.id})}" method="post">
+            <button type="submit" data-confirm="Valider le contrôle, mettre à jour le stock et facturer les quantités conformes ?">
+                <i class="bi bi-check2-circle" aria-hidden="true"></i> Valider le contrôle</button>
+        </form>
+        <form th:if="${bonReception.statut == 'BROUILLON'}"
+              th:action="@{/bons-reception/{id}/annuler(id=${bonReception.id})}" method="post">
+            <button type="submit" class="btn-outline-danger" data-confirm="Annuler ce brouillon de réception ?">Annuler</button>
+        </form>
+        <a class="is-primary" th:if="${facture != null}"
+           th:href="@{/factures/{id}(id=${facture.id})}"><i class="bi bi-receipt-cutoff" aria-hidden="true"></i> Consulter la facture</a>
+        <a th:if="${bonReception.statut == 'PARTIELLEMENT_CONFORME' or bonReception.statut == 'NON_CONFORME'}"
+           th:href="@{/bons-retour/nouveau(bonLivraisonId=${bonReception.bonLivraison.id},bonReceptionId=${bonReception.id})}">
+            <i class="bi bi-arrow-return-left" aria-hidden="true"></i> Créer un bon de retour</a>
+        <a th:if="${bonReception.statut == 'CONFORME' or bonReception.statut == 'PARTIELLEMENT_CONFORME'}"
+           th:href="@{/bons-retour/nouveau(bonLivraisonId=${bonReception.bonLivraison.id})}">
+            <i class="bi bi-box-arrow-up" aria-hidden="true"></i> Retour après mise en stock</a>
+    </div>
+</header>
+
+<div th:replace="~{fragments/circuit :: etapes('done', 'done',
+        ${bonReception.statut == 'BROUILLON' ? 'current' : (bonReception.statut == 'NON_CONFORME' ? 'alert' : 'done')},
+        ${facture != null ? 'done' : 'pending'},
+        ${bonReception.statut == 'PARTIELLEMENT_CONFORME' or bonReception.statut == 'NON_CONFORME' ? 'current' : 'none'})}"></div>
+
+<div class="hint is-warn" th:if="${bonReception.statut == 'PARTIELLEMENT_CONFORME' or bonReception.statut == 'NON_CONFORME'}">
+    <i class="bi bi-exclamation-triangle" aria-hidden="true"></i>
+    <p>Des quantités ne sont pas conformes. Créez un bon de retour pour renvoyer la marchandise refusée au fournisseur.</p>
+</div>
+
+<section aria-labelledby="infos-title">
+    <h2 id="infos-title">Informations</h2>
+    <div class="kv-grid">
+        <div class="kv"><span>Livraison</span>
+            <a th:href="@{/bons-livraison/{id}(id=${bonReception.bonLivraison.id})}" th:text="${bonReception.bonLivraison.reference}"></a></div>
+        <div class="kv"><span>Fournisseur</span><strong th:text="${bonReception.fournisseur != null ? bonReception.fournisseur.nom : '—'}"></strong></div>
+        <div class="kv"><span>Date d'arrivée</span><strong th:text="${#temporals.format(bonReception.dateArrive, 'dd/MM/yyyy')}"></strong></div>
+        <div class="kv"><span>Motif général</span><strong th:text="${bonReception.motifGeneral != null and !#strings.isEmpty(bonReception.motifGeneral) ? bonReception.motifGeneral : '—'}"></strong></div>
+    </div>
+</section>
+
+<section aria-labelledby="controle-title">
+    <h2 id="controle-title">Résultat du contrôle</h2>
+    <table>
+        <thead>
+        <tr><th>Produit</th><th class="num">Quantité livrée</th><th class="num">Conforme reçue</th><th class="num">Écart</th><th>Motif</th></tr>
+        </thead>
+        <tbody>
+        <tr th:each="ligne : ${lignesReception}">
+            <td th:text="${ligne.produit}"></td>
+            <td class="num" th:text="${ligne.quantiteLivree}"></td>
+            <td class="num"><span class="qty"
+                  th:classappend="${ligne.quantiteRecu != null and ligne.quantiteRecu.compareTo(ligne.quantiteLivree) lt 0} ? 'qty-bad' : 'qty-ok'"
+                  th:text="${ligne.quantiteRecu}"></span></td>
+            <td class="num"><span class="qty"
+                  th:classappend="${ligne.quantiteRecu != null and ligne.quantiteRecu.compareTo(ligne.quantiteLivree) lt 0} ? 'qty-warn'"
+                  th:text="${ligne.quantiteRecu != null ? ligne.quantiteLivree.subtract(ligne.quantiteRecu) : '—'}"></span></td>
+            <td th:text="${ligne.motifDetail != null and !#strings.isEmpty(ligne.motifDetail) ? ligne.motifDetail : '—'}"></td>
+        </tr>
+        </tbody>
+    </table>
+</section>
+</div>
+<script th:src="@{/js/app.js(v=8)}"></script>
+</body>
+</html>

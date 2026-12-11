@@ -35,5 +35,10 @@ src/main/resources/application.properties
 *.properties
 ./src/main/resources/application.properties
 
-.vscode/ia/.env
-.env
+.vscode/
+
+### application.properties ###
+src/main/resources/application.properties
+source.txt
+/ia/.env
+export.sh

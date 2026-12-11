@@ -1,0 +1,120 @@
+
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org" data-bs-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Produits - Gestion de stock</title>
+    <link rel="stylesheet" th:href="@{/webjars/bootstrap/5.3.8/css/bootstrap.min.css}">
+    <link rel="stylesheet" th:href="@{/webjars/bootstrap-icons/1.13.2/font/bootstrap-icons.min.css}">
+    <link rel="stylesheet" th:href="@{/css/app.css(v=8)}">
+</head>
+<body>
+<div th:replace="~{fragments/navigation :: topbar}"></div>
+<div class="erp-workspace">
+
+
+<header>
+    <h1>Liste des produits</h1>
+    <a th:href="@{/produits/new}">Ajouter un produit</a>
+</header>
+
+<hr>
+
+<section>
+    <label for="recherche">Rechercher :</label>
+    <input type="text"
+           id="recherche"
+           placeholder="Nom du produit...">
+</section>
+
+<hr>
+
+<section>
+    <h2>Produits enregistrés</h2>
+
+    <table>
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Libellé</th>
+                <th>Description</th>
+                <th>Catégorie</th>
+                <th>Statut</th>
+                <th>Date de création</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+
+        <tbody id="table-produits">
+
+            <tr class="produit-row" th:each="produit : ${produits}">
+
+                <td th:text="${produit.id}"></td>
+
+                <td th:text="${produit.libelle}"></td>
+
+                <td th:text="${produit.description}"></td>
+
+                <td th:text="${produit.categorie != null ? produit.categorie.libelle : 'Sans catégorie'}"></td>
+
+                <td th:text="${produit.statut ? 'Actif' : 'Inactif'}"></td>
+
+                <td th:text="${produit.dateCreation}"></td>
+
+                <td>
+                    <a th:href="@{/produits/{id}(id=${produit.id})}">
+                        Voir détails
+                    </a>
+
+
+                    <a th:href="@{/produits/{id}/edit(id=${produit.id})}">
+                        Modifier
+                    </a>
+
+
+                    <form th:action="@{/produits/{id}/delete(id=${produit.id})}"
+                          method="POST"
+                          style="display:inline"
+                          onsubmit="return confirm('Supprimer ce produit ?')">
+
+                        <button type="submit">Supprimer</button>
+                    </form>
+                </td>
+
+            </tr>
+
+            <tr th:if="${#lists.isEmpty(produits)}">
+                <td colspan="7">Aucun produit enregistré.</td>
+            </tr>
+
+        </tbody>
+    </table>
+</section>
+
+<hr>
+
+<footer>
+    <p>
+        Total :
+        <span th:text="${#lists.size(produits)}"></span>
+        produits
+    </p>
+</footer>
+
+<script>
+    const recherche = document.getElementById('recherche');
+
+    recherche.addEventListener('input', function () {
+        const valeur = this.value.toLowerCase();
+
+        document.querySelectorAll('.produit-row').forEach(ligne => {
+            ligne.hidden = !ligne.textContent.toLowerCase().includes(valeur);
+        });
+    });
+</script>
+
+</div>
+    <script th:src="@{/js/app.js(v=8)}"></script>
+</body>
+</html>

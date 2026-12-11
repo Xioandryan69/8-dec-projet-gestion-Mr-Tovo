@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org" data-bs-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Fournisseur</title>
+    <link rel="stylesheet" th:href="@{/webjars/bootstrap/5.3.8/css/bootstrap.min.css}">
+    <link rel="stylesheet" th:href="@{/webjars/bootstrap-icons/1.13.2/font/bootstrap-icons.min.css}">
+    <link rel="stylesheet" th:href="@{/css/app.css(v=8)}">
+</head>
+<body>
+<div th:replace="~{fragments/navigation :: topbar}"></div>
+<div class="erp-workspace">
+
+<h1 th:text="${fournisseur.id == null ? 'Créer un fournisseur' : 'Modifier le fournisseur'}"></h1>
+<p th:if="${erreur}" th:text="${erreur}" role="alert"></p>
+
+<form th:action="${fournisseur.id == null ? '/fournisseurs' : '/fournisseurs/' + fournisseur.id + '/modifier'}" method="post">
+    <p><label>Nom <input name="nom" th:value="${fournisseur.nom}" required maxlength="150"></label></p>
+    <p><label>Email <input type="email" name="email" th:value="${fournisseur.email}" required maxlength="150"></label></p>
+    <p><label>Téléphone <input name="telephone" th:value="${fournisseur.telephone}" maxlength="30"></label></p>
+    <p><label>Adresse <textarea name="adresse" th:text="${fournisseur.adresse}"></textarea></label></p>
+    <p>
+        <label>Ville
+            <select name="villeId">
+                <option value="">Aucune</option>
+                <option th:each="ville : ${villes}" th:value="${ville.id}"
+                        th:text="${ville.libelle + (ville.province != null ? ' (' + ville.province.libelle + ')' : '')}"
+                        th:selected="${fournisseur.ville != null and fournisseur.ville.id == ville.id}"></option>
+            </select>
+        </label>
+    </p>
+    <p>
+        <label>Risque
+            <select name="statutRisque">
+                <option value="NORMAL" th:selected="${fournisseur.statutRisque == 'NORMAL'}">NORMAL</option>
+                <option value="A_RISQUE" th:selected="${fournisseur.statutRisque == 'A_RISQUE'}">A_RISQUE</option>
+                <option value="BLOQUE" th:selected="${fournisseur.statutRisque == 'BLOQUE'}">BLOQUE</option>
+            </select>
+        </label>
+    </p>
+    <p>
+        <label>Catégories
+            <select name="categorieIds" multiple size="5">
+                <option th:each="categorie : ${categories}" th:value="${categorie.id}"
+                        th:text="${categorie.libelle}"
+                        th:selected="${#lists.contains(categoriesSelectionnees, categorie.id)}"></option>
+            </select>
+        </label>
+        <small>Maintenez Ctrl (ou Cmd) pour sélectionner plusieurs catégories.</small>
+    </p>
+    <button type="submit">Enregistrer</button>
+    <a th:href="@{/fournisseurs}">Annuler</a>
+</form>
+
+<div th:if="${fournisseur.id != null}">
+    <h2>Catégories liées</h2>
+    <ul>
+        <li th:each="lien : ${fournisseur.categories}" th:if="${lien.categorie != null}">
+            <span th:text="${lien.categorie.libelle}"></span>
+            <form th:action="@{/fournisseurs/{id}/categories/{categorieId}/supprimer(id=${fournisseur.id},categorieId=${lien.categorie.id})}"
+                  method="post" style="display:inline">
+                <button type="submit">Retirer</button>
+            </form>
+        </li>
+    </ul>
+</div>
+</div>
+    <script th:src="@{/js/app.js(v=8)}"></script>
+</body>
+</html>

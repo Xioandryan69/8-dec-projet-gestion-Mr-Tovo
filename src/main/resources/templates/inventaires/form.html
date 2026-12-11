@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org" data-bs-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title th:text="${inventaire.id == null ? 'Nouvel inventaire' : 'Modifier inventaire'}">Inventaire</title>
+    <link rel="stylesheet" th:href="@{/webjars/bootstrap/5.3.8/css/bootstrap.min.css}">
+    <link rel="stylesheet" th:href="@{/webjars/bootstrap-icons/1.13.2/font/bootstrap-icons.min.css}">
+    <link rel="stylesheet" th:href="@{/css/app.css(v=8)}">
+</head>
+<body>
+<div th:replace="~{fragments/navigation :: topbar}"></div>
+<div class="erp-workspace">
+
+<header>
+  <h1 th:text="${inventaire.id == null ? 'Nouvel inventaire' : 'Modifier l’inventaire'}">Inventaire</h1>
+  <a th:href="@{/inventaires}"><i class="bi bi-arrow-left"></i> Retour à la liste</a>
+</header>
+
+<form th:action="${inventaire.id == null ? '/inventaires' : '/inventaires/' + inventaire.id}"
+      th:object="${inventaire}" method="post" id="form-inventaire">
+  <fieldset>
+    <legend>Informations générales</legend>
+    <label for="reference">Référence *</label>
+    <input id="reference" type="text" th:field="*{reference}" maxlength="100" required>
+
+    <label for="departement">Département *</label>
+    <select id="departement" th:field="*{departement.id}" required>
+      <option value="">-- Choisir un département --</option>
+      <option th:each="departement : ${departements}" th:value="${departement.id}"
+              th:text="${departement.libelle}"></option>
+    </select>
+
+    <label for="observation">Observation</label>
+    <textarea id="observation" th:field="*{observation}" rows="3"></textarea>
+  </fieldset>
+
+  <fieldset>
+    <legend>Produits comptés</legend>
+    <p>Les quantités théoriques viennent du stock du département sélectionné.</p>
+    <table>
+      <thead><tr><th>Produit</th><th>Quantité théorique</th><th>Quantité physique *</th><th>Écart</th><th></th></tr></thead>
+      <tbody id="lignes-details"></tbody>
+      <tfoot><tr><th colspan="2">Total physique</th><td id="total-physique">0</td><th colspan="2"></th></tr></tfoot>
+    </table>
+    <button type="button" id="ajouter-ligne">+ Ajouter un produit</button>
+  </fieldset>
+  <p><button type="submit">Enregistrer</button> <a th:href="@{/inventaires}">Annuler</a></p>
+</form>
+
+<script th:inline="javascript">
+  const stocksParDepartement = /*[[${produitsParDepartement}]]*/ {};
+  const detailsInitiaux = /*[[${details}]]*/ [];
+  const departement = document.getElementById('departement');
+  const tbody = document.getElementById('lignes-details');
+  let indexLigne = 0;
+
+  function produitsDisponibles() {
+    return (stocksParDepartement[departement.value] || []).map(stock => ({
+      id: stock.id,
+      libelle: stock.libelle,
+      quantite: stock.quantite
+    }));
+  }
+
+  function recalculer() {
+    let total = 0;
+    tbody.querySelectorAll('tr').forEach(ligne => {
+      const input = ligne.querySelector('.quantite-physique');
+      const select = ligne.querySelector('.produit');
+      const theorique = Number(select.selectedOptions[0]?.dataset.quantite || 0);
+      const physique = Number(input.value || 0);
+      ligne.querySelector('.ecart').textContent = input.value === '' ? '—' : physique - theorique;
+      total += physique;
+    });
+    document.getElementById('total-physique').textContent = total;
+  }
+
+  function ajouterLigne(detail = null) {
+    const produits = produitsDisponibles();
+    if (!departement.value || !produits.length) {
+      alert('Choisissez un département avec des produits en stock.');
+      return;
+    }
+    const tr = document.createElement('tr');
+    const tdProduit = document.createElement('td');
+    const select = document.createElement('select');
+    select.className = 'produit';
+    select.name = 'produitIds';
+    select.required = true;
+    select.innerHTML = '<option value="">-- Produit --</option>';
+    produits.forEach(produit => {
+      const option = document.createElement('option');
+      option.value = produit.id;
+      option.textContent = produit.libelle;
+      option.dataset.quantite = produit.quantite;
+      option.selected = detail && Number(detail.produit.id) === Number(produit.id);
+      select.appendChild(option);
+    });
+    tdProduit.appendChild(select);
+    tr.appendChild(tdProduit);
+
+    const tdTheorique = document.createElement('td');
+    tdTheorique.textContent = '—';
+    tr.appendChild(tdTheorique);
+    select.addEventListener('change', () => {
+      tdTheorique.textContent = select.selectedOptions[0]?.dataset.quantite ?? '—';
+      recalculer();
+    });
+    if (detail) tdTheorique.textContent = detail.quantiteTheorique;
+
+    const tdPhysique = document.createElement('td');
+    const input = document.createElement('input');
+    input.type = 'number'; input.min = '0'; input.required = true;
+    input.name = 'quantitesPhysiques'; input.className = 'quantite-physique';
+    input.value = detail ? detail.quantitePhysique : '0';
+    input.addEventListener('input', recalculer);
+    tdPhysique.appendChild(input); tr.appendChild(tdPhysique);
+
+    const tdEcart = document.createElement('td'); tdEcart.className = 'ecart'; tdEcart.textContent = '—'; tr.appendChild(tdEcart);
+    const tdAction = document.createElement('td');
+    const supprimer = document.createElement('button'); supprimer.type = 'button'; supprimer.textContent = 'Supprimer';
+    supprimer.addEventListener('click', () => { tr.remove(); recalculer(); });
+    tdAction.appendChild(supprimer); tr.appendChild(tdAction);
+    tbody.appendChild(tr); indexLigne++;
+    select.dispatchEvent(new Event('change')); recalculer();
+  }
+
+  document.getElementById('ajouter-ligne').addEventListener('click', () => ajouterLigne());
+  departement.addEventListener('change', () => { tbody.innerHTML = ''; recalculer(); });
+  detailsInitiaux.forEach(ajouterLigne);
+</script>
+</div>
+    <script th:src="@{/js/app.js(v=8)}"></script>
+</body>
+</html>

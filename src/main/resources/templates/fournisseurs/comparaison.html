@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org" data-bs-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Comparaison IA des fournisseurs</title>
+    <link rel="stylesheet" th:href="@{/webjars/bootstrap/5.3.8/css/bootstrap.min.css}">
+    <link rel="stylesheet" th:href="@{/webjars/bootstrap-icons/1.13.2/font/bootstrap-icons.min.css}">
+    <link rel="stylesheet" th:href="@{/css/app.css(v=9)}">
+</head>
+<body>
+<div th:replace="~{fragments/navigation :: topbar}"></div>
+<div class="erp-workspace">
+
+<h1>Comparaison des offres avec Groq</h1>
+<p>Demande <strong th:text="${demande.id}"></strong> — <span th:text="${demande.motif}"></span></p>
+
+<form th:action="@{/fournisseurs/comparaison/{id}/analyser(id=${demande.id})}" method="post">
+    <fieldset>
+        <legend>Critères à comparer</legend>
+        <p th:if="${#lists.isEmpty(criteres)}">
+            Cette demande ne contient aucun critère sélectionnable.
+        </p>
+        <div th:each="critere : ${criteres}">
+            <label>
+                <input type="checkbox" name="critereIds"
+                       th:value="${critere.id}"
+                       th:checked="${#lists.contains(criteresSelectionnes, critere.id)}">
+                <strong th:text="${critere.libelle}"></strong>
+            </label>
+            <ul>
+                <li th:each="valeur : ${critere.valeursParProduit}" th:text="${valeur}"></li>
+            </ul>
+        </div>
+    </fieldset>
+    <p>Les offres seront envoyées à Groq sous des références anonymes; les noms et coordonnées des fournisseurs restent locaux.</p>
+    <button type="submit" th:disabled="${#lists.isEmpty(criteres)}">
+        Analyser les critères sélectionnés
+    </button>
+</form>
+
+<p class="erreur" role="alert" th:if="${erreur != null}" th:text="${erreur}"></p>
+<details th:if="${jsonGroq != null}">
+    <summary>JSON envoyé à Groq</summary>
+    <pre class="json-groq" th:text="${jsonGroq}"></pre>
+</details>
+
+<section class="comparaison" th:if="${analyse != null}">
+    <h2>Résultat de l’analyse</h2>
+    <p data-markdown th:text="${analyse.synthese}"></p>
+    <p>
+        Analyse du <span th:text="${analyse.dateAnalyse}"></span>.
+        Le classement est une aide à la décision; vérifiez les offres avant tout achat.
+    </p>
+    <table th:if="${!#lists.isEmpty(analyse.resultats)}">
+        <thead>
+        <tr>
+            <th>Rang</th>
+            <th>Fournisseur</th>
+            <th>Montant proposé</th>
+            <th>Score IA</th>
+            <th>Offre</th>
+            <th>Analyse par critère</th>
+            <th>Avantages et avertissements</th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr th:each="resultat : ${analyse.resultats}"
+            th:classappend="${resultat.rang == 1 ? 'meilleur-fournisseur' : ''}">
+            <td th:text="${resultat.rang}"></td>
+            <td>
+                <a th:href="@{/fournisseurs/{id}(id=${resultat.fournisseurId})}"
+                   th:text="${resultat.nomFournisseur}"></a>
+            </td>
+            <td th:text="${resultat.montantTotal != null ? resultat.montantTotal : 'Non disponible'}"></td>
+            <td th:text="${resultat.scoreTotal + ' / 100'}"></td>
+            <td th:text="${resultat.offreComplete ? 'Complète' : 'Partielle'}"></td>
+            <td>
+                <div class="critere-analyse" th:each="critere : ${resultat.criteres}">
+                    <strong th:text="${critere.libelle + ' — ' + critere.score + ' / 100'}"></strong>
+                    <p data-markdown th:text="${critere.analyse}"></p>
+                </div>
+            </td>
+            <td>
+                <ul>
+                    <li data-markdown-inline th:each="avantage : ${resultat.avantages}" th:text="${avantage}"></li>
+                    <li th:each="avertissement : ${resultat.avertissements}"
+                        data-markdown-inline
+                        th:text="${avertissement}"></li>
+                </ul>
+                <p data-markdown th:text="${resultat.justification}"></p>
+                <form th:if="${resultat.rang == 1 and resultat.offreComplete and resultat.reponseId != null and resultat.reponseStatut == 'RECUE'}"
+                      th:action="@{/demandes-achat/reponses/{id}/valider(id=${resultat.reponseId})}"
+                      method="post">
+                    <input type="hidden" name="retenue" value="true">
+                    <input type="hidden" name="retourComparaison" value="true">
+                    <button type="submit">Retenir l'offre recommandée par l'IA</button>
+                </form>
+                <p th:if="${resultat.rang == 1 and not resultat.offreComplete}">
+                    L'offre recommandée est incomplète; vérification manuelle requise.
+                </p>
+                <a th:if="${resultat.reponseStatut == 'RETENUE'}"
+                   th:href="@{/bons-commande/nouveau(reponseId=${resultat.reponseId})}">
+                    Créer le Bon de Commande
+                </a>
+            </td>
+        </tr>
+        </tbody>
+    </table>
+</section>
+
+<a th:href="@{/demandes-achat/{id}(id=${demande.id})}">Retour à la demande</a>
+</div>
+    <script th:src="@{/js/app.js(v=8)}"></script>
+    <script th:src="@{/js/markdown.js(v=1)}"></script>
+</body>
+</html>

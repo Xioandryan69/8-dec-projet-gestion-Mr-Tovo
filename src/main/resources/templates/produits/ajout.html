@@ -1,0 +1,115 @@
+
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org" data-bs-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ajouter un produit - Gestion de stock</title>
+    <link rel="stylesheet" th:href="@{/webjars/bootstrap/5.3.8/css/bootstrap.min.css}">
+    <link rel="stylesheet" th:href="@{/webjars/bootstrap-icons/1.13.2/font/bootstrap-icons.min.css}">
+    <link rel="stylesheet" th:href="@{/css/app.css(v=8)}">
+</head>
+<body>
+<div th:replace="~{fragments/navigation :: topbar}"></div>
+<div class="erp-workspace">
+
+
+<!-- En-tête -->
+<header>
+    <h1>Ajouter un produit</h1>
+    <a th:href="@{/produits}"><i class="bi bi-arrow-left"></i> Retour à la liste</a>
+</header>
+
+<hr>
+
+<!-- Formulaire d'ajout -->
+<section>
+    <form th:action="@{/produits}"
+          th:object="${produit}"
+          method="POST">
+
+         <!-- Libellé -->
+         <div>
+            <label for="libelle">Libellé *</label><br>
+            <input type="text"
+                   id="libelle"
+                   th:field="*{libelle}"
+                   maxlength="150"
+                   required
+                   placeholder="Ex : Ordinateur portable HP">
+        </div>
+
+        <br>
+
+        <!-- Description -->
+        <div>
+            <label for="description">Description</label><br>
+            <textarea id="description"
+                      th:field="*{description}"
+                      rows="4"
+                      cols="50"
+                      placeholder="Description détaillée du produit..."></textarea>
+        </div>
+
+        <br>
+
+        <div>
+            <label for="categorie">Catégorie *</label><br>
+
+            <select id="categorie"
+                    th:field="*{categorie.id}"
+                    required>
+
+                <option value="">-- Sélectionner une catégorie --</option>
+
+                <option th:each="categorie : ${categories}"
+                        th:value="${categorie.id}"
+                        th:text="${categorie.libelle}">
+                </option>
+
+            </select>
+        </div>
+
+        <br>
+
+        <!-- Statut -->
+        <div>
+            <label for="statut">Statut *</label><br>
+
+            <select id="statut" th:field="*{statut}" required>
+                <option value="true">Actif</option>
+                <option value="false">Inactif</option>
+            </select>
+        </div>
+
+        <br>
+
+        <!-- Info sur la date de création -->
+        <p>
+            <em>
+                La date de création sera automatiquement enregistrée
+                par Hibernate lors de la création du produit.
+            </em>
+        </p>
+
+        <hr>
+
+       <!-- Boutons d'action -->
+        <div>
+            <button type="submit">Ajouter le produit</button>
+            <a th:href="@{/produits}">Annuler</a>
+        </div>
+
+    </form>
+</section>
+
+<hr>
+
+<footer>
+    <p>Les champs marqués d'un * sont obligatoires.</p>
+</footer>
+
+</div>
+    <script th:src="@{/js/app.js(v=8)}"></script>
+</body>
+</html>

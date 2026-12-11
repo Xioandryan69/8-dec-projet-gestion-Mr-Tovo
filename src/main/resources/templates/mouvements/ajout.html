@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org" data-bs-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ajouter un mouvement - Gestion de stock</title>
+    <link rel="stylesheet" th:href="@{/webjars/bootstrap/5.3.8/css/bootstrap.min.css}">
+    <link rel="stylesheet" th:href="@{/webjars/bootstrap-icons/1.13.2/font/bootstrap-icons.min.css}">
+    <link rel="stylesheet" th:href="@{/css/app.css(v=8)}">
+</head>
+<body>
+<div th:replace="~{fragments/navigation :: topbar}"></div>
+<div class="erp-workspace">
+
+
+  <!-- En-tête -->
+  <header>
+    <h1>Ajouter un mouvement de stock</h1>
+    <a th:href="@{/mouvements}"><i class="bi bi-arrow-left"></i> Retour à la liste</a>
+  </header>
+
+  <hr>
+
+  <!-- Formulaire -->
+  <section>
+    <form id="form-mouvement"
+          th:action="@{/mouvements}"
+          th:object="${mouvement}"
+          method="post">
+
+      <!-- ============================================== -->
+      <!-- BLOC 1 : Informations générales                -->
+      <!-- ============================================== -->
+      <fieldset>
+        <legend>Informations générales</legend>
+
+        <!-- Référence -->
+        <div>
+          <label for="reference">Référence *</label><br>
+          <input
+            type="text"
+            id="reference"
+            th:field="*{reference}"
+            maxlength="100"
+            required
+            placeholder="Ex : MVT-2024-0006"
+          >
+        </div>
+
+        <br>
+
+        <!-- Type -->
+        <div>
+          <label for="type">Type *</label><br>
+          <select id="type" th:field="*{type}" required>
+            <option value="">-- Sélectionner un type --</option>
+            <option value="ENTREE">Entrée</option>
+            <option value="SORTIE">Sortie</option>
+            <option value="TRANSFERT">Transfert</option>
+          </select>
+        </div>
+
+        <br>
+
+        <!-- Département source -->
+        <div>
+          <label for="id_departement">Département source *</label><br>
+          <select id="id_departement" th:field="*{departement.id}" required>
+            <option value="">-- Sélectionner un département --</option>
+            <option th:each="departement : ${departements}"
+                    th:value="${departement.id}"
+                    th:text="${departement.libelle}"></option>
+          </select>
+        </div>
+
+        <br>
+
+        <!-- Département destination (affiché uniquement pour TRANSFERT) -->
+        <div id="bloc-departement-destination" style="display: none;">
+          <label for="id_departement_destination">Département destination *</label><br>
+          <select id="id_departement_destination" name="id_departement_destination">
+            <option value="">-- Sélectionner un département --</option>
+            <option th:each="departement : ${departements}"
+                    th:value="${departement.id}"
+                    th:text="${departement.libelle}"></option>
+          </select>
+        </div>
+
+        <br>
+
+        <!-- Utilisateur -->
+        <div>
+          <label for="utilisateur">Utilisateur</label><br>
+          <select id="utilisateur" th:field="*{utilisateur.id}">
+            <option value="">-- Sélectionner un utilisateur --</option>
+            <option th:each="utilisateur : ${utilisateurs}"
+                    th:value="${utilisateur.id}"
+                    th:text="${utilisateur.login}"></option>
+          </select>
+        </div>
+
+        <br>
+
+        <!-- Motif -->
+        <div>
+          <label for="motif">Motif</label><br>
+          <textarea
+            id="motif"
+            th:field="*{motif}"
+            rows="3"
+            cols="50"
+            placeholder="Ex : Réapprovisionnement mensuel, retour fournisseur..."
+          ></textarea>
+        </div>
+
+      </fieldset>
+
+      <hr>
+
+      <!-- ============================================== -->
+      <!-- BLOC 2 : Détails du mouvement (produits)       -->
+      <!-- ============================================== -->
+      <fieldset>
+        <legend>Produits concernés</legend>
+
+        <p>
+          Ajoute les produits concernés par ce mouvement et leurs quantités.
+        </p>
+
+        <table id="table-details">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Produit *</th>
+              <th>Quantité *</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="tbody-details">
+            <!-- Les lignes seront ajoutées par JS -->
+          </tbody>
+          <tfoot>
+            <tr>
+              <th colspan="2">Total quantités</th>
+              <th id="total-quantites">0</th>
+              <th></th>
+            </tr>
+          </tfoot>
+        </table>
+
+        <br>
+
+        <button type="button" id="btn-ajouter-ligne">+ Ajouter un produit</button>
+      </fieldset>
+
+      <hr>
+
+      <!-- ============================================== -->
+      <!-- BLOC 3 : Actions                               -->
+      <!-- ============================================== -->
+      <div>
+        <button type="submit">Ajouter le mouvement</button>
+        <a th:href="@{/mouvements}">Annuler</a>
+      </div>
+
+      <p>
+        <em>
+          La date de création et le statut (BROUILLON) seront enregistrés automatiquement.
+        </em>
+      </p>
+
+    </form>
+  </section>
+
+  <hr>
+
+  <footer>
+    <p>Les champs marqués d'un * sont obligatoires.</p>
+  </footer>
+
+  <!-- ============================================== -->
+  <!-- SCRIPT : logique dynamique du formulaire       -->
+  <!-- ============================================== -->
+  <script th:inline="javascript">
+    // ==========================================
+    // Produits fournis par le contrôleur
+    // ==========================================
+    const PRODUITS = /*[[${produits}]]*/ [];
+
+    // ==========================================
+    // RÉFÉRENCES DOM
+    // ==========================================
+    const tbodyDetails = document.getElementById('tbody-details');
+    const btnAjouterLigne = document.getElementById('btn-ajouter-ligne');
+    const totalQuantitesEl = document.getElementById('total-quantites');
+    const selectType = document.getElementById('type');
+    const blocDestination = document.getElementById('bloc-departement-destination');
+    const selectDepartementSource = document.getElementById('id_departement');
+    const selectDepartementDestination = document.getElementById('id_departement_destination');
+
+    let compteurLignes = 0;
+
+    // ==========================================
+    // AJOUT D'UNE LIGNE DE DÉTAIL
+    // ==========================================
+    function ajouterLigne() {
+      compteurLignes++;
+
+      const tr = document.createElement('tr');
+      tr.dataset.ligneId = compteurLignes;
+
+      // Colonne numéro
+      const tdNum = document.createElement('td');
+      tdNum.textContent = compteurLignes;
+      tdNum.className = 'col-num';
+
+      // Colonne produit (select)
+      const tdProduit = document.createElement('td');
+      const selectProduit = document.createElement('select');
+      selectProduit.name = 'produitIds';
+      selectProduit.required = true;
+      selectProduit.className = 'select-produit';
+
+      const optVide = document.createElement('option');
+      optVide.value = '';
+      optVide.textContent = '-- Choisir un produit --';
+      selectProduit.appendChild(optVide);
+
+      PRODUITS.forEach(p => {
+        const opt = document.createElement('option');
+        opt.value = p.id;
+        opt.textContent = p.libelle;
+        selectProduit.appendChild(opt);
+      });
+
+      tdProduit.appendChild(selectProduit);
+
+      // Colonne quantité (input number)
+      const tdQuantite = document.createElement('td');
+      const inputQuantite = document.createElement('input');
+      inputQuantite.type = 'number';
+      inputQuantite.name = 'quantites';
+      inputQuantite.min = 1;
+      inputQuantite.required = true;
+      inputQuantite.value = 1;
+      inputQuantite.className = 'input-quantite';
+
+      inputQuantite.addEventListener('input', recalculerTotal);
+
+      tdQuantite.appendChild(inputQuantite);
+
+      // Colonne action (bouton supprimer)
+      const tdAction = document.createElement('td');
+      const btnSupprimer = document.createElement('button');
+      btnSupprimer.type = 'button';
+      btnSupprimer.textContent = 'Supprimer';
+      btnSupprimer.addEventListener('click', () => {
+        tr.remove();
+        recalculerTotal();
+        renumeroterLignes();
+      });
+      tdAction.appendChild(btnSupprimer);
+
+      tr.appendChild(tdNum);
+      tr.appendChild(tdProduit);
+      tr.appendChild(tdQuantite);
+      tr.appendChild(tdAction);
+
+      tbodyDetails.appendChild(tr);
+      recalculerTotal();
+    }
+
+    // ==========================================
+    // RENUMÉROTATION DES LIGNES (après suppression)
+    // ==========================================
+    function renumeroterLignes() {
+      const lignes = tbodyDetails.querySelectorAll('tr');
+      lignes.forEach((tr, index) => {
+        const cellNum = tr.querySelector('.col-num');
+        if (cellNum) {
+          cellNum.textContent = index + 1;
+        }
+      });
+    }
+
+    // ==========================================
+    // CALCUL DU TOTAL DES QUANTITÉS
+    // ==========================================
+    function recalculerTotal() {
+      let total = 0;
+      const inputs = tbodyDetails.querySelectorAll('.input-quantite');
+      inputs.forEach(input => {
+        const val = parseInt(input.value, 10);
+        if (!isNaN(val) && val > 0) {
+          total += val;
+        }
+      });
+      totalQuantitesEl.textContent = total;
+    }
+
+    // ==========================================
+    // GESTION DU TYPE : afficher/masquer destination
+    // ==========================================
+    function mettreAJourAffichageDestination() {
+      if (selectType.value === 'TRANSFERT') {
+        blocDestination.style.display = 'block';
+        selectDepartementDestination.required = true;
+      } else {
+        blocDestination.style.display = 'none';
+        selectDepartementDestination.required = false;
+        selectDepartementDestination.value = '';
+      }
+    }
+
+    // ==========================================
+    // VALIDATION PERSONNALISÉE AVANT SUBMIT
+    // ==========================================
+    function validerFormulaire(event) {
+      const lignes = tbodyDetails.querySelectorAll('tr');
+
+      if (lignes.length === 0) {
+        event.preventDefault();
+        alert('Ajoute au moins un produit au mouvement.');
+        return;
+      }
+
+      // Vérifier que les produits sélectionnés sont uniques
+      const produitsSelectionnes = [];
+      let doublonDetecte = false;
+
+      lignes.forEach(tr => {
+        const selectProduit = tr.querySelector('.select-produit');
+        const val = selectProduit.value;
+
+        if (val) {
+          if (produitsSelectionnes.includes(val)) {
+            doublonDetecte = true;
+          } else {
+            produitsSelectionnes.push(val);
+          }
+        }
+      });
+
+      if (doublonDetecte) {
+        event.preventDefault();
+        alert('Un même produit ne peut pas apparaître deux fois. Fusionne les quantités.');
+        return;
+      }
+
+      // Vérifier que la destination != source pour un TRANSFERT
+      if (selectType.value === 'TRANSFERT') {
+        if (selectDepartementDestination.value === selectDepartementSource.value) {
+          event.preventDefault();
+          alert('Le département source et destination doivent être différents.');
+          return;
+        }
+      }
+
+      // Éviter d'envoyer un utilisateur.id vide (erreur de conversion côté Spring)
+      const selectUtilisateur = document.getElementById('utilisateur');
+      if (selectUtilisateur && selectUtilisateur.value === '') {
+        selectUtilisateur.disabled = true;
+      }
+    }
+
+    // ==========================================
+    // ÉVÉNEMENTS
+    // ==========================================
+    btnAjouterLigne.addEventListener('click', ajouterLigne);
+    selectType.addEventListener('change', mettreAJourAffichageDestination);
+    document.getElementById('form-mouvement').addEventListener('submit', validerFormulaire);
+
+    // ==========================================
+    // INITIALISATION : une ligne au démarrage
+    // ==========================================
+    ajouterLigne();
+  </script>
+
+</div>
+    <script th:src="@{/js/app.js(v=8)}"></script>
+</body>
+</html>
