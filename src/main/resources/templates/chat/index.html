@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org" data-bs-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Assistant IA</title>
+    <link rel="stylesheet" th:href="@{/webjars/bootstrap/5.3.8/css/bootstrap.min.css}">
+    <link rel="stylesheet" th:href="@{/webjars/bootstrap-icons/1.13.2/font/bootstrap-icons.min.css}">
+    <link rel="stylesheet" th:href="@{/css/app.css(v=8)}">
+</head>
+<body>
+<div th:replace="~{fragments/navigation :: topbar}"></div>
+<div class="erp-workspace">
+
+<header>
+    <div>
+        <h1>Assistant IA</h1>
+        <p>Posez vos questions sur les achats, les livraisons, les réceptions, les retours et les factures.</p>
+    </div>
+    <button type="button" class="btn-outline-secondary" id="chat-reset">
+        <i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i> Nouvelle conversation
+    </button>
+</header>
+
+<section class="chat" aria-label="Conversation avec l'assistant IA"
+         th:attr="data-url-message=@{/chat/message},data-url-reset=@{/chat/reinitialiser}" id="chat">
+
+    <div class="chat-log" id="chat-log" role="log" aria-live="polite">
+        <div class="chat-welcome" id="chat-welcome" th:if="${#lists.isEmpty(historique)}">
+            <span class="chat-logo"><i class="bi bi-stars" aria-hidden="true"></i></span>
+            <h2>Comment puis-je vous aider ?</h2>
+            <p>Je connais le circuit d'achat de l'application et un résumé de l'activité en cours.</p>
+            <div class="chat-suggestions">
+                <button type="button" data-suggestion="Fais-moi un résumé de l'activité des achats.">Résumé de l'activité</button>
+                <button type="button" data-suggestion="Quels produits sont sous le seuil minimum de stock ?">Stocks en alerte</button>
+                <button type="button" data-suggestion="Que faire quand une marchandise est non conforme à la réception ?">Marchandise non conforme</button>
+                <button type="button" data-suggestion="Comment fonctionne le circuit commande, livraison, réception et facture ?">Circuit d'achat</button>
+            </div>
+        </div>
+
+        <div th:each="m : ${historique}" class="msg" th:classappend="${m.role == 'user' ? 'user' : 'assistant'}">
+            <div class="bubble" th:text="${m.contenu}"></div>
+            <small th:text="${m.role == 'user' ? 'Vous' : 'Assistant'}"></small>
+        </div>
+    </div>
+
+    <p class="chat-note">L'assistant peut se tromper : vérifiez les informations importantes dans les documents.</p>
+
+    <form class="chat-form action-form" id="chat-form" autocomplete="off">
+        <label class="visually-hidden" for="chat-input">Votre message</label>
+        <textarea id="chat-input" rows="1" maxlength="2000" required
+                  placeholder="Écrivez votre message… (Entrée pour envoyer, Maj+Entrée pour un retour à la ligne)"></textarea>
+        <button type="submit" id="chat-send"><i class="bi bi-send" aria-hidden="true"></i> Envoyer</button>
+    </form>
+</section>
+
+</div>
+<script th:src="@{/js/app.js(v=8)}"></script>
+<script th:src="@{/js/chat.js(v=8)}"></script>
+</body>
+</html>

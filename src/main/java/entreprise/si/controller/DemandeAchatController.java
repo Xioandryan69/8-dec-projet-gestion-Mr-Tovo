@@ -5,6 +5,7 @@ import entreprise.si.model.DemandeAchatCritere;
 import entreprise.si.model.Departement;
 import entreprise.si.model.LigneDemande;
 import entreprise.si.model.Produit;
+import entreprise.si.model.Stock;
 import entreprise.si.model.Utilisateur;
 import entreprise.si.security.AuthInterceptor;
 import entreprise.si.repository.StockRepository;
@@ -75,8 +76,27 @@ public class DemandeAchatController {
     }
 
     @GetMapping("/new")
-    public String createForm(Model model) {
-        model.addAttribute("demande", new DemandeAchat());
+    public String createForm(@RequestParam(required = false) Integer stockId, Model model) {
+        DemandeAchat demande = new DemandeAchat();
+        Integer prefillProduitId = null;
+        Integer prefillQuantite = null;
+        if (stockId != null) {
+            Stock stock = stockRepository.findById(stockId)
+                    .orElseThrow(() -> new ResponseStatusException(
+                            HttpStatus.NOT_FOUND, "Stock introuvable : " + stockId));
+            if (stock.getQuantite() == null || stock.getStockMinimum() == null
+                    || stock.getQuantite() > stock.getStockMinimum()) {
+                throw new ResponseStatusException(
+                        HttpStatus.CONFLICT, "Ce stock ne déclenche plus d'alerte.");
+            }
+            demande.setDepartement(stock.getDepartement());
+            demande.setMotif("Réapprovisionnement suite à une alerte de stock.");
+            prefillProduitId = stock.getProduit().getId();
+            prefillQuantite = Math.max(1, stock.getStockMinimum() - stock.getQuantite());
+        }
+        model.addAttribute("demande", demande);
+        model.addAttribute("prefillProduitId", prefillProduitId);
+        model.addAttribute("prefillQuantite", prefillQuantite);
         addFormData(model);
         return "demandes-achat/form";
     }
@@ -322,10 +342,8 @@ public class DemandeAchatController {
     }
 
     @PostMapping("/depuis-stock/{stockId}")
-    public String creerDepuisAlerte(@PathVariable Integer stockId, HttpSession session) {
-        DemandeAchat demande = demandeAchatService.creerDepuisAlerteStock(
-                stockId, utilisateurConnecte(session).getId());
-        return "redirect:/demandes-achat/" + demande.getId();
+    public String ouvrirFormulaireDepuisStock(@PathVariable Integer stockId) {
+        return "redirect:/demandes-achat/new?stockId=" + stockId;
     }
 
     @PostMapping("/{id}/satisfaire-stock")

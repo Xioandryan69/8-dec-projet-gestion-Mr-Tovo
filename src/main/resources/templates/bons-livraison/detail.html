@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org" data-bs-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title th:text="'Bon de livraison ' + ${bonLivraison.reference}"></title>
+    <link rel="stylesheet" th:href="@{/webjars/bootstrap/5.3.8/css/bootstrap.min.css}">
+    <link rel="stylesheet" th:href="@{/webjars/bootstrap-icons/1.13.2/font/bootstrap-icons.min.css}">
+    <link rel="stylesheet" th:href="@{/css/app.css(v=8)}">
+</head>
+<body>
+<div th:replace="~{fragments/navigation :: topbar}"></div>
+<div class="erp-workspace">
+
+
+<div class="messages no-print" th:if="${succes != null or erreur != null}">
+    <p class="alert alert-success" th:if="${succes != null}" th:text="${succes}" role="status"></p>
+    <p class="erreur" th:if="${erreur != null}" th:text="${erreur}" role="alert"></p>
+</div>
+
+<header>
+    <div>
+        <a class="head-back" th:href="@{/bons-livraison}"><i class="bi bi-arrow-left" aria-hidden="true"></i> Bons de livraison</a>
+        <div class="head-title">
+            <h1>Livraison <span th:text="${bonLivraison.reference}"></span></h1>
+            <span th:replace="~{fragments/statut :: pill(${bonLivraison.statut})}"></span>
+        </div>
+        <p>Fournisseur <strong th:text="${bonLivraison.bonCommande.fournisseur.nom}"></strong>
+            — livrée le <span th:text="${#temporals.format(bonLivraison.dateLivraison, 'dd/MM/yyyy')}"></span></p>
+    </div>
+    <div class="head-actions doc-actions no-print">
+        <a th:if="${bonLivraison.statut == 'BROUILLON'}"
+           th:href="@{/bons-livraison/{id}/modifier(id=${bonLivraison.id})}"><i class="bi bi-pencil" aria-hidden="true"></i> Modifier</a>
+        <form th:if="${bonLivraison.statut == 'BROUILLON'}"
+              th:action="@{/bons-livraison/{id}/valider(id=${bonLivraison.id})}" method="post">
+            <button type="submit"><i class="bi bi-check2-circle" aria-hidden="true"></i> Valider la livraison</button>
+        </form>
+        <form th:if="${bonLivraison.statut == 'BROUILLON'}"
+              th:action="@{/bons-livraison/{id}/annuler(id=${bonLivraison.id})}" method="post">
+            <button type="submit" class="btn-outline-danger" data-confirm="Annuler ce brouillon de livraison ?">Annuler</button>
+        </form>
+        <a class="is-primary" th:if="${bonLivraison.statut == 'VALIDE'}"
+           th:href="@{/bons-reception/nouveau(bonLivraisonId=${bonLivraison.id})}">
+            <i class="bi bi-clipboard-check" aria-hidden="true"></i> Effectuer le contrôle réception</a>
+    </div>
+</header>
+
+<div th:replace="~{fragments/circuit :: etapes('done',
+        ${bonLivraison.statut == 'BROUILLON' ? 'current' : (bonLivraison.statut == 'VALIDE' ? 'done' : 'alert')},
+        ${bonLivraison.statut == 'VALIDE' ? 'current' : 'pending'}, 'pending', 'none')}"></div>
+
+<section aria-labelledby="infos-title">
+    <h2 id="infos-title">Informations</h2>
+    <div class="kv-grid">
+        <div class="kv"><span>Bon de commande</span>
+            <a th:href="@{/bons-commande/{id}(id=${bonLivraison.bonCommande.id})}" th:text="'#' + ${bonLivraison.bonCommande.id}"></a></div>
+        <div class="kv"><span>Fournisseur</span><strong th:text="${bonLivraison.bonCommande.fournisseur.nom}"></strong></div>
+        <div class="kv"><span>Date de livraison</span><strong th:text="${#temporals.format(bonLivraison.dateLivraison, 'dd/MM/yyyy')}"></strong></div>
+        <div class="kv"><span>Observation</span><strong th:text="${bonLivraison.observation != null and !#strings.isEmpty(bonLivraison.observation) ? bonLivraison.observation : '—'}"></strong></div>
+    </div>
+</section>
+
+<section aria-labelledby="produits-title">
+    <h2 id="produits-title">Produits livrés (<span th:text="${#lists.size(bonLivraison.details)}">0</span>)</h2>
+    <table>
+        <thead><tr><th>Produit</th><th class="num">Quantité livrée</th></tr></thead>
+        <tbody>
+        <tr th:each="ligne : ${bonLivraison.details}">
+            <td th:text="${ligne.produit.libelle}"></td>
+            <td class="num"><span class="qty" th:text="${ligne.quantiteLivree}"></span></td>
+        </tr>
+        </tbody>
+    </table>
+</section>
+</div>
+<script th:src="@{/js/app.js(v=8)}"></script>
+</body>
+</html>

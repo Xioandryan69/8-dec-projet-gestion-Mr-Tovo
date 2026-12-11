@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org" data-bs-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Bons de livraison</title>
+    <link rel="stylesheet" th:href="@{/webjars/bootstrap/5.3.8/css/bootstrap.min.css}">
+    <link rel="stylesheet" th:href="@{/webjars/bootstrap-icons/1.13.2/font/bootstrap-icons.min.css}">
+    <link rel="stylesheet" th:href="@{/css/app.css(v=8)}">
+</head>
+<body>
+<div th:replace="~{fragments/navigation :: topbar}"></div>
+<div class="erp-workspace">
+
+<header>
+    <div>
+        <h1>Bons de livraison</h1>
+        <p>Marchandises arrivées chez nous, en attente de contrôle à la réception.</p>
+    </div>
+    <a th:href="@{/bons-commande}"><i class="bi bi-receipt" aria-hidden="true"></i> Bons de commande</a>
+</header>
+
+<div class="messages no-print" th:if="${succes != null or erreur != null}">
+    <p class="alert alert-success" th:if="${succes != null}" th:text="${succes}" role="status"></p>
+    <p class="erreur" th:if="${erreur != null}" th:text="${erreur}" role="alert"></p>
+</div>
+
+<section aria-label="Synthèse">
+    <div class="stats">
+        <article class="stat"><span>Total</span><strong th:text="${#lists.size(bonsLivraison)}">0</strong></article>
+        <article class="stat"><span>Brouillons</span><strong th:text="${#lists.size(bonsLivraison.?[statut == 'BROUILLON'])}">0</strong></article>
+        <article class="stat"><span>Validés</span><strong th:text="${#lists.size(bonsLivraison.?[statut == 'VALIDE'])}">0</strong></article>
+    </div>
+</section>
+
+<section aria-labelledby="liste-title">
+    <h2 id="liste-title">Livraisons enregistrées</h2>
+    <div class="list-tools">
+        <div class="list-search">
+            <i class="bi bi-search" aria-hidden="true"></i>
+            <input type="search" placeholder="Rechercher une référence, un fournisseur…"
+                   aria-label="Rechercher une livraison" autocomplete="off"
+                   data-filter-table="#table-livraisons" data-filter-count="#compteur-livraisons">
+        </div>
+        <span class="list-count"><span id="compteur-livraisons" th:text="${#lists.size(bonsLivraison)}">0</span> livraison(s)</span>
+    </div>
+    <table id="table-livraisons">
+        <thead>
+        <tr>
+            <th>Référence</th>
+            <th>Bon de commande</th>
+            <th>Fournisseur</th>
+            <th>Date de livraison</th>
+            <th>Statut</th>
+            <th>Actions</th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr th:each="livraison : ${bonsLivraison}">
+            <td th:text="${livraison.reference}"></td>
+            <td><a th:href="@{/bons-commande/{id}(id=${livraison.bonCommande.id})}" th:text="'#' + ${livraison.bonCommande.id}"></a></td>
+            <td th:text="${livraison.bonCommande.fournisseur.nom}"></td>
+            <td th:text="${#temporals.format(livraison.dateLivraison, 'dd/MM/yyyy')}"></td>
+            <td><span th:replace="~{fragments/statut :: pill(${livraison.statut})}"></span></td>
+            <td><a th:href="@{/bons-livraison/{id}(id=${livraison.id})}">Ouvrir</a></td>
+        </tr>
+        <tr class="empty-row" th:if="${#lists.isEmpty(bonsLivraison)}">
+            <td colspan="6">Aucun bon de livraison enregistré. Créez-en un depuis un bon de commande envoyé.</td>
+        </tr>
+        </tbody>
+    </table>
+</section>
+</div>
+<script th:src="@{/js/app.js(v=8)}"></script>
+</body>
+</html>

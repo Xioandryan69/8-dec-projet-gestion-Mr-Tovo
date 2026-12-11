@@ -6,7 +6,7 @@
     <title>Stocks</title>
     <link rel="stylesheet" th:href="@{/webjars/bootstrap/5.3.8/css/bootstrap.min.css}">
     <link rel="stylesheet" th:href="@{/webjars/bootstrap-icons/1.13.2/font/bootstrap-icons.min.css}">
-    <link rel="stylesheet" th:href="@{/css/app.css(v=7)}">
+    <link rel="stylesheet" th:href="@{/css/app.css(v=8)}">
 </head>
 <body>
 <div th:replace="~{fragments/navigation :: topbar}"></div>
@@ -38,9 +38,10 @@
         <td>
             <a th:href="@{/stocks/{id}/edit(id=${stock.id})}">Modifier</a>
             <form th:if="${stock.quantite <= stock.stockMinimum}"
-                  th:action="@{/demandes-achat/depuis-stock/{stockId}(stockId=${stock.id})}"
-                  method="post" style="display:inline">
-                <button type="submit">Demande d'achat produit</button>
+                  th:action="@{/demandes-achat/new}"
+                  method="get" style="display:inline">
+                <input type="hidden" name="stockId" th:value="${stock.id}">
+                <button type="submit">Préparer une demande d'achat</button>
             </form>
         </td>
     </tr>
@@ -50,6 +51,6 @@
     </tbody>
 </table>
 </div>
-    <script th:src="@{/js/app.js(v=7)}"></script>
+    <script th:src="@{/js/app.js(v=8)}"></script>
 </body>
 </html>

@@ -47,6 +47,7 @@
                 <a th:href="@{/demandes-achat}" title="Demandes d'achat"><i class="bi bi-file-earmark-text" aria-hidden="true"></i><span>Demandes d'achat</span></a>
                 <a th:if="${userRole != 'UTILISATEUR'}" th:href="@{/fournisseurs}" title="Fournisseurs"><i class="bi bi-truck" aria-hidden="true"></i><span>Fournisseurs</span></a>
                 <a th:if="${userRole != 'UTILISATEUR'}" th:href="@{/bons-commande}" title="Bons de commande"><i class="bi bi-receipt" aria-hidden="true"></i><span>Bons de commande</span></a>
+                <a th:if="${userRole != 'UTILISATEUR'}" th:href="@{/factures}" title="Factures"><i class="bi bi-receipt-cutoff" aria-hidden="true"></i><span>Factures</span></a>
                 <a th:if="${userRole != 'UTILISATEUR'}" th:href="@{/criteres}" title="Critères d'évaluation"><i class="bi bi-sliders" aria-hidden="true"></i><span>Critères d'évaluation</span></a>
             </div>
             <div class="erp-menu-group">
@@ -55,6 +56,13 @@
                 <a th:href="@{/produits}" title="Produits"><i class="bi bi-box-seam" aria-hidden="true"></i><span>Produits</span></a>
                 <a th:if="${userRole != 'UTILISATEUR'}" th:href="@{/mouvements}" title="Mouvements"><i class="bi bi-arrow-left-right" aria-hidden="true"></i><span>Mouvements</span></a>
                 <a th:if="${userRole != 'UTILISATEUR'}" th:href="@{/inventaires}" title="Inventaires"><i class="bi bi-clipboard-check" aria-hidden="true"></i><span>Inventaires</span></a>
+                <a th:if="${userRole != 'UTILISATEUR'}" th:href="@{/bons-livraison}" title="Bons de livraison"><i class="bi bi-box-arrow-in-down" aria-hidden="true"></i><span>Bons de livraison</span></a>
+                <a th:if="${userRole != 'UTILISATEUR'}" th:href="@{/bons-reception}" title="Bons de réception"><i class="bi bi-box-arrow-in-right" aria-hidden="true"></i><span>Bons de réception</span></a>
+                <a th:if="${userRole != 'UTILISATEUR'}" th:href="@{/bons-retour}" title="Bons de retour"><i class="bi bi-arrow-return-left" aria-hidden="true"></i><span>Bons de retour</span></a>
+            </div>
+            <div class="erp-menu-group">
+                <h2>Assistant</h2>
+                <a th:href="@{/chat}" title="Assistant IA"><i class="bi bi-stars" aria-hidden="true"></i><span>Assistant IA</span></a>
             </div>
             <div class="erp-menu-group" th:if="${userRole == 'ADMIN' or userRole == 'ADMINISTRATEUR'}">
                 <h2>Administration</h2>

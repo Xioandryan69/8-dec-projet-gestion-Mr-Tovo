@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org" data-bs-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Nouvelle facture</title>
+    <link rel="stylesheet" th:href="@{/webjars/bootstrap/5.3.8/css/bootstrap.min.css}">
+    <link rel="stylesheet" th:href="@{/webjars/bootstrap-icons/1.13.2/font/bootstrap-icons.min.css}">
+    <link rel="stylesheet" th:href="@{/css/app.css(v=8)}">
+</head>
+<body>
+<div th:replace="~{fragments/navigation :: topbar}"></div>
+<div class="erp-workspace">
+
+<header>
+    <div>
+        <a class="head-back" th:href="@{/factures}"><i class="bi bi-arrow-left" aria-hidden="true"></i> Factures</a>
+        <h1>Nouvelle facture</h1>
+        <p>Facture créée en brouillon, à valider ensuite.</p>
+    </div>
+</header>
+
+<div class="messages" th:if="${erreur != null}">
+    <p class="erreur" th:text="${erreur}" role="alert"></p>
+</div>
+
+
+<section aria-labelledby="contexte-title" th:if="${bonLivraison != null}">
+    <h2 id="contexte-title">Documents concernés</h2>
+    <div class="kv-grid">
+        <div class="kv"><span>Bon de livraison</span><strong th:text="${bonLivraison.reference}"></strong></div>
+        <div class="kv"><span>Bon de commande</span><strong th:text="'#' + ${bonCommande.id}"></strong></div>
+        <div class="kv"><span>Fournisseur</span><strong th:text="${bonCommande.fournisseur.nom}"></strong></div>
+    </div>
+</section>
+
+<section aria-labelledby="form-title" th:if="${bonLivraison != null}">
+    <h2 id="form-title">Détails de la facture</h2>
+    <form th:action="@{/factures}" method="post">
+        <input type="hidden" name="bonLivraisonId" th:value="${bonLivraison.id}" />
+
+        <div>
+            <label for="dateFacture">Date facture</label>
+            <input type="date" id="dateFacture" name="dateFacture"
+                   th:value="${#temporals.format(#temporals.createToday(), 'yyyy-MM-dd')}" />
+        </div>
+        <div>
+            <label for="dateEcheance">Date échéance</label>
+            <input type="date" id="dateEcheance" name="dateEcheance" />
+        </div>
+        <div class="full">
+            <label for="observation">Observation</label>
+            <textarea id="observation" name="observation" rows="3" placeholder="Remarque sur la facture (optionnel)"></textarea>
+        </div>
+
+        <div class="table-responsive full">
+            <table>
+                <thead>
+                <tr>
+                    <th>Produit (ID)</th>
+                    <th class="num">Quantité facturée</th>
+                    <th class="num">Prix unitaire</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="ligne,iter : ${lignesInitiales}">
+                    <td>
+                        <span th:text="${ligne.produitId}"></span>
+                        <input type="hidden" name="produitId" th:value="${ligne.produitId}" />
+                    </td>
+                    <td class="num"><input type="number" step="0.01" name="quantiteFacturee" th:value="${ligne.quantiteFacturee}" required /></td>
+                    <td class="num"><input type="number" step="0.01" name="prixUnitaire" th:value="${ligne.prixUnitaire}" required /></td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <button type="submit"><i class="bi bi-save" aria-hidden="true"></i> Créer la facture (brouillon)</button>
+        <a th:href="@{/factures}">Annuler</a>
+    </form>
+</section>
+</div>
+<script th:src="@{/js/app.js(v=8)}"></script>
+</body>
+</html>

@@ -6,55 +6,65 @@
     <title>Administration | Gestion Entreprise</title>
     <link rel="stylesheet" th:href="@{/webjars/bootstrap/5.3.8/css/bootstrap.min.css}">
     <link rel="stylesheet" th:href="@{/webjars/bootstrap-icons/1.13.2/font/bootstrap-icons.min.css}">
-    <link rel="stylesheet" th:href="@{/css/app.css(v=7)}">
+    <link rel="stylesheet" th:href="@{/css/app.css(v=8)}">
 </head>
 <body>
 <div th:replace="~{fragments/navigation :: topbar}"></div>
 <div class="erp-workspace">
+    <header>
+        <div>
+            <h1>Tableau de bord administrateur</h1>
+            <p th:if="${userConnecte != null}" class="text-muted">
+                Connecté en tant que <strong th:text="${userConnecte.login}"></strong>
+            </p>
+        </div>
+    </header>
 
-<header>
-    <div>
-        <h1>Tableau de bord administrateur</h1>
-        <p th:if="${userConnecte != null}" class="text-muted">
-            Connecté en tant que <strong th:text="${userConnecte.login}"></strong>
-        </p>
-    </div>
-</header>
+    <section aria-labelledby="indicateurs-title">
+        <h2 id="indicateurs-title">Vue d'ensemble</h2>
+        <div class="stats">
+            <article class="stat"><span>Demandes à valider</span><strong th:text="${demandesEnAttente}">0</strong></article>
+            <article class="stat"><span>Alertes de stock</span><strong th:text="${stocksEnAlerte}">0</strong></article>
+            <article class="stat"><span>Demandes d'achat</span><strong th:text="${nombreDemandes}">0</strong></article>
+            <article class="stat"><span>Produits</span><strong th:text="${nombreProduits}">0</strong></article>
+            <article class="stat"><span>Fournisseurs</span><strong th:text="${nombreFournisseurs}">0</strong></article>
+            <article class="stat"><span>Utilisateurs</span><strong th:text="${nombreUtilisateurs}">0</strong></article>
+            <article class="stat"><span>Employés</span><strong th:text="${nombreEmployes}">0</strong></article>
+            <article class="stat"><span>Départements</span><strong th:text="${nombreDepartements}">0</strong></article>
+            <article class="stat"><span>Catégories</span><strong th:text="${nombreCategories}">0</strong></article>
+            <article class="stat"><span>Mouvements</span><strong th:text="${nombreMouvements}">0</strong></article>
+            <article class="stat"><span>Inventaires</span><strong th:text="${nombreInventaires}">0</strong></article>
+            <article class="stat"><span>Bons de commande</span><strong th:text="${nombreBonsCommande}">0</strong></article>
+            <article class="stat"><span>Bons de livraison</span><strong th:text="${nombreBonsLivraison}">0</strong></article>
+            <article class="stat"><span>Bons de réception</span><strong th:text="${nombreBonsReception}">0</strong></article>
+            <article class="stat"><span>Bons de retour</span><strong th:text="${nombreBonsRetour}">0</strong></article>
+            <article class="stat"><span>Factures</span><strong th:text="${nombreFactures}">0</strong></article>
+        </div>
+    </section>
 
-<section aria-labelledby="indicateurs-title">
-    <h2 id="indicateurs-title">Vue d'ensemble</h2>
-    <div class="stats">
-        <article class="stat"><span>Demandes à valider</span><strong th:text="${demandesEnAttente}">0</strong></article>
-        <article class="stat"><span>Alertes de stock</span><strong th:text="${stocksEnAlerte}">0</strong></article>
-        <article class="stat"><span>Demandes d'achat</span><strong th:text="${nombreDemandes}">0</strong></article>
-        <article class="stat"><span>Produits</span><strong th:text="${nombreProduits}">0</strong></article>
-        <article class="stat"><span>Fournisseurs</span><strong th:text="${nombreFournisseurs}">0</strong></article>
-        <article class="stat"><span>Utilisateurs</span><strong th:text="${nombreUtilisateurs}">0</strong></article>
-        <article class="stat"><span>Employés</span><strong th:text="${nombreEmployes}">0</strong></article>
-        <article class="stat"><span>Départements</span><strong th:text="${nombreDepartements}">0</strong></article>
-        <article class="stat"><span>Catégories</span><strong th:text="${nombreCategories}">0</strong></article>
-        <article class="stat"><span>Mouvements</span><strong th:text="${nombreMouvements}">0</strong></article>
-        <article class="stat"><span>Inventaires</span><strong th:text="${nombreInventaires}">0</strong></article>
-    </div>
-</section>
-
-<section aria-labelledby="modules-title">
-    <h2 id="modules-title">Accès rapide</h2>
-    <nav class="dashboard-links" aria-label="Accès rapide aux modules">
-        <a th:href="@{/demandes-achat}">Demandes d'achat</a>
-        <a th:href="@{/stocks}">Stocks</a>
-        <a th:href="@{/produits}">Produits</a>
-        <a th:href="@{/fournisseurs}">Fournisseurs</a>
-        <a th:href="@{/utilisateurs}">Utilisateurs</a>
-        <a th:href="@{/employes}">Employés</a>
-        <a th:href="@{/departements}">Départements</a>
-        <a th:href="@{/categories}">Catégories</a>
-        <a th:href="@{/mouvements}">Mouvements</a>
-        <a th:href="@{/inventaires}">Inventaires</a>
-        <a th:href="@{/historiques}">Historiques</a>
-    </nav>
-</section>
+    <section aria-labelledby="modules-title">
+        <h2 id="modules-title">Accès rapide</h2>
+        <nav class="dashboard-links" aria-label="Accès rapide aux modules">
+            <a th:href="@{/demandes-achat}">Demandes d'achat</a>
+            <a th:href="@{/stocks}">Stocks</a>
+            <a th:href="@{/produits}">Produits</a>
+            <a th:href="@{/fournisseurs}">Fournisseurs</a>
+            <a th:href="@{/utilisateurs}">Utilisateurs</a>
+            <a th:href="@{/employes}">Employés</a>
+            <a th:href="@{/departements}">Départements</a>
+            <a th:href="@{/categories}">Catégories</a>
+            <a th:href="@{/mouvements}">Mouvements</a>
+            <a th:href="@{/inventaires}">Inventaires</a>
+            <a th:href="@{/historiques}">Historiques</a>
+            <a th:href="@{/bons-commande}">Bons de commande</a>
+            <a th:href="@{/bons-livraison}">Bons de livraison</a>
+            <a th:href="@{/bons-reception}">Bons de réception</a>
+            <a th:href="@{/bons-retour}">Bons de retour</a>
+            <a th:href="@{/factures}">Factures</a>
+            <a th:href="@{/chat}">Assistant IA</a>
+        </nav>
+    </section>
 </div>
-    <script th:src="@{/js/app.js(v=7)}"></script>
+<script th:src="@{/js/app.js(v=8)}"></script>
 </body>
 </html>

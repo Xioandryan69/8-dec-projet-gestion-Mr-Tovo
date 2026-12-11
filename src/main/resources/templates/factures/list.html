@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org" data-bs-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Factures</title>
+    <link rel="stylesheet" th:href="@{/webjars/bootstrap/5.3.8/css/bootstrap.min.css}">
+    <link rel="stylesheet" th:href="@{/webjars/bootstrap-icons/1.13.2/font/bootstrap-icons.min.css}">
+    <link rel="stylesheet" th:href="@{/css/app.css(v=8)}">
+</head>
+<body>
+<div th:replace="~{fragments/navigation :: topbar}"></div>
+<div class="erp-workspace">
+
+<header>
+    <div>
+        <h1>Factures</h1>
+        <p>Factures fournisseurs générées à partir des quantités conformes reçues.</p>
+    </div>
+    <a th:href="@{/bons-reception}"><i class="bi bi-clipboard-check" aria-hidden="true"></i> Bons de réception</a>
+</header>
+
+<div class="messages no-print" th:if="${succes != null or erreur != null}">
+    <p class="alert alert-success" th:if="${succes != null}" th:text="${succes}" role="status"></p>
+    <p class="erreur" th:if="${erreur != null}" th:text="${erreur}" role="alert"></p>
+</div>
+
+<section aria-label="Synthèse">
+    <div class="stats">
+        <article class="stat"><span>Total</span><strong th:text="${#lists.size(factures)}">0</strong></article>
+        <article class="stat"><span>Brouillons</span><strong th:text="${#lists.size(factures.?[statut == 'BROUILLON'])}">0</strong></article>
+        <article class="stat"><span>À payer (validées)</span><strong th:text="${#lists.size(factures.?[statut == 'VALIDEE'])}">0</strong></article>
+        <article class="stat"><span>Payées</span><strong th:text="${#lists.size(factures.?[statut == 'PAYEE'])}">0</strong></article>
+        <article class="stat"><span>En litige</span><strong th:text="${#lists.size(factures.?[statut == 'LITIGE'])}">0</strong></article>
+    </div>
+</section>
+
+<section aria-labelledby="liste-title">
+    <h2 id="liste-title">Toutes les factures</h2>
+    <div class="list-tools">
+        <div class="list-search">
+            <i class="bi bi-search" aria-hidden="true"></i>
+            <input type="search" placeholder="Rechercher une référence, un fournisseur…"
+                   aria-label="Rechercher une facture" autocomplete="off"
+                   data-filter-table="#table-factures" data-filter-count="#compteur-factures">
+        </div>
+        <span class="list-count"><span id="compteur-factures" th:text="${#lists.size(factures)}">0</span> facture(s)</span>
+    </div>
+    <table id="table-factures">
+        <thead>
+        <tr>
+            <th>Référence</th>
+            <th>Fournisseur</th>
+            <th>Commande</th>
+            <th>Livraison</th>
+            <th>Date</th>
+            <th class="num">Montant HT</th>
+            <th class="num">TVA</th>
+            <th class="num">Montant TTC</th>
+            <th>Statut</th>
+            <th>Actions</th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr th:each="f : ${factures}">
+            <td th:text="${f.reference}"></td>
+            <td th:text="${f.fournisseur.nom}"></td>
+            <td th:text="'#' + ${f.bonCommande.id}"></td>
+            <td th:text="${f.bonLivraison.reference}"></td>
+            <td th:text="${#temporals.format(f.dateFacture, 'dd/MM/yyyy')}"></td>
+            <td class="num" th:text="${#numbers.formatDecimal(f.montantHt, 1, 'WHITESPACE', 2, 'COMMA')}"></td>
+            <td class="num" th:text="${#numbers.formatDecimal(f.tva, 1, 'WHITESPACE', 2, 'COMMA')}"></td>
+            <td class="num"><strong th:text="${#numbers.formatDecimal(f.montantTtc, 1, 'WHITESPACE', 2, 'COMMA')}"></strong></td>
+            <td><span th:replace="~{fragments/statut :: pill(${f.statut})}"></span></td>
+            <td><a th:href="@{/factures/{id}(id=${f.id})}">Détails</a></td>
+        </tr>
+        <tr class="empty-row" th:if="${#lists.isEmpty(factures)}">
+            <td colspan="10">Aucune facture trouvée. Elles sont générées à la validation d'une réception.</td>
+        </tr>
+        </tbody>
+    </table>
+</section>
+</div>
+<script th:src="@{/js/app.js(v=8)}"></script>
+</body>
+</html>

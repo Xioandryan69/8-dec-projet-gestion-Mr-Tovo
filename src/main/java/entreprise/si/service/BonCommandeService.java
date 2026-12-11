@@ -2,8 +2,14 @@ package entreprise.si.service;
 
 import entreprise.si.dto.BonCommandeForm;
 import entreprise.si.model.BonCommande;
+import entreprise.si.model.BonLivraison;
+import entreprise.si.model.BonReception;
+import entreprise.si.model.BonRetour;
 import entreprise.si.model.DemandeAchat;
 import entreprise.si.model.DetailBonCommande;
+import entreprise.si.model.DetailBonLivraison;
+import entreprise.si.model.DetailBonReception;
+import entreprise.si.model.DetailBonRetour;
 import entreprise.si.model.DetailFournisseurReponse;
 import entreprise.si.model.Fournisseur;
 import entreprise.si.model.FournisseurReponse;
@@ -12,6 +18,9 @@ import entreprise.si.model.Historique;
 import entreprise.si.model.LigneDemande;
 import entreprise.si.model.Utilisateur;
 import entreprise.si.repository.BonCommandeRepository;
+import entreprise.si.repository.BonLivraisonRepository;
+import entreprise.si.repository.BonReceptionRepository;
+import entreprise.si.repository.BonRetourRepository;
 import entreprise.si.repository.DemandeAchatRepository;
 import entreprise.si.repository.FournisseurReponseCritereRepository;
 import entreprise.si.repository.FournisseurReponseRepository;
@@ -40,8 +49,14 @@ public class BonCommandeService {
     private static final Logger logger = LoggerFactory.getLogger(BonCommandeService.class);
     private static final List<String> STATUTS = List.of(
             "BROUILLON", "VALIDE", "ENVOYE", "PARTIELLEMENT_LIVRE", "LIVRE", "ANNULE");
+    private static final List<String> STATUTS_RECEPTIONS_VALIDES =
+            List.of("CONFORME", "PARTIELLEMENT_CONFORME");
+    private static final List<String> STATUTS_RETOURS_VALIDES = List.of("VALIDE", "ENVOYE", "CLOTURE");
 
     private final BonCommandeRepository bonCommandeRepository;
+    private final BonLivraisonRepository bonLivraisonRepository;
+    private final BonReceptionRepository bonReceptionRepository;
+    private final BonRetourRepository bonRetourRepository;
     private final DemandeAchatRepository demandeAchatRepository;
     private final FournisseurRepository fournisseurRepository;
     private final FournisseurReponseRepository fournisseurReponseRepository;
@@ -50,6 +65,9 @@ public class BonCommandeService {
     private final EmailService emailService;
 
     public BonCommandeService(BonCommandeRepository bonCommandeRepository,
+                              BonLivraisonRepository bonLivraisonRepository,
+                              BonReceptionRepository bonReceptionRepository,
+                              BonRetourRepository bonRetourRepository,
                               DemandeAchatRepository demandeAchatRepository,
                               FournisseurRepository fournisseurRepository,
                               FournisseurReponseRepository fournisseurReponseRepository,
@@ -57,6 +75,9 @@ public class BonCommandeService {
                               HistoriqueRepository historiqueRepository,
                               EmailService emailService) {
         this.bonCommandeRepository = bonCommandeRepository;
+        this.bonLivraisonRepository = bonLivraisonRepository;
+        this.bonReceptionRepository = bonReceptionRepository;
+        this.bonRetourRepository = bonRetourRepository;
         this.demandeAchatRepository = demandeAchatRepository;
         this.fournisseurRepository = fournisseurRepository;
         this.fournisseurReponseRepository = fournisseurReponseRepository;
@@ -205,18 +226,65 @@ public class BonCommandeService {
     @Transactional
     public BonCommande marquerPartiellementLivre(Long id) {
         BonCommande bonCommande = chargerPourMutation(id);
-        verifierStatut(bonCommande, "ENVOYE");
+        if (!Set.of("ENVOYE", "PARTIELLEMENT_LIVRE").contains(bonCommande.getStatut())) {
+            throw new IllegalStateException("Seul un bon de commande envoyé peut recevoir une livraison.");
+        }
         bonCommande.setStatut("PARTIELLEMENT_LIVRE");
         return bonCommandeRepository.save(bonCommande);
     }
 
     @Transactional
-    public BonCommande marquerLivre(Long id) {
+    public BonCommande actualiserStatutApresReceptionOuRetour(Long id) {
+        bonCommandeRepository.findByIdForUpdate(id)
+                .orElseThrow(() -> new IllegalArgumentException("Bon de commande introuvable."));
         BonCommande bonCommande = chargerPourMutation(id);
-        if (!Set.of("ENVOYE", "PARTIELLEMENT_LIVRE").contains(bonCommande.getStatut())) {
-            throw new IllegalStateException("Seul un bon envoyé peut être marqué comme livré.");
+        if (!Set.of("ENVOYE", "PARTIELLEMENT_LIVRE", "LIVRE").contains(bonCommande.getStatut())) {
+            throw new IllegalStateException("Seul un bon de commande envoyé peut être actualisé après réception.");
         }
-        bonCommande.setStatut("LIVRE");
+        Map<Long, BigDecimal> quantitesNettesRecues = new HashMap<>();
+        for (BonLivraison livraison : bonLivraisonRepository.findByBonCommandeIdComplets(id)) {
+            if (!"VALIDE".equals(livraison.getStatut())) {
+                continue;
+            }
+            Map<Integer, Long> detailsCommandeParProduit = new HashMap<>();
+            for (DetailBonLivraison detail : livraison.getDetails()) {
+                if (detailsCommandeParProduit.putIfAbsent(
+                        detail.getProduit().getId(), detail.getDetailBonCommande().getId()) != null) {
+                    throw new IllegalStateException(
+                            "Un produit apparaît plusieurs fois sur le bon de livraison.");
+                }
+            }
+            for (BonReception reception : bonReceptionRepository.findByBonLivraisonIdAndStatutIn(
+                    livraison.getId(), STATUTS_RECEPTIONS_VALIDES)) {
+                for (DetailBonReception detail : reception.getDetails()) {
+                    Long detailCommandeId = detailsCommandeParProduit.get(detail.getProduit().getId());
+                    if (detailCommandeId == null) {
+                        throw new IllegalStateException(
+                                "Un produit réceptionné ne fait pas partie du bon de commande.");
+                    }
+                    quantitesNettesRecues.merge(detailCommandeId, detail.getQuantiteRecu(), BigDecimal::add);
+                }
+            }
+            for (BonRetour retour : bonRetourRepository.findByBonLivraisonIdComplets(livraison.getId())) {
+                if (!STATUTS_RETOURS_VALIDES.contains(retour.getStatut()) || retour.getBonReception() != null) {
+                    continue;
+                }
+                for (DetailBonRetour detail : retour.getDetails()) {
+                    Long detailCommandeId = detailsCommandeParProduit.get(detail.getProduit().getId());
+                    if (detailCommandeId == null) {
+                        throw new IllegalStateException(
+                                "Un produit retourné ne fait pas partie du bon de commande.");
+                    }
+                    quantitesNettesRecues.merge(
+                            detailCommandeId, detail.getQuantiteRetournee().negate(), BigDecimal::add);
+                }
+            }
+        }
+        boolean receptionComplete = !bonCommande.getDetails().isEmpty()
+                && bonCommande.getDetails().stream().allMatch(detail ->
+                        quantitesNettesRecues.getOrDefault(detail.getId(), BigDecimal.ZERO)
+                                .compareTo(detail.getQuantiteCommandee()) >= 0);
+        bonCommande.setStatut(receptionComplete ? "LIVRE" : "PARTIELLEMENT_LIVRE");
         return bonCommandeRepository.save(bonCommande);
     }
 
@@ -372,8 +440,10 @@ public class BonCommandeService {
             BigDecimal quantite = ligneForm.getQuantite();
             BigDecimal prix = ligneForm.getPrixUnitaire();
             if (quantite == null || quantite.signum() <= 0
+                    || quantite.stripTrailingZeros().scale() > 0
                     || quantite.compareTo(BigDecimal.valueOf(ligneDemande.getQuantite())) > 0) {
-                throw new IllegalArgumentException("La quantité commandée doit être positive et ne pas dépasser la quantité demandée.");
+                throw new IllegalArgumentException(
+                        "La quantité commandée doit être un nombre entier positif et ne pas dépasser la quantité demandée.");
             }
             if (prix == null || prix.signum() < 0) {
                 throw new IllegalArgumentException("Saisissez un prix unitaire valide pour chaque produit sélectionné.");

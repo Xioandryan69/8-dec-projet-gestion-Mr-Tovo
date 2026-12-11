@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org" data-bs-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Bon de retour</title>
+    <link rel="stylesheet" th:href="@{/webjars/bootstrap/5.3.8/css/bootstrap.min.css}">
+    <link rel="stylesheet" th:href="@{/webjars/bootstrap-icons/1.13.2/font/bootstrap-icons.min.css}">
+    <link rel="stylesheet" th:href="@{/css/app.css(v=8)}">
+</head>
+<body>
+<div th:replace="~{fragments/navigation :: topbar}"></div>
+<div class="erp-workspace">
+
+<header>
+    <div>
+        <a class="head-back" th:href="@{/bons-livraison/{id}(id=${bonLivraison.id})}"><i class="bi bi-arrow-left" aria-hidden="true"></i> Bon de livraison</a>
+        <h1 th:text="${bonRetourForm.id == null ? 'Créer un bon de retour' : 'Modifier le brouillon de retour'}"></h1>
+        <p>Livraison <a th:href="@{/bons-livraison/{id}(id=${bonLivraison.id})}" th:text="${bonLivraison.reference}"></a>
+            — Fournisseur <strong th:text="${bonLivraison.bonCommande.fournisseur.nom}"></strong></p>
+    </div>
+</header>
+
+<div class="messages" th:if="${erreur != null}">
+    <p class="erreur" th:text="${erreur}" role="alert"></p>
+</div>
+
+
+<section aria-labelledby="form-title">
+    <h2 id="form-title">Marchandise à retourner</h2>
+    <form th:action="@{/bons-retour}" method="post" th:object="${bonRetourForm}">
+        <input type="hidden" th:field="*{id}">
+        <input type="hidden" th:field="*{bonLivraisonId}">
+        <input type="hidden" th:field="*{bonReceptionId}">
+
+        <div class="hint" th:if="${bonRetourForm.bonReceptionId != null}">
+            <i class="bi bi-info-circle" aria-hidden="true"></i>
+            <p>Retour au contrôle réception #<span th:text="${bonReception.id}"></span> :
+                la marchandise refusée n'a pas été entrée en stock.</p>
+        </div>
+        <div class="hint is-warn" th:if="${bonRetourForm.bonReceptionId == null}">
+            <i class="bi bi-exclamation-triangle" aria-hidden="true"></i>
+            <p>Retour après mise en stock : la validation génèrera un mouvement de sortie.</p>
+        </div>
+
+        <div>
+            <label for="dateRetour">Date du retour</label>
+            <input id="dateRetour" type="date" th:field="*{dateRetour}" required>
+        </div>
+        <div class="full">
+            <label for="motifGeneral">Motif général</label>
+            <textarea id="motifGeneral" th:field="*{motifGeneral}" rows="3" placeholder="Ex : produits défectueux, mauvaise référence…"></textarea>
+        </div>
+
+        <div class="table-responsive full is-wide">
+            <table>
+                <thead>
+                <tr>
+                    <th>Produit</th>
+                    <th class="num">Quantité livrée</th>
+                    <th class="num">Reçue conforme</th>
+                    <th class="num">Déjà retournée</th>
+                    <th class="num">Disponible à retourner</th>
+                    <th class="num">Quantité retournée</th>
+                    <th>Motif</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="ligne, iter : ${bonRetourForm.lignes}">
+                    <td th:text="${ligne.produit}"></td>
+                    <td class="num" th:text="${ligne.quantiteLivree}"></td>
+                    <td class="num" th:text="${ligne.quantiteRecue}"></td>
+                    <td class="num" th:text="${ligne.quantiteDejaRetournee}"></td>
+                    <td class="num"><span class="qty"
+                          th:classappend="${ligne.quantiteDisponible != null and ligne.quantiteDisponible.signum() == 0} ? 'qty-bad' : 'qty-ok'"
+                          th:text="${ligne.quantiteDisponible}"></span></td>
+                    <td class="num">
+                        <input type="hidden" th:field="*{lignes[__${iter.index}__].produitId}">
+                        <input type="number" min="0" step="1" th:field="*{lignes[__${iter.index}__].quantiteRetournee}">
+                    </td>
+                    <td><input type="text" placeholder="Motif" th:field="*{lignes[__${iter.index}__].motifDetail}"></td>
+                </tr>
+                <tr class="empty-row" th:if="${#lists.isEmpty(bonRetourForm.lignes)}">
+                    <td colspan="7">Aucune ligne disponible pour un retour.</td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <button type="submit"><i class="bi bi-save" aria-hidden="true"></i> Enregistrer le brouillon</button>
+        <a th:href="@{/bons-retour}">Annuler</a>
+    </form>
+</section>
+</div>
+<script th:src="@{/js/app.js(v=8)}"></script>
+</body>
+</html>

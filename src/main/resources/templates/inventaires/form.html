@@ -6,7 +6,7 @@
   <title th:text="${inventaire.id == null ? 'Nouvel inventaire' : 'Modifier inventaire'}">Inventaire</title>
     <link rel="stylesheet" th:href="@{/webjars/bootstrap/5.3.8/css/bootstrap.min.css}">
     <link rel="stylesheet" th:href="@{/webjars/bootstrap-icons/1.13.2/font/bootstrap-icons.min.css}">
-    <link rel="stylesheet" th:href="@{/css/app.css(v=7)}">
+    <link rel="stylesheet" th:href="@{/css/app.css(v=8)}">
 </head>
 <body>
 <div th:replace="~{fragments/navigation :: topbar}"></div>
@@ -131,6 +131,6 @@
   detailsInitiaux.forEach(ajouterLigne);
 </script>
 </div>
-    <script th:src="@{/js/app.js(v=7)}"></script>
+    <script th:src="@{/js/app.js(v=8)}"></script>
 </body>
 </html>

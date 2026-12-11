@@ -34,6 +34,10 @@ public class BonRetour {
     private BonLivraison bonLivraison;
 
     @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "id_bon_reception", columnDefinition = "BIGINT")
+    private BonReception bonReception;
+
+    @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "utilisateur_id", columnDefinition = "BIGINT")
     private Utilisateur utilisateur;
 
