@@ -1,298 +1,1343 @@
 <!DOCTYPE html>
-<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<html lang="fr" xmlns:th="http://www.thymeleaf.org" data-bs-theme="dark">
+
 <head>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
     <title th:text="'Demande #' + ${demande.id}"></title>
+
+    <link rel="stylesheet"
+          th:href="@{/webjars/bootstrap/5.3.8/css/bootstrap.min.css}">
+
+    <link rel="stylesheet"
+          th:href="@{/webjars/bootstrap-icons/1.13.2/font/bootstrap-icons.min.css}">
+
+    <link rel="stylesheet"
+          th:href="@{/css/app.css(v=7)}">
+
+    <style>
+        /* Mise en page plein écran de la demande : tout tient dans la hauteur du panneau */
+        .erp-workspace {
+            gap: 12px;
+            padding-top: 18px;
+            padding-bottom: 18px;
+            overflow: hidden;
+        }
+
+        .erp-workspace > .page-header {
+            align-items: center;
+            padding-bottom: 12px;
+        }
+
+        .header-left { display: flex; align-items: center; gap: 12px; min-width: 0; }
+
+        .header-icon {
+            display: grid;
+            width: 40px;
+            height: 40px;
+            flex-shrink: 0;
+            place-items: center;
+            border: 1px solid var(--accent-line);
+            border-radius: 10px;
+            background: var(--accent-soft);
+            color: var(--accent);
+            font-size: 18px;
+        }
+
+        .page-title { margin: 0; font-size: 20px; }
+        .page-subtitle { margin-top: 2px; color: var(--muted); font-size: 12px; }
+        .header-actions { display: flex; align-items: center; gap: 8px; }
+
+        .btn-erp, .btn-primary-erp, .btn-success-erp, .btn-danger-erp, .btn-purple-erp {
+            min-height: 34px;
+            padding: 0 13px;
+            font-size: 12.5px;
+            white-space: nowrap;
+        }
+
+        .btn-primary-erp { border-color: var(--accent); background: var(--accent); color: #fff; }
+        .btn-primary-erp:hover { background: var(--accent-hover); color: #fff; }
+        .btn-success-erp { border-color: var(--green); background: var(--green); color: #04210f; }
+        .btn-danger-erp { border-color: rgba(255, 93, 93, .4); background: var(--red-soft); color: var(--red); }
+        .btn-purple-erp { border-color: rgba(34, 211, 238, .4); background: var(--blue-soft); color: var(--blue); }
+        .btn-success-erp:hover { border-color: #5fe0a5; background: #5fe0a5; box-shadow: 0 6px 22px rgba(62, 207, 142, .3); color: #04210f; }
+        .btn-danger-erp:hover { border-color: var(--red); background: var(--red); box-shadow: 0 6px 22px rgba(255, 93, 93, .28); color: #fff; }
+        .btn-purple-erp:hover { border-color: var(--blue); background: var(--blue); box-shadow: none; color: #fff; }
+
+        .status-badge { text-transform: uppercase; font-size: 11px; }
+
+        .erp-workspace > .information-card { padding: 14px 18px; }
+        .information-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 14px; }
+        .info-item { min-width: 0; }
+        .info-label { display: block; margin-bottom: 3px; color: var(--muted); font-size: 11px; font-weight: 500; }
+        .info-value { display: block; overflow: hidden; color: var(--ink); font-size: 13px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+
+        .mobile-tabs {
+            display: none;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 5px;
+            padding: 5px;
+            border: 1px solid var(--line);
+            border-radius: 9px;
+            background: var(--surface);
+        }
+
+        .mobile-tab { min-height: 34px; border: 0; background: transparent; color: var(--muted); font-size: 12px; }
+        .mobile-tab:hover { background: var(--surface-2); box-shadow: none; transform: none; color: var(--ink); }
+        .mobile-tab.active { background: var(--accent-soft); color: var(--accent); }
+
+        .erp-workspace > .content-grid {
+            display: grid;
+            min-height: 0;
+            flex: 1 1 0;
+            grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+            gap: 12px;
+            padding: 0;
+            overflow: hidden;
+            border: 0;
+            background: transparent;
+        }
+
+        .erp-card {
+            display: flex;
+            min-width: 0;
+            min-height: 0;
+            flex-direction: column;
+            overflow: hidden;
+            border: 1px solid var(--line);
+            border-radius: var(--radius);
+            background: var(--surface);
+        }
+
+        .card-heading {
+            display: flex;
+            min-height: 52px;
+            flex-shrink: 0;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            padding: 10px 16px;
+            border-bottom: 1px solid var(--line);
+        }
+
+        .card-title { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 14px; }
+        .card-title i { color: var(--accent); }
+        .card-description { margin: 2px 0 0 !important; color: var(--muted) !important; font-size: 12px; }
+        .card-body-erp { min-height: 0; flex: 1; padding: 14px; overflow: auto; }
+        .table-container { width: 100%; }
+
+        .erp-table { width: 100%; table-layout: fixed; }
+        .erp-table thead th { position: static; }
+        .product-name { overflow: hidden; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+
+        .quantity-badge {
+            display: inline-block;
+            padding: 3px 10px;
+            border-radius: 6px;
+            background: var(--accent-soft);
+            color: var(--accent);
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .add-line-form {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) 90px auto;
+            gap: 8px;
+            margin-top: 12px;
+            padding: 12px 0 0;
+            border: 0;
+            border-top: 1px solid var(--line);
+            border-radius: 0;
+            background: transparent;
+        }
+
+        .form-control-erp, .form-select-erp { min-height: 34px; font-size: 12.5px; }
+
+        .criteria-content { display: flex; height: 100%; min-height: 0; flex-direction: column; gap: 10px; }
+        .criteria-product { min-height: 0; padding: 12px; border: 1px solid var(--line); border-radius: 9px; background: var(--surface-2); }
+        .criteria-product-title { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; font-size: 13px; font-weight: 600; }
+        .criteria-product-title i { color: var(--accent); }
+        .criteria-list { display: flex; flex-direction: column; gap: 6px; margin: 0; padding: 0; list-style: none; }
+        .criteria-item { display: flex; min-width: 0; align-items: center; justify-content: space-between; gap: 8px; padding: 7px 10px; border-radius: 6px; background: var(--surface-3); }
+        .criteria-text { min-width: 0; flex: 1; overflow: hidden; color: var(--ink-soft); font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
+        .criteria-buttons { display: flex; flex-shrink: 0; gap: 4px; }
+
+        .btn-icon {
+            display: inline-grid;
+            width: 28px;
+            height: 28px;
+            min-height: 0;
+            padding: 0;
+            place-items: center;
+            border: 1px solid var(--line-strong);
+            background: var(--surface-2);
+            color: var(--muted);
+            font-size: 12px;
+        }
+
+        .btn-icon.edit:hover { border-color: var(--blue); background: var(--blue-soft); color: var(--blue); box-shadow: none; }
+        .btn-icon.delete:hover { border-color: var(--red); background: var(--red-soft); color: var(--red); box-shadow: none; }
+        .criteria-edit-input { width: 110px !important; min-height: 28px !important; padding: 3px 8px !important; font-size: 12px !important; }
+
+        .add-criteria-form { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; gap: 6px; margin-top: 10px; }
+        .message-criteres { margin: 6px 0 0 !important; padding: 0; border: 0; background: none; font-size: 12px; }
+        .empty-state { padding: 16px 6px; text-align: center; color: var(--muted); font-size: 12.5px; }
+
+        .erp-workspace > .actions-panel { padding: 12px 14px; }
+        .actions-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+        .actions-title { margin: 0; font-size: 13px; }
+        .actions-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
+        .action-form { min-width: 0; margin: 0; }
+        .action-form > * { margin: 0; }
+
+        .action-button {
+            width: 100%;
+            min-height: 38px;
+            padding: 6px 10px;
+            border: 1px solid var(--line-strong);
+            background: var(--surface-2);
+            color: var(--ink);
+            font-size: 12.5px;
+        }
+
+        .action-button:hover { border-color: #4a4a4a; background: var(--surface-3); box-shadow: none; color: #fff; }
+        .action-primary { border-color: var(--accent-line); background: var(--accent-soft); color: var(--accent); }
+        .action-primary:hover { border-color: var(--accent); background: var(--accent); color: #fff; box-shadow: 0 6px 22px rgba(59, 130, 246, .3); }
+        .action-success { border-color: rgba(62, 207, 142, .4); background: var(--green-soft); color: var(--green); }
+        .action-success:hover { border-color: var(--green); background: var(--green); color: #04210f; box-shadow: none; }
+        .action-danger { border-color: rgba(255, 93, 93, .4); background: var(--red-soft); color: var(--red); }
+        .action-danger:hover { border-color: var(--red); background: var(--red); color: #fff; box-shadow: none; }
+        .readonly-notice { margin: 8px 0 0 !important; color: var(--muted); font-size: 12px; }
+
+        .page-footer { display: flex; justify-content: flex-end; }
+        .back-button { color: var(--muted); font-size: 12px; font-weight: 500; }
+        .back-button:hover { color: var(--accent); }
+
+        @media (max-width: 899.98px) {
+            .erp-workspace { overflow: auto; }
+            .erp-workspace > .content-grid { flex: 1 1 auto; min-height: 360px; }
+        }
+
+        @media (max-width: 768px) {
+            .header-actions .btn-erp span { display: none; }
+            .header-actions .btn-erp { width: 34px; padding: 0; }
+            .information-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px 8px; }
+            .mobile-tabs { display: grid; }
+            .erp-workspace > .content-grid { display: block; }
+            .content-grid > .erp-card { display: none; height: 100%; }
+            .content-grid > .erp-card.active-mobile { display: flex; }
+            .add-line-form { grid-template-columns: minmax(0, 1fr) 70px 38px; }
+            .actions-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+            .page-footer { display: none; }
+        }
+
+        @media (max-width: 380px) {
+            .information-grid, .actions-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        }
+    </style>
 </head>
+
 <body>
-<h1 th:text="'Demande #' + ${demande.id}"></h1>
-<p>Statut : <strong th:text="${demande.statut}"></strong></p>
-<p>Date : <span th:text="${demande.dateDemande}"></span></p>
-<p>Département : <span th:text="${demande.departement.libelle}"></span></p>
-<p>Utilisateur : <span th:text="${demande.utilisateur.login}"></span></p>
-<p>Motif : <span th:text="${demande.motif}"></span></p>
 
-<h2>Lignes de demande</h2>
-<table border="1">
-    <thead>
-    <tr>
-        <th>Produit</th>
-        <th>Quantité demandée</th>
-    </tr>
-    </thead>
-    <tbody>
-    <tr th:each="ligne : ${demande.lignes}">
-        <td th:text="${ligne.produit.libelle}"></td>
-        <td th:text="${ligne.quantite}"></td>
-    </tr>
-    <tr th:if="${#lists.isEmpty(demande.lignes)}">
-        <td colspan="2">Aucune ligne.</td>
-    </tr>
-    </tbody>
-</table>
+<!-- NAVIGATION -->
+<div th:replace="~{fragments/navigation :: topbar}"></div>
 
-<h3>Critères par produit</h3>
-<div th:each="ligne : ${demande.lignes}">
-    <h4 th:text="${ligne.produit.libelle}"></h4>
-    <ul class="liste-criteres" th:id="${'criteres-ligne-' + ligne.id}">
-        <li th:each="critereDemande : ${ligne.criteres}" th:data-id="${critereDemande.id}">
-            <span th:text="${critereDemande.critere.libelle}"></span> :
-            <strong class="valeur-critere-affichee" th:text="${critereDemande.valeur}"></strong>
-            <input th:if="${demande.statut == 'BROUILLON'}"
-                   class="valeur-critere-modifiee" th:value="${critereDemande.valeur}"
-                   style="display:none">
-            <button th:if="${demande.statut == 'BROUILLON'}"
-                    type="button" class="modifier-critere-ligne">Modifier</button>
-            <button th:if="${demande.statut == 'BROUILLON'}"
-                    type="button" class="enregistrer-critere-ligne" style="display:none">Enregistrer</button>
-            <button th:if="${demande.statut == 'BROUILLON'}"
-                    type="button" class="annuler-modification-critere" style="display:none">Annuler</button>
-            <button th:if="${demande.statut == 'BROUILLON'}"
-                    type="button" class="supprimer-critere-ligne"
-                    th:data-id="${critereDemande.id}">Supprimer</button>
-        </li>
-        <li th:if="${#lists.isEmpty(ligne.criteres)}">Aucun critère renseigné.</li>
-    </ul>
-    <div th:if="${demande.statut == 'BROUILLON'}"
-         class="ajout-critere-ligne" th:data-ligne-id="${ligne.id}">
-        <select class="critere-existant" required>
-            <option value="">Sélectionner un critère</option>
-            <option th:each="critere : ${criteres}"
-                    th:value="${critere.id}"
-                    th:text="${critere.libelle}">
-            </option>
-            <option value="nouveau">Créer un nouveau critère</option>
-        </select>
-        <input class="nouveau-critere" placeholder="Nom du nouveau critère" style="display:none">
-        <input class="valeur-critere" placeholder="Valeur du critère" required>
-        <button type="button" class="ajouter-critere-ligne">Ajouter</button>
-    </div>
-    <p class="message-criteres" role="status" aria-live="polite"></p>
-</div>
+<main class="erp-workspace">
 
-<h3 th:if="${demande.statut == 'BROUILLON'}">Ajouter une ligne</h3>
-<form th:if="${demande.statut == 'BROUILLON'}"
-      th:action="@{/demandes-achat/{id}/lignes(id=${demande.id})}" method="post">
-    <label>Produit
-        <select name="produitId" required>
-            <option th:each="produit : ${produits}"
-                    th:value="${produit.id}"
-                    th:text="${produit.libelle}">
-            </option>
-        </select>
-    </label>
-    <label>Quantité
-        <input type="number" name="quantite" min="1" required>
-    </label>
-    <button type="submit">Ajouter</button>
-</form>
+    <!-- HEADER -->
+    <header class="page-header">
 
-<h2>Actions</h2>
+        <div class="header-left">
 
-<a th:href="@{/demandes-achat/{id}/exporter-excel(id=${demande.id})}">
-    Exporter la demande en Excel
-</a>
-<a th:if="${demande.statut == 'VALIDEE'}"
-   th:href="@{/fournisseurs/comparaison/{id}(id=${demande.id})}">
-    Comparer les offres des fournisseurs
-</a>
-<a th:if="${demande.statut == 'VALIDEE'}"
-   th:href="@{/demandes-achat/{id}/fournisseurs(id=${demande.id})}">
-    Sélectionner et envoyer aux fournisseurs
-</a>
-<form th:if="${demande.statut == 'VALIDEE'}"
-      th:action="@{/demandes-achat/{id}/satisfaire-stock(id=${demande.id})}"
-      method="post" style="display:inline">
-    <button type="submit">Satisfaire depuis le stock</button>
-</form>
-<form th:if="${demande.statut == 'BROUILLON' and peutValider}"
-      th:action="@{/demandes-achat/{id}/valider-gestionnaire(id=${demande.id})}"
-      method="post" style="display:inline"
-      onsubmit="return confirm('Valider définitivement cette demande ?')">
-    <button type="submit">Valider</button>
-</form>
-<form th:if="${peutAnnuler}"
-      th:action="@{/demandes-achat/{id}/annuler(id=${demande.id})}"
-      method="post" style="display:inline"
-      onsubmit="return confirm('Annuler cette demande ?')">
-    <button type="submit">Annuler</button>
-</form>
-<p th:if="${demande.statut == 'VALIDEE' or demande.statut == 'ANNULEE'}">
-    Cette demande est en lecture seule.
-</p>
+            <div class="header-icon">
+                <i class="bi bi-file-earmark-text"></i>
+            </div>
 
-<p><a th:href="@{/demandes-achat}">Retour à la liste</a></p>
+            <div>
+                <h1 class="page-title"
+                    th:text="'Demande #' + ${demande.id}">
+                </h1>
+
+                <div class="page-subtitle">
+                    Gestion et suivi de la demande d'achat
+                </div>
+            </div>
+
+        </div>
+
+        <div class="header-actions">
+
+            <span class="status-badge"
+                  th:classappend="${demande.statut == 'BROUILLON'} ? ' status-brouillon' :
+                                  (${demande.statut == 'VALIDEE'} ? ' status-validee' : ' status-annulee')"
+                  th:text="${demande.statut}">
+            </span>
+
+            <a th:href="@{/demandes-achat}"
+               class="btn-erp">
+                <i class="bi bi-arrow-left"></i>
+                <span>Retour</span>
+            </a>
+
+        </div>
+
+    </header>
+
+    <!-- INFORMATIONS -->
+    <section class="information-card">
+
+        <div class="information-grid">
+
+            <div class="info-item">
+                <span class="info-label">Référence</span>
+                <span class="info-value"
+                      th:text="'DA-' + ${demande.id}">
+                </span>
+            </div>
+
+            <div class="info-item">
+                <span class="info-label">Date de demande</span>
+                <span class="info-value"
+                      th:text="${demande.dateDemande}">
+                </span>
+            </div>
+
+            <div class="info-item">
+                <span class="info-label">Département</span>
+                <span class="info-value"
+                      th:text="${demande.departement.libelle}">
+                </span>
+            </div>
+
+            <div class="info-item">
+                <span class="info-label">Demandeur</span>
+                <span class="info-value"
+                      th:text="${demande.utilisateur.login}">
+                </span>
+            </div>
+
+            <div class="info-item">
+                <span class="info-label">Motif</span>
+                <span class="info-value"
+                      th:text="${demande.motif}"
+                      th:title="${demande.motif}">
+                </span>
+            </div>
+
+        </div>
+
+    </section>
+
+    <!-- MOBILE NAVIGATION -->
+    <nav class="mobile-tabs">
+
+        <button type="button"
+                class="mobile-tab active"
+                data-tab="lines">
+            <i class="bi bi-list-ul"></i>
+            Lignes
+        </button>
+
+        <button type="button"
+                class="mobile-tab"
+                data-tab="criteria">
+            <i class="bi bi-sliders"></i>
+            Critères
+        </button>
+
+        <button type="button"
+                class="mobile-tab"
+                data-tab="actions">
+            <i class="bi bi-gear"></i>
+            Actions
+        </button>
+
+    </nav>
+
+    <!-- CONTENT -->
+    <section class="content-grid">
+
+        <!-- LIGNES -->
+        <article class="erp-card active-mobile" data-section="lines">
+
+            <div class="card-heading">
+
+                <div>
+                    <h2 class="card-title">
+                        <i class="bi bi-box-seam text-success"></i>
+                        Lignes de demande
+                    </h2>
+
+                    <p class="card-description">
+                        Produits et quantités demandés
+                    </p>
+                </div>
+
+                <span class="quantity-badge"
+                      th:text="${#lists.size(demande.lignes)} + ' produit(s)'">
+                </span>
+
+            </div>
+
+            <div class="card-body-erp">
+
+                <div class="table-container">
+
+                    <table class="erp-table">
+
+                        <thead>
+                        <tr>
+                            <th style="width: 70%;">Produit</th>
+                            <th style="width: 30%;">Quantité</th>
+                        </tr>
+                        </thead>
+
+                        <tbody>
+
+                        <tr th:each="ligne : ${demande.lignes}">
+
+                            <td>
+                                <div class="product-name"
+                                     th:text="${ligne.produit.libelle}">
+                                </div>
+                            </td>
+
+                            <td>
+                                <span class="quantity-badge"
+                                      th:text="${ligne.quantite}">
+                                </span>
+                            </td>
+
+                        </tr>
+
+                        <tr th:if="${#lists.isEmpty(demande.lignes)}">
+                            <td colspan="2">
+                                <div class="empty-state">
+                                    Aucune ligne dans cette demande.
+                                </div>
+                            </td>
+                        </tr>
+
+                        </tbody>
+
+                    </table>
+
+                </div>
+
+                <!-- AJOUT LIGNE -->
+                <form th:if="${demande.statut == 'BROUILLON'}"
+                      class="add-line-form"
+                      th:action="@{/demandes-achat/{id}/lignes(id=${demande.id})}"
+                      method="post">
+
+                    <select name="produitId"
+                            class="form-select-erp"
+                            required>
+
+                        <option value="">Produit...</option>
+
+                        <option th:each="produit : ${produits}"
+                                th:value="${produit.id}"
+                                th:text="${produit.libelle}">
+                        </option>
+
+                    </select>
+
+                    <input type="number"
+                           name="quantite"
+                           min="1"
+                           placeholder="Quantité"
+                           class="form-control-erp"
+                           required>
+
+                    <button type="submit"
+                            class="btn-erp btn-primary-erp"
+                            title="Ajouter une ligne">
+
+                        <i class="bi bi-plus-lg"></i>
+
+                    </button>
+
+                </form>
+
+            </div>
+
+        </article>
+
+        <!-- CRITERES -->
+        <article class="erp-card"
+                 data-section="criteria">
+
+            <div class="card-heading">
+
+                <div>
+                    <h2 class="card-title">
+                        <i class="bi bi-sliders text-primary"></i>
+                        Critères par produit
+                    </h2>
+
+                    <p class="card-description">
+                        Caractéristiques des produits demandés
+                    </p>
+                </div>
+
+            </div>
+
+            <div class="card-body-erp">
+
+                <div class="criteria-content">
+
+                    <div th:each="ligne : ${demande.lignes}"
+                         class="criteria-product">
+
+                        <div class="criteria-product-title">
+
+                            <i class="bi bi-box"></i>
+
+                            <span th:text="${ligne.produit.libelle}"></span>
+
+                        </div>
+
+                        <ul class="criteria-list"
+                            th:id="${'criteres-ligne-' + ligne.id}">
+
+                            <li th:each="critereDemande : ${ligne.criteres}"
+                                class="criteria-item"
+                                th:data-id="${critereDemande.id}">
+
+                                <div class="criteria-text">
+
+                                    <span th:text="${critereDemande.critere.libelle}">
+                                    </span>
+
+                                    :
+
+                                    <strong class="valeur-critere-affichee"
+                                            th:text="${critereDemande.valeur}">
+                                    </strong>
+
+                                    <input th:if="${demande.statut == 'BROUILLON'}"
+                                           class="criteria-edit-input valeur-critere-modifiee"
+                                           th:value="${critereDemande.valeur}"
+                                           style="display:none">
+
+                                </div>
+
+                                <div class="criteria-buttons"
+                                     th:if="${demande.statut == 'BROUILLON'}">
+
+                                    <button type="button"
+                                            class="btn-icon edit modifier-critere-ligne"
+                                            title="Modifier">
+
+                                        <i class="bi bi-pencil"></i>
+
+                                    </button>
+
+                                    <button type="button"
+                                            class="btn-icon enregistrer-critere-ligne"
+                                            title="Enregistrer"
+                                            style="display:none">
+
+                                        <i class="bi bi-check-lg"></i>
+
+                                    </button>
+
+                                    <button type="button"
+                                            class="btn-icon annuler-modification-critere"
+                                            title="Annuler"
+                                            style="display:none">
+
+                                        <i class="bi bi-x-lg"></i>
+
+                                    </button>
+
+                                    <button type="button"
+                                            class="btn-icon delete supprimer-critere-ligne"
+                                            th:data-id="${critereDemande.id}"
+                                            title="Supprimer">
+
+                                        <i class="bi bi-trash"></i>
+
+                                    </button>
+
+                                </div>
+
+                            </li>
+
+                            <li th:if="${#lists.isEmpty(ligne.criteres)}"
+                                class="empty-state">
+
+                                Aucun critère renseigné.
+
+                            </li>
+
+                        </ul>
+
+                        <!-- AJOUT CRITERE -->
+                        <div th:if="${demande.statut == 'BROUILLON'}"
+                             class="ajout-critere-ligne"
+                             th:data-ligne-id="${ligne.id}">
+
+                            <div class="add-criteria-form">
+
+                                <select class="form-select-erp critere-existant"
+                                        required>
+
+                                    <option value="">Critère...</option>
+
+                                    <option th:each="critere : ${criteres}"
+                                            th:value="${critere.id}"
+                                            th:text="${critere.libelle}">
+                                    </option>
+
+                                    <option value="nouveau">
+                                        Nouveau
+                                    </option>
+
+                                </select>
+
+                                <input class="form-control-erp nouveau-critere"
+                                       placeholder="Nom du critère"
+                                       style="display:none">
+
+                                <input class="form-control-erp valeur-critere"
+                                       placeholder="Valeur"
+                                       required>
+
+                                <button type="button"
+                                        class="btn-erp btn-primary-erp ajouter-critere-ligne"
+                                        title="Ajouter">
+
+                                    <i class="bi bi-plus-lg"></i>
+
+                                </button>
+
+                            </div>
+
+                        </div>
+
+                        <p class="message-criteres"
+                           role="status"
+                           aria-live="polite">
+                        </p>
+
+                    </div>
+
+                    <div th:if="${#lists.isEmpty(demande.lignes)}"
+                         class="empty-state">
+
+                        Ajoutez d'abord un produit pour renseigner ses critères.
+
+                    </div>
+
+                </div>
+
+            </div>
+
+        </article>
+
+    </section>
+
+    <!-- ACTIONS -->
+    <section class="actions-panel"
+             data-section="actions">
+
+        <div class="actions-header">
+
+            <h2 class="actions-title">
+                <i class="bi bi-gear"></i>
+                Actions disponibles
+            </h2>
+
+            <span class="status-badge"
+                  th:classappend="${demande.statut == 'BROUILLON'} ? ' status-brouillon' :
+                                  (${demande.statut == 'VALIDEE'} ? ' status-validee' : ' status-annulee')"
+                  th:text="${demande.statut}">
+            </span>
+
+        </div>
+
+        <div class="actions-grid">
+
+            <!-- EXPORT EXCEL -->
+            <form class="action-form"
+                  method="get"
+                  th:action="@{/demandes-achat/{id}/exporter-excel(id=${demande.id})}">
+
+                <button type="submit" class="action-button">
+                    <i class="bi bi-file-earmark-excel text-success"></i>
+                    Exporter Excel
+                </button>
+
+            </form>
+
+            <!-- COMPARAISON -->
+            <form class="action-form"
+                  th:if="${demande.statut == 'VALIDEE'}"
+                  method="get"
+                  th:action="@{/fournisseurs/comparaison/{id}(id=${demande.id})}">
+
+                <button type="submit" class="action-button action-primary">
+                    <i class="bi bi-bar-chart"></i>
+                    Comparer offres
+                </button>
+
+            </form>
+
+            <!-- FOURNISSEURS -->
+            <form class="action-form"
+                  th:if="${demande.statut == 'VALIDEE'}"
+                  method="get"
+                  th:action="@{/demandes-achat/{id}/fournisseurs(id=${demande.id})}">
+
+                <button type="submit" class="action-button action-primary">
+                    <i class="bi bi-send"></i>
+                    Fournisseurs
+                </button>
+
+            </form>
+
+            <!-- STOCK -->
+            <form class="action-form"
+                  th:if="${demande.statut == 'VALIDEE'}"
+                  th:action="@{/demandes-achat/{id}/satisfaire-stock(id=${demande.id})}"
+                  method="post">
+
+                <button type="submit" class="action-button action-success">
+                    <i class="bi bi-box-arrow-in-down"></i>
+                    Satisfaire stock
+                </button>
+
+            </form>
+
+            <!-- VALIDATION -->
+            <form class="action-form"
+                  th:if="${demande.statut == 'BROUILLON' and peutValider}"
+                  th:action="@{/demandes-achat/{id}/valider-gestionnaire(id=${demande.id})}"
+                  method="post"
+                  onsubmit="return confirm('Valider définitivement cette demande ?')">
+
+                <button type="submit" class="action-button action-success">
+                    <i class="bi bi-check-circle"></i>
+                    Valider
+                </button>
+
+            </form>
+
+            <!-- ANNULATION -->
+            <form class="action-form"
+                  th:if="${peutAnnuler}"
+                  th:action="@{/demandes-achat/{id}/annuler(id=${demande.id})}"
+                  method="post"
+                  onsubmit="return confirm('Annuler cette demande ?')">
+
+                <button type="submit" class="action-button action-danger">
+                    <i class="bi bi-x-circle"></i>
+                    Annuler
+                </button>
+
+            </form>
+
+        </div>
+
+        <p class="readonly-notice"
+           th:if="${demande.statut == 'VALIDEE' or demande.statut == 'ANNULEE'}">
+
+            <i class="bi bi-lock"></i>
+            Cette demande est en lecture seule.
+
+        </p>
+
+    </section>
+
+    <!-- FOOTER -->
+    <footer class="page-footer">
+
+        <a th:href="@{/demandes-achat}"
+           class="back-button">
+
+            <i class="bi bi-arrow-left"></i>
+            Retour à la liste des demandes
+
+        </a>
+
+    </footer>
+
+</main>
+
+<script th:src="@{/js/app.js(v=7)}"></script>
 
 <script>
 (() => {
+
+    /* =====================================
+       VERIFICATION REPONSE HTTP
+    ===================================== */
+
     async function verifierResponse(response) {
+
         if (!response.ok) {
+
             const detail = await response.text();
-            throw new Error(detail || `Erreur HTTP ${response.status}`);
+
+            throw new Error(
+                detail || `Erreur HTTP ${response.status}`
+            );
         }
     }
 
+
+    /* =====================================
+       SUPPRESSION CRITERE
+    ===================================== */
+
     function bindDelete(button) {
+
         button.addEventListener("click", async () => {
-            try {
-                const response = await fetch(
-                    "/demandes-achat/api/criteres-demandes/" + button.dataset.id,
-                    { method: "DELETE" }
-                );
-                await verifierResponse(response);
-                const liste = button.closest("ul");
-                button.closest("li").remove();
-                if (!liste.querySelector("li")) {
-                    const message = document.createElement("li");
-                    message.textContent = "Aucun critère renseigné.";
-                    liste.appendChild(message);
-                }
-            } catch (error) {
-                alert("Impossible de supprimer le critère : " + error.message);
-            }
-        });
-    }
 
-    function bindEdit(button) {
-        const item = button.closest("li");
-        const valeurAffichee = item.querySelector(".valeur-critere-affichee");
-        const valeurModifiee = item.querySelector(".valeur-critere-modifiee");
-        const enregistrer = item.querySelector(".enregistrer-critere-ligne");
-        const annuler = item.querySelector(".annuler-modification-critere");
-
-        button.addEventListener("click", () => {
-            valeurModifiee.value = valeurAffichee.textContent.trim();
-            valeurAffichee.style.display = "none";
-            valeurModifiee.style.display = "inline";
-            button.style.display = "none";
-            enregistrer.style.display = "inline";
-            annuler.style.display = "inline";
-        });
-
-        annuler.addEventListener("click", () => {
-            valeurAffichee.style.display = "inline";
-            valeurModifiee.style.display = "none";
-            button.style.display = "inline";
-            enregistrer.style.display = "none";
-            annuler.style.display = "none";
-        });
-
-        enregistrer.addEventListener("click", async () => {
-            const valeur = valeurModifiee.value.trim();
-            if (!valeur) {
-                alert("La valeur du critère est obligatoire.");
+            if (!confirm("Supprimer ce critère ?")) {
                 return;
             }
+
             try {
+
+                const response = await fetch(
+                    "/demandes-achat/api/criteres-demandes/" + button.dataset.id,
+                    {
+                        method: "DELETE"
+                    }
+                );
+
+                await verifierResponse(response);
+
+                const liste = button.closest("ul");
+
+                button.closest("li").remove();
+
+                if (!liste.querySelector(".criteria-item")) {
+
+                    const message = document.createElement("li");
+
+                    message.className = "empty-state";
+
+                    message.textContent = "Aucun critère renseigné.";
+
+                    liste.appendChild(message);
+                }
+
+            } catch (error) {
+
+                alert(
+                    "Impossible de supprimer le critère : " +
+                    error.message
+                );
+            }
+
+        });
+
+    }
+
+
+    /* =====================================
+       MODIFICATION CRITERE
+    ===================================== */
+
+    function bindEdit(button) {
+
+        const item = button.closest("li");
+
+        const valeurAffichee = item.querySelector(
+            ".valeur-critere-affichee"
+        );
+
+        const valeurModifiee = item.querySelector(
+            ".valeur-critere-modifiee"
+        );
+
+        const boutons = item.querySelector(".criteria-buttons");
+
+        const enregistrer = boutons.querySelector(
+            ".enregistrer-critere-ligne"
+        );
+
+        const annuler = boutons.querySelector(
+            ".annuler-modification-critere"
+        );
+
+
+        button.addEventListener("click", () => {
+
+            valeurModifiee.value = valeurAffichee.textContent.trim();
+
+            valeurAffichee.style.display = "none";
+
+            valeurModifiee.style.display = "inline-block";
+
+            button.style.display = "none";
+
+            enregistrer.style.display = "inline-flex";
+
+            annuler.style.display = "inline-flex";
+
+        });
+
+
+        annuler.addEventListener("click", () => {
+
+            valeurAffichee.style.display = "inline";
+
+            valeurModifiee.style.display = "none";
+
+            button.style.display = "inline-flex";
+
+            enregistrer.style.display = "none";
+
+            annuler.style.display = "none";
+
+        });
+
+
+        enregistrer.addEventListener("click", async () => {
+
+            const valeur = valeurModifiee.value.trim();
+
+            if (!valeur) {
+
+                alert("La valeur du critère est obligatoire.");
+
+                return;
+            }
+
+            try {
+
                 const response = await fetch(
                     "/demandes-achat/api/criteres-demandes/" + item.dataset.id,
                     {
                         method: "PUT",
-                        headers: { "Content-Type": "application/x-www-form-urlencoded" },
-                        body: new URLSearchParams({ valeur })
+
+                        headers: {
+                            "Content-Type": "application/x-www-form-urlencoded"
+                        },
+
+                        body: new URLSearchParams({
+                            valeur: valeur
+                        })
                     }
                 );
+
                 await verifierResponse(response);
+
                 const lien = await response.json();
+
                 valeurAffichee.textContent = lien.valeur;
+
                 valeurAffichee.style.display = "inline";
+
                 valeurModifiee.style.display = "none";
-                button.style.display = "inline";
+
+                button.style.display = "inline-flex";
+
                 enregistrer.style.display = "none";
+
                 annuler.style.display = "none";
+
             } catch (error) {
-                alert("Impossible de modifier le critère : " + error.message);
+
+                alert(
+                    "Impossible de modifier le critère : " +
+                    error.message
+                );
             }
+
         });
+
     }
 
-    document.querySelectorAll(".supprimer-critere-ligne").forEach(bindDelete);
-    document.querySelectorAll(".modifier-critere-ligne").forEach(bindEdit);
 
-    document.querySelectorAll(".ajout-critere-ligne").forEach(zone => {
-        const select = zone.querySelector(".critere-existant");
-        const nouveau = zone.querySelector(".nouveau-critere");
-        const valeur = zone.querySelector(".valeur-critere");
-        const button = zone.querySelector(".ajouter-critere-ligne");
-        const message = zone.parentElement.querySelector(".message-criteres");
+    /* =====================================
+       INITIALISATION DES CRITERES EXISTANTS
+    ===================================== */
 
-        select.addEventListener("change", () => {
-            const creation = select.value === "nouveau";
-            nouveau.style.display = creation ? "inline" : "none";
-            nouveau.required = creation;
-        });
+    document.querySelectorAll(".supprimer-critere-ligne")
+        .forEach(bindDelete);
 
-        button.addEventListener("click", async () => {
-            let critereId = select.value;
-            const valeurTexte = valeur.value.trim();
-            message.textContent = "";
-            if (!critereId || !valeurTexte) {
-                message.textContent = "Sélectionnez un critère et saisissez sa valeur.";
-                return;
-            }
+    document.querySelectorAll(".modifier-critere-ligne")
+        .forEach(bindEdit);
 
-            try {
-                if (critereId === "nouveau") {
-                    const libelle = nouveau.value.trim();
-                    if (!libelle) {
-                        message.textContent = "Saisissez le nom du nouveau critère.";
-                        return;
-                    }
-                    const createResponse = await fetch("/demandes-achat/api/criteres", {
-                        method: "POST",
-                        headers: { "Content-Type": "application/x-www-form-urlencoded" },
-                        body: new URLSearchParams({ libelle })
-                    });
-                    await verifierResponse(createResponse);
-                    const critere = await createResponse.json();
-                    critereId = String(critere.id);
+
+    /* =====================================
+       AJOUT CRITERE
+    ===================================== */
+
+    document.querySelectorAll(".ajout-critere-ligne")
+        .forEach(zone => {
+
+            const select = zone.querySelector(".critere-existant");
+
+            const nouveau = zone.querySelector(".nouveau-critere");
+
+            const valeur = zone.querySelector(".valeur-critere");
+
+            const button = zone.querySelector(".ajouter-critere-ligne");
+
+            const message = zone.parentElement.querySelector(
+                ".message-criteres"
+            );
+
+
+            select.addEventListener("change", () => {
+
+                const creation = select.value === "nouveau";
+
+                nouveau.style.display = creation ? "block" : "none";
+
+                nouveau.required = creation;
+
+            });
+
+
+            button.addEventListener("click", async () => {
+
+                let critereId = select.value;
+
+                const valeurTexte = valeur.value.trim();
+
+                message.textContent = "";
+
+
+                if (!critereId || !valeurTexte) {
+
+                    message.textContent =
+                        "Sélectionnez un critère et saisissez sa valeur.";
+
+                    return;
                 }
 
-                const params = new URLSearchParams({ critereId, valeur: valeurTexte });
-                const ligneId = zone.dataset.ligneId;
-                const response = await fetch(
-                    "/demandes-achat/api/lignes/" + ligneId + "/criteres",
-                    {
-                        method: "POST",
-                        headers: { "Content-Type": "application/x-www-form-urlencoded" },
-                        body: params
+
+                button.disabled = true;
+
+
+                try {
+
+                    /* CREATION NOUVEAU CRITERE */
+
+                    if (critereId === "nouveau") {
+
+                        const libelle = nouveau.value.trim();
+
+                        if (!libelle) {
+
+                            message.textContent =
+                                "Saisissez le nom du nouveau critère.";
+
+                            return;
+                        }
+
+                        const createResponse = await fetch(
+                            "/demandes-achat/api/criteres",
+                            {
+                                method: "POST",
+
+                                headers: {
+                                    "Content-Type":
+                                        "application/x-www-form-urlencoded"
+                                },
+
+                                body: new URLSearchParams({
+                                    libelle: libelle
+                                })
+                            }
+                        );
+
+                        await verifierResponse(createResponse);
+
+                        const critere = await createResponse.json();
+
+                        critereId = String(critere.id);
                     }
-                );
-                await verifierResponse(response);
 
-                const lien = await response.json();
-                const liste = document.getElementById("criteres-ligne-" + ligneId);
-                liste.querySelectorAll(":scope > li").forEach(item => {
-                    if (item.textContent.includes("Aucun critère renseigné")) item.remove();
-                });
 
-                const item = document.createElement("li");
-                item.dataset.id = lien.id;
-                item.innerHTML =
-                    "<span></span> : <strong class=\"valeur-critere-affichee\"></strong> " +
-                    "<input class=\"valeur-critere-modifiee\" style=\"display:none\"> " +
-                    "<button type=\"button\" class=\"modifier-critere-ligne\">Modifier</button> " +
-                    "<button type=\"button\" class=\"enregistrer-critere-ligne\" style=\"display:none\">Enregistrer</button> " +
-                    "<button type=\"button\" class=\"annuler-modification-critere\" style=\"display:none\">Annuler</button> " +
-                    "<button type=\"button\" class=\"supprimer-critere-ligne\">Supprimer</button>";
-                item.querySelector("span").textContent = lien.libelle;
-                item.querySelector(".valeur-critere-affichee").textContent = lien.valeur;
-                const deleteButton = item.querySelector(".supprimer-critere-ligne");
-                deleteButton.dataset.id = lien.id;
-                bindDelete(deleteButton);
-                bindEdit(item.querySelector(".modifier-critere-ligne"));
-                liste.appendChild(item);
+                    /* ASSOCIATION AU PRODUIT */
 
-                select.value = "";
-                nouveau.value = "";
-                nouveau.style.display = "none";
-                valeur.value = "";
-            } catch (error) {
-                message.textContent = "Impossible d'ajouter le critère : " + error.message;
-            }
+                    const params = new URLSearchParams({
+                        critereId: critereId,
+                        valeur: valeurTexte
+                    });
+
+                    const ligneId = zone.dataset.ligneId;
+
+                    const response = await fetch(
+                        "/demandes-achat/api/lignes/" +
+                        ligneId +
+                        "/criteres",
+                        {
+                            method: "POST",
+
+                            headers: {
+                                "Content-Type":
+                                    "application/x-www-form-urlencoded"
+                            },
+
+                            body: params
+                        }
+                    );
+
+                    await verifierResponse(response);
+
+                    const lien = await response.json();
+
+
+                    /* AJOUT DANS LA LISTE */
+
+                    const liste = document.getElementById(
+                        "criteres-ligne-" + ligneId
+                    );
+
+                    liste.querySelectorAll(".empty-state")
+                        .forEach(item => item.remove());
+
+
+                    const item = document.createElement("li");
+
+                    item.className = "criteria-item";
+
+                    item.dataset.id = lien.id;
+
+
+                    const texte = document.createElement("div");
+
+                    texte.className = "criteria-text";
+
+
+                    const libelle = document.createElement("span");
+
+                    libelle.textContent = lien.libelle;
+
+
+                    const valeurAffichee = document.createElement("strong");
+
+                    valeurAffichee.className = "valeur-critere-affichee";
+
+                    valeurAffichee.textContent = lien.valeur;
+
+
+                    const input = document.createElement("input");
+
+                    input.className =
+                        "criteria-edit-input valeur-critere-modifiee";
+
+                    input.style.display = "none";
+
+
+                    texte.appendChild(libelle);
+
+                    texte.appendChild(document.createTextNode(" : "));
+
+                    texte.appendChild(valeurAffichee);
+
+                    texte.appendChild(input);
+
+
+                    const actions = document.createElement("div");
+
+                    actions.className = "criteria-buttons";
+
+
+                    const modifier = creerBouton(
+                        "modifier-critere-ligne",
+                        "edit",
+                        "bi-pencil",
+                        "Modifier"
+                    );
+
+
+                    const enregistrer = creerBouton(
+                        "enregistrer-critere-ligne",
+                        "",
+                        "bi-check-lg",
+                        "Enregistrer"
+                    );
+
+                    enregistrer.style.display = "none";
+
+
+                    const annuler = creerBouton(
+                        "annuler-modification-critere",
+                        "",
+                        "bi-x-lg",
+                        "Annuler"
+                    );
+
+                    annuler.style.display = "none";
+
+
+                    const supprimer = creerBouton(
+                        "supprimer-critere-ligne",
+                        "delete",
+                        "bi-trash",
+                        "Supprimer"
+                    );
+
+                    supprimer.dataset.id = lien.id;
+
+
+                    actions.appendChild(modifier);
+
+                    actions.appendChild(enregistrer);
+
+                    actions.appendChild(annuler);
+
+                    actions.appendChild(supprimer);
+
+
+                    item.appendChild(texte);
+
+                    item.appendChild(actions);
+
+                    liste.appendChild(item);
+
+
+                    /* EVENEMENTS */
+
+                    bindEdit(modifier);
+
+                    bindDelete(supprimer);
+
+
+                    /* REINITIALISATION */
+
+                    select.value = "";
+
+                    nouveau.value = "";
+
+                    nouveau.style.display = "none";
+
+                    valeur.value = "";
+
+                    nouveau.required = false;
+
+
+                } catch (error) {
+
+                    message.textContent =
+                        "Impossible d'ajouter le critère : " +
+                        error.message;
+
+                } finally {
+
+                    button.disabled = false;
+
+                }
+
+            });
+
         });
+
+
+    /* =====================================
+       CREATION BOUTON DYNAMIQUE
+    ===================================== */
+
+    function creerBouton(classe, type, icone, titre) {
+
+        const button = document.createElement("button");
+
+        button.type = "button";
+
+        button.className = "btn-icon " + type + " " + classe;
+
+        button.title = titre;
+
+        const icon = document.createElement("i");
+
+        icon.className = "bi " + icone;
+
+        button.appendChild(icon);
+
+        return button;
+    }
+
+
+    /* =====================================
+       NAVIGATION MOBILE SANS SCROLL
+    ===================================== */
+
+    const tabs = document.querySelectorAll(".mobile-tab");
+
+    const sections = document.querySelectorAll(
+        ".content-grid > .erp-card"
+    );
+
+    tabs.forEach(tab => {
+
+        tab.addEventListener("click", () => {
+
+            const target = tab.dataset.tab;
+
+            tabs.forEach(item => {
+                item.classList.remove("active");
+            });
+
+            tab.classList.add("active");
+
+
+            sections.forEach(section => {
+
+                section.classList.toggle(
+                    "active-mobile",
+                    section.dataset.section === target
+                );
+
+            });
+
+            const actions = document.querySelector(
+                ".actions-panel"
+            );
+
+            if (actions) {
+
+                actions.style.display =
+                    target === "actions" ? "block" : "none";
+            }
+
+        });
+
     });
+
+
+    /* =====================================
+       ETAT INITIAL MOBILE
+    ===================================== */
+
+    function initialiserNavigationMobile() {
+
+        const actions = document.querySelector(".actions-panel");
+
+        if (window.innerWidth <= 768) {
+
+            actions.style.display = "none";
+
+        } else {
+
+            actions.style.display = "block";
+
+            sections.forEach(section => {
+                section.classList.add("active-mobile");
+            });
+
+        }
+
+    }
+
+    initialiserNavigationMobile();
+
+    window.addEventListener("resize", initialiserNavigationMobile);
+
 })();
 </script>
+
 </body>
 </html>

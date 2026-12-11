@@ -1,16 +1,22 @@
 <!DOCTYPE html>
-<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<html lang="fr" xmlns:th="http://www.thymeleaf.org" data-bs-theme="dark">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Modifier un mouvement - Gestion de stock</title>
+    <link rel="stylesheet" th:href="@{/webjars/bootstrap/5.3.8/css/bootstrap.min.css}">
+    <link rel="stylesheet" th:href="@{/webjars/bootstrap-icons/1.13.2/font/bootstrap-icons.min.css}">
+    <link rel="stylesheet" th:href="@{/css/app.css(v=7)}">
 </head>
 <body>
+<div th:replace="~{fragments/navigation :: topbar}"></div>
+<div class="erp-workspace">
+
 
   <!-- En-tête -->
   <header>
     <h1>Modifier le mouvement</h1>
-    <a th:href="@{/mouvements}">← Retour à la liste</a>
+    <a th:href="@{/mouvements}"><i class="bi bi-arrow-left"></i> Retour à la liste</a>
   </header>
 
   <hr>
@@ -18,7 +24,7 @@
   <!-- Avertissement : modification uniquement en BROUILLON -->
   <section>
     <p>
-      <strong>⚠️ Attention :</strong> seuls les mouvements au statut
+      <i class="bi bi-exclamation-triangle" aria-hidden="true"></i> <strong>Attention :</strong> seuls les mouvements au statut
       <strong>BROUILLON</strong> peuvent être modifiés.
       Un mouvement validé doit d'abord être annulé.
     </p>
@@ -132,7 +138,7 @@
           Modifie les produits et quantités de ce mouvement.
         </p>
 
-        <table border="1" id="table-details">
+        <table id="table-details">
           <thead>
             <tr>
               <th>#</th>
@@ -402,5 +408,7 @@
     mettreAJourAffichageDestination();
   </script>
 
+</div>
+    <script th:src="@{/js/app.js(v=7)}"></script>
 </body>
 </html>

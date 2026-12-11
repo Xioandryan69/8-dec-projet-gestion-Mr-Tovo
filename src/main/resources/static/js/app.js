@@ -1,4 +1,11 @@
 document.addEventListener("DOMContentLoaded", () => {
+    const body = document.body;
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const workspace = document.querySelector(".erp-workspace");
+
+    /* ------------------------------------------------------------------
+       Confirmations
+       ------------------------------------------------------------------ */
     document.querySelectorAll("[data-confirm]").forEach((element) => {
         element.addEventListener("click", (event) => {
             if (!window.confirm(element.dataset.confirm)) {
@@ -7,13 +14,212 @@ document.addEventListener("DOMContentLoaded", () => {
         });
     });
 
+    /* ------------------------------------------------------------------
+       Tableaux : étiquettes mobiles + conteneur défilant
+       ------------------------------------------------------------------ */
     document.querySelectorAll("table").forEach((table) => {
-        if (table.parentElement.classList.contains("table-responsive")) {
+        const headers = Array.from(table.querySelectorAll("thead th"))
+            .map((header) => header.textContent.trim());
+
+        table.querySelectorAll("tbody tr").forEach((row, index) => {
+            row.style.setProperty("--r", Math.min(index, 14));
+            Array.from(row.cells).forEach((cell, cellIndex) => {
+                if (!cell.hasAttribute("colspan") && headers[cellIndex]) {
+                    cell.dataset.label = headers[cellIndex];
+                }
+            });
+        });
+
+        const wrapped = table.parentElement.classList.contains("table-responsive")
+            || table.parentElement.classList.contains("table-wrap")
+            || table.parentElement.classList.contains("table-container")
+            || table.classList.contains("erp-table");
+
+        if (!wrapped) {
+            const wrapper = document.createElement("div");
+            wrapper.className = "table-responsive";
+            table.parentNode.insertBefore(wrapper, table);
+            wrapper.appendChild(table);
+        }
+    });
+
+    /* ------------------------------------------------------------------
+       Formulaires : regroupe boutons et liens finaux dans une barre d'actions
+       ------------------------------------------------------------------ */
+    document.querySelectorAll(".erp-workspace > form, .erp-workspace > section > form").forEach((form) => {
+        if (form.classList.contains("action-form")) {
             return;
         }
-        const wrapper = document.createElement("div");
-        wrapper.className = "table-responsive";
-        table.parentNode.insertBefore(wrapper, table);
-        wrapper.appendChild(table);
+        const direct = Array.from(form.children).filter((child) =>
+            child.matches("button, input[type='submit'], a"));
+        if (direct.length === 0) {
+            return;
+        }
+        const bar = document.createElement("div");
+        bar.className = "form-actions";
+        direct.forEach((element) => bar.appendChild(element));
+        form.appendChild(bar);
+    });
+
+    /* ------------------------------------------------------------------
+       Navigation latérale
+       ------------------------------------------------------------------ */
+    const search = document.querySelector(".erp-sb-search input");
+    const links = Array.from(document.querySelectorAll(".erp-nav a"));
+    const groups = Array.from(document.querySelectorAll(".erp-menu-group"));
+    const currentPath = window.location.pathname;
+
+    const activeLink = links
+        .map((link) => ({ link, path: new URL(link.href, window.location.origin).pathname }))
+        .filter(({ path }) => currentPath === path || currentPath.startsWith(`${path}/`))
+        .sort((left, right) => right.path.length - left.path.length)[0]?.link;
+
+    if (activeLink) {
+        activeLink.classList.add("is-active");
+        activeLink.setAttribute("aria-current", "page");
+    }
+
+    search?.addEventListener("input", () => {
+        const query = search.value.trim().toLocaleLowerCase("fr");
+        links.forEach((link) => {
+            link.hidden = !link.textContent.toLocaleLowerCase("fr").includes(query);
+        });
+        groups.forEach((group) => {
+            group.hidden = !group.querySelector("a:not([hidden])");
+        });
+    });
+
+    search?.addEventListener("keydown", (event) => {
+        if (event.key === "Enter") {
+            const first = links.find((link) => !link.hidden);
+            if (first) {
+                window.location.href = first.href;
+            }
+        }
+    });
+
+    // Réduction du menu (bureau), mémorisée
+    const storageKey = "erp-sidebar-collapsed";
+    try {
+        if (window.localStorage.getItem(storageKey) === "1") {
+            body.classList.add("sb-collapsed");
+        }
+    } catch (error) { /* stockage indisponible */ }
+
+    document.querySelector(".erp-collapse")?.addEventListener("click", () => {
+        const collapsed = body.classList.toggle("sb-collapsed");
+        try {
+            window.localStorage.setItem(storageKey, collapsed ? "1" : "0");
+        } catch (error) { /* stockage indisponible */ }
+    });
+
+    // Menu mobile
+    const closeMenu = () => body.classList.remove("sb-open");
+    document.querySelector(".erp-burger")?.addEventListener("click", () => body.classList.toggle("sb-open"));
+    document.querySelector(".erp-scrim")?.addEventListener("click", closeMenu);
+
+    document.addEventListener("keydown", (event) => {
+        const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName || "");
+        if (event.key === "/" && !typing && search) {
+            event.preventDefault();
+            body.classList.remove("sb-collapsed");
+            search.focus();
+        }
+        if (event.key === "Escape") {
+            closeMenu();
+            if (document.activeElement === search) {
+                search.value = "";
+                search.dispatchEvent(new Event("input"));
+                search.blur();
+            }
+        }
+    });
+
+    /* ------------------------------------------------------------------
+       Animations d'entrée (index d'échelonnement)
+       ------------------------------------------------------------------ */
+    if (workspace) {
+        Array.from(workspace.children).forEach((child, index) => {
+            child.style.setProperty("--i", Math.min(index, 8));
+        });
+    }
+    document.querySelectorAll(".stats, .dashboard-links, .info-grid").forEach((container) => {
+        Array.from(container.children).forEach((child, index) => child.style.setProperty("--i", index));
+    });
+
+    /* Compteurs animés */
+    const animateCount = (element) => {
+        const raw = element.textContent.trim();
+        if (!/^\d+$/.test(raw)) {
+            return;
+        }
+        const target = parseInt(raw, 10);
+        if (reduceMotion || target === 0) {
+            return;
+        }
+        const duration = 900;
+        const start = performance.now();
+        const tick = (now) => {
+            const progress = Math.min((now - start) / duration, 1);
+            const eased = 1 - Math.pow(1 - progress, 3);
+            element.textContent = Math.round(target * eased).toLocaleString("fr-FR");
+            if (progress < 1) {
+                requestAnimationFrame(tick);
+            } else {
+                element.textContent = raw;
+            }
+        };
+        element.textContent = "0";
+        requestAnimationFrame(tick);
+    };
+    document.querySelectorAll(".stat strong, .stat .value").forEach(animateCount);
+
+    /* Halo qui suit le curseur */
+    document.querySelectorAll(".stat, .dashboard-links a").forEach((card) => {
+        card.addEventListener("pointermove", (event) => {
+            const rect = card.getBoundingClientRect();
+            card.style.setProperty("--mx", `${event.clientX - rect.left}px`);
+            card.style.setProperty("--my", `${event.clientY - rect.top}px`);
+        });
+    });
+
+    /* ------------------------------------------------------------------
+       Transition de page + barre de progression
+       ------------------------------------------------------------------ */
+    const progress = document.querySelector(".erp-progress");
+    const startLeaving = () => {
+        workspace?.classList.add("is-leaving");
+        if (progress) {
+            progress.classList.add("is-running");
+        }
+    };
+
+    document.addEventListener("click", (event) => {
+        const link = event.target.closest("a[href]");
+        if (!link || event.defaultPrevented || event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0) {
+            return;
+        }
+        const href = link.getAttribute("href");
+        if (!href || href.startsWith("#") || link.target === "_blank" || link.hasAttribute("download") || link.hasAttribute("data-confirm")) {
+            return;
+        }
+        if (new URL(link.href, window.location.href).origin === window.location.origin) {
+            startLeaving();
+            closeMenu();
+        }
+    });
+
+    document.addEventListener("submit", (event) => {
+        if (!event.defaultPrevented && !event.target.hasAttribute("onsubmit")) {
+            startLeaving();
+        }
+    });
+
+    // Retour via le cache du navigateur : on remet la page à l'état normal
+    window.addEventListener("pageshow", (event) => {
+        if (event.persisted) {
+            workspace?.classList.remove("is-leaving");
+            progress?.classList.remove("is-running");
+        }
     });
 });

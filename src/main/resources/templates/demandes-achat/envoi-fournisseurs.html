@@ -1,10 +1,17 @@
 <!DOCTYPE html>
-<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<html lang="fr" xmlns:th="http://www.thymeleaf.org" data-bs-theme="dark">
 <head>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Envoi aux fournisseurs</title>
+    <link rel="stylesheet" th:href="@{/webjars/bootstrap/5.3.8/css/bootstrap.min.css}">
+    <link rel="stylesheet" th:href="@{/webjars/bootstrap-icons/1.13.2/font/bootstrap-icons.min.css}">
+    <link rel="stylesheet" th:href="@{/css/app.css(v=7)}">
 </head>
 <body>
+<div th:replace="~{fragments/navigation :: topbar}"></div>
+<div class="erp-workspace">
+
 <h1 th:text="'Demande #' + ${demande.id} + ' — Fournisseurs'"></h1>
 <p th:text="${demande.motif}"></p>
 
@@ -38,7 +45,7 @@
 </form>
 
 <h2>Historique des envois</h2>
-<table border="1">
+<table>
     <thead>
     <tr><th>Référence</th><th>Fournisseur</th><th>Statut envoi</th><th>Date</th><th>Réponse</th></tr>
     </thead>
@@ -55,7 +62,7 @@
                       th:id="${'reponse-' + reponse.id}">
                 </span>
                 <strong th:if="${envoi.statut == 'ECHEC'}"
-                        style="color: red;">
+                        class="erreur">
                     Échec de l'envoi par email. Veuillez réessayer.
                 </strong>
                 <form th:if="${envoi.statut == 'ECHEC' and reponse == null}"
@@ -101,5 +108,7 @@
 </table>
 
 <p><a th:href="@{/demandes-achat/{id}(id=${demande.id})}">Retour à la demande</a></p>
+</div>
+    <script th:src="@{/js/app.js(v=7)}"></script>
 </body>
 </html>

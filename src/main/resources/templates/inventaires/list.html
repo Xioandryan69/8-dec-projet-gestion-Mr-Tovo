@@ -1,11 +1,17 @@
 <!DOCTYPE html>
-<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<html lang="fr" xmlns:th="http://www.thymeleaf.org" data-bs-theme="dark">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Inventaires - Gestion de stock</title>
+    <link rel="stylesheet" th:href="@{/webjars/bootstrap/5.3.8/css/bootstrap.min.css}">
+    <link rel="stylesheet" th:href="@{/webjars/bootstrap-icons/1.13.2/font/bootstrap-icons.min.css}">
+    <link rel="stylesheet" th:href="@{/css/app.css(v=7)}">
 </head>
 <body>
+<div th:replace="~{fragments/navigation :: topbar}"></div>
+<div class="erp-workspace">
+
 
   <header>
     <h1>Inventaires</h1>
@@ -16,7 +22,7 @@
 
   <section>
     <p>
-      💡 <strong>Rappel :</strong> un inventaire compare le stock théorique (système)
+      <i class="bi bi-info-circle" aria-hidden="true"></i> <strong>Rappel :</strong> un inventaire compare le stock théorique (système)
       au stock physique (compté). La validation <strong>écrase</strong> le stock
       théorique par le stock physique — elle est <strong>irréversible</strong>.
     </p>
@@ -62,7 +68,7 @@
       </div>
       <div>
         <button type="submit">Filtrer</button>
-        <a th:href="@{/inventaires}"><button type="button">Réinitialiser</button></a>
+        <a class="button secondary" th:href="@{/inventaires}">Réinitialiser</a>
       </div>
     </form>
   </section>
@@ -71,7 +77,7 @@
 
   <section>
     <h2>Liste des inventaires</h2>
-    <table border="1">
+    <table>
       <thead>
         <tr>
           <th>ID</th>
@@ -95,7 +101,6 @@
           <td th:text="${inventaire.statut}">EN_COURS</td>
           <td>
             <a th:href="@{/inventaires/{id}(id=${inventaire.id})}">Voir</a>
-            |
             <a th:href="@{/inventaires/{id}/edit(id=${inventaire.id})}">Modifier</a>
             <form th:if="${inventaire.statut == 'EN_COURS'}"
                   method="post"
@@ -119,5 +124,7 @@
     <p>Total : <span th:text="${#lists.size(inventaires)}">0</span> inventaire(s)</p>
   </footer>
 
+</div>
+    <script th:src="@{/js/app.js(v=7)}"></script>
 </body>
 </html>
