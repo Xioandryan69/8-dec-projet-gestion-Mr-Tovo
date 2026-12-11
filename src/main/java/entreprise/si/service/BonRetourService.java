@@ -588,8 +588,10 @@ public class BonRetourService {
             return null;
         }
         return retour.getDetails().stream()
-                .filter(detail -> detail.getProduit().getId().equals(produitId))
+                .filter(detail -> detail.getProduit() != null
+                        && produitId.equals(detail.getProduit().getId()))
                 .map(DetailBonRetour::getMotifDetail)
+                .filter(java.util.Objects::nonNull)
                 .findFirst()
                 .orElse(null);
     }
