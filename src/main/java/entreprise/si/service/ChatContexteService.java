@@ -90,6 +90,17 @@ public class ChatContexteService {
         consigne.append("Bons de retour : ")
                 .append(repartition(bonRetourRepository.findAll(), entreprise.si.model.BonRetour::getStatut))
                 .append('\n');
+        List<Stock> stocks = stockRepository.findAll();
+        consigne.append("Lignes de stock : ").append(stocks.size()).append('\n');
+        for (Stock stock : stocks) {
+            consigne.append("- Stock #").append(stock.getId())
+                    .append(" | produit=").append(stock.getProduit() == null ? "non renseigne" : stock.getProduit().getLibelle())
+                    .append(" | departement=").append(stock.getDepartement() == null ? "non renseigne" : stock.getDepartement().getLibelle())
+                    .append(" | quantite=").append(stock.getQuantite())
+                    .append(" | minimum=").append(stock.getStockMinimum())
+                    .append(" | derniere mise a jour=").append(stock.getDerniereMiseAJour())
+                    .append('\n');
+        }
 
         List<Facture> factures = factureRepository.findAll();
         consigne.append("Factures : ").append(repartition(factures, Facture::getStatut)).append('\n');
