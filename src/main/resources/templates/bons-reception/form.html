@@ -84,5 +84,63 @@
 </section>
 </div>
 <script th:src="@{/js/app.js(v=8)}"></script>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Contrôle de réception</title>
+</head>
+<body>
+<h1 th:text="${bonReceptionForm.id == null ? 'Contrôle de réception' : 'Modifier le contrôle de réception'}"></h1>
+<p th:if="${erreur != null}" th:text="${erreur}" role="alert"></p>
+<p>
+    Livraison <strong th:text="${bonLivraison.reference}"></strong> —
+    Fournisseur <strong th:text="${bonLivraison.bonCommande.fournisseur.nom}"></strong>
+</p>
+<p>
+    Saisissez les quantités conformes réellement reçues. Entrez 0 pour une ligne refusée.
+    Une différence avec la quantité livrée doit être expliquée par un motif détaillé ou général.
+</p>
+
+<form th:action="@{/bons-reception}" th:object="${bonReceptionForm}" method="post">
+    <input type="hidden" th:field="*{id}">
+    <input type="hidden" th:field="*{bonLivraisonId}">
+
+    <label for="dateArrive">Date d'arrivée</label>
+    <input id="dateArrive" type="date" th:field="*{dateArrive}" required>
+    <label for="motifGeneral">Motif général en cas d'anomalie</label>
+    <textarea id="motifGeneral" th:field="*{motifGeneral}"></textarea>
+
+    <table border="1">
+        <thead>
+        <tr>
+            <th>Produit</th>
+            <th>Quantité livrée</th>
+            <th>Quantité conforme reçue</th>
+            <th>Motif de l'écart / défaut</th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr th:each="ligne, iter : ${bonReceptionForm.lignes}">
+            <td>
+                <span th:text="${ligne.produit}"></span>
+                <input type="hidden" th:field="*{lignes[__${iter.index}__].produitId}">
+            </td>
+            <td th:text="${ligne.quantiteLivree}"></td>
+            <td>
+                <input type="number" min="0" step="1" required
+                       th:field="*{lignes[__${iter.index}__].quantiteRecu}">
+            </td>
+            <td>
+                <input type="text" th:field="*{lignes[__${iter.index}__].motifDetail}">
+            </td>
+        </tr>
+        <tr th:if="${#lists.isEmpty(bonReceptionForm.lignes)}">
+            <td colspan="4">Aucune ligne à contrôler.</td>
+        </tr>
+        </tbody>
+    </table>
+    <button type="submit">Enregistrer le brouillon</button>
+</form>
+<p><a th:href="@{/bons-livraison/{id}(id=${bonLivraison.id})}">Retour au bon de livraison</a></p>
 </body>
 </html>

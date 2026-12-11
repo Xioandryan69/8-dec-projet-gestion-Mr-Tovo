@@ -72,5 +72,39 @@
 </section>
 </div>
 <script th:src="@{/js/app.js(v=8)}"></script>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Bons de livraison</title>
+</head>
+<body>
+<h1>Bons de livraison</h1>
+<p><a th:href="@{/bons-commande}">Bons de commande</a></p>
+
+<table border="1">
+    <thead>
+    <tr>
+        <th>Référence</th>
+        <th>Bon de commande</th>
+        <th>Fournisseur</th>
+        <th>Date de livraison</th>
+        <th>Statut</th>
+        <th>Détails</th>
+    </tr>
+    </thead>
+    <tbody>
+    <tr th:each="livraison : ${bonsLivraison}">
+        <td th:text="${livraison.reference}"></td>
+        <td th:text="${livraison.bonCommande.id}"></td>
+        <td th:text="${livraison.bonCommande.fournisseur.nom}"></td>
+        <td th:text="${livraison.dateLivraison}"></td>
+        <td th:text="${livraison.statut}"></td>
+        <td><a th:href="@{/bons-livraison/{id}(id=${livraison.id})}">Ouvrir</a></td>
+    </tr>
+    <tr th:if="${#lists.isEmpty(bonsLivraison)}">
+        <td colspan="6">Aucun bon de livraison enregistré.</td>
+    </tr>
+    </tbody>
+</table>
 </body>
 </html>

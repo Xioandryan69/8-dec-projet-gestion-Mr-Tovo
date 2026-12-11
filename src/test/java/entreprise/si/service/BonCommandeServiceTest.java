@@ -10,10 +10,16 @@ import static org.mockito.Mockito.when;
 
 import entreprise.si.dto.BonCommandeForm;
 import entreprise.si.model.BonCommande;
+import entreprise.si.model.BonLivraison;
+import entreprise.si.model.BonReception;
+import entreprise.si.model.BonRetour;
 import entreprise.si.model.Critere;
 import entreprise.si.model.DemandeAchat;
 import entreprise.si.model.Departement;
 import entreprise.si.model.DetailBonCommande;
+import entreprise.si.model.DetailBonLivraison;
+import entreprise.si.model.DetailBonReception;
+import entreprise.si.model.DetailBonRetour;
 import entreprise.si.model.DetailFournisseurReponse;
 import entreprise.si.model.Fournisseur;
 import entreprise.si.model.FournisseurDemande;
@@ -24,6 +30,9 @@ import entreprise.si.model.LigneDemande;
 import entreprise.si.model.Produit;
 import entreprise.si.model.Utilisateur;
 import entreprise.si.repository.BonCommandeRepository;
+import entreprise.si.repository.BonLivraisonRepository;
+import entreprise.si.repository.BonReceptionRepository;
+import entreprise.si.repository.BonRetourRepository;
 import entreprise.si.repository.DemandeAchatRepository;
 import entreprise.si.repository.FournisseurReponseCritereRepository;
 import entreprise.si.repository.FournisseurReponseRepository;
@@ -38,6 +47,65 @@ import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 
 class BonCommandeServiceTest {
+
+    @Test
+    void clotureApresReceptionCompletePuisReouvreApresRetourValide() {
+        Fixture fixture = new Fixture();
+        Produit produit = produit(30, "Papier");
+        BonCommande commande = new BonCommande();
+        commande.setId(50L);
+        commande.setStatut("PARTIELLEMENT_LIVRE");
+        DetailBonCommande detailCommande = new DetailBonCommande();
+        detailCommande.setId(100L);
+        detailCommande.setBonCommande(commande);
+        detailCommande.setProduit(produit);
+        detailCommande.setQuantiteCommandee(new BigDecimal("5"));
+        commande.getDetails().add(detailCommande);
+
+        BonLivraison livraison = new BonLivraison();
+        livraison.setId(12L);
+        livraison.setStatut("VALIDE");
+        DetailBonLivraison detailLivraison = new DetailBonLivraison();
+        detailLivraison.setDetailBonCommande(detailCommande);
+        detailLivraison.setProduit(produit);
+        detailLivraison.setQuantiteLivree(new BigDecimal("5"));
+        livraison.getDetails().add(detailLivraison);
+
+        BonReception reception = new BonReception();
+        reception.setStatut("CONFORME");
+        DetailBonReception detailReception = new DetailBonReception();
+        detailReception.setProduit(produit);
+        detailReception.setQuantiteRecu(new BigDecimal("4"));
+        reception.getDetails().add(detailReception);
+
+        BonRetour retour = new BonRetour();
+        retour.setStatut("VALIDE");
+        DetailBonRetour detailRetour = new DetailBonRetour();
+        detailRetour.setProduit(produit);
+        detailRetour.setQuantiteRetournee(new BigDecimal("2"));
+        retour.getDetails().add(detailRetour);
+
+        when(fixture.bonCommandeRepository.findByIdForUpdate(50L)).thenReturn(Optional.of(commande));
+        when(fixture.bonCommandeRepository.findCompletById(50L)).thenReturn(Optional.of(commande));
+        when(fixture.bonCommandeRepository.save(any(BonCommande.class)))
+                .thenAnswer(invocation -> invocation.getArgument(0));
+        when(fixture.bonLivraisonRepository.findByBonCommandeIdComplets(50L)).thenReturn(List.of(livraison));
+        when(fixture.bonReceptionRepository.findByBonLivraisonIdAndStatutIn(
+                12L, List.of("CONFORME", "PARTIELLEMENT_CONFORME")))
+                .thenReturn(List.of(reception));
+        when(fixture.bonRetourRepository.findByBonLivraisonIdComplets(12L)).thenReturn(List.of());
+
+        BonCommande partiellementRecue = fixture.service.actualiserStatutApresReceptionOuRetour(50L);
+        assertEquals("PARTIELLEMENT_LIVRE", partiellementRecue.getStatut());
+
+        detailReception.setQuantiteRecu(new BigDecimal("5"));
+        BonCommande recue = fixture.service.actualiserStatutApresReceptionOuRetour(50L);
+        assertEquals("LIVRE", recue.getStatut());
+
+        when(fixture.bonRetourRepository.findByBonLivraisonIdComplets(12L)).thenReturn(List.of(retour));
+        BonCommande reouverte = fixture.service.actualiserStatutApresReceptionOuRetour(50L);
+        assertEquals("PARTIELLEMENT_LIVRE", reouverte.getStatut());
+    }
 
     @Test
     void creeLeBonDepuisLaReponseRetenueAvecLePrixDuCritere() {
@@ -237,6 +305,9 @@ class BonCommandeServiceTest {
 
     private static class Fixture {
         private final BonCommandeRepository bonCommandeRepository = mock(BonCommandeRepository.class);
+        private final BonLivraisonRepository bonLivraisonRepository = mock(BonLivraisonRepository.class);
+        private final BonReceptionRepository bonReceptionRepository = mock(BonReceptionRepository.class);
+        private final BonRetourRepository bonRetourRepository = mock(BonRetourRepository.class);
         private final DemandeAchatRepository demandeRepository = mock(DemandeAchatRepository.class);
         private final FournisseurRepository fournisseurRepository = mock(FournisseurRepository.class);
         private final FournisseurReponseRepository reponseRepository = mock(FournisseurReponseRepository.class);
@@ -246,6 +317,9 @@ class BonCommandeServiceTest {
         private final EmailService emailService = mock(EmailService.class);
         private final BonCommandeService service = new BonCommandeService(
                 bonCommandeRepository,
+                bonLivraisonRepository,
+                bonReceptionRepository,
+                bonRetourRepository,
                 demandeRepository,
                 fournisseurRepository,
                 reponseRepository,

@@ -74,5 +74,52 @@
 </section>
 </div>
 <script th:src="@{/js/app.js(v=8)}"></script>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title th:text="'Bon de livraison ' + ${bonLivraison.reference}"></title>
+</head>
+<body>
+<p th:if="${succes != null}" th:text="${succes}" role="status"></p>
+<p th:if="${erreur != null}" th:text="${erreur}" role="alert"></p>
+<h1>Bon de livraison <span th:text="${bonLivraison.reference}"></span></h1>
+<p><strong>Statut :</strong> <span th:text="${bonLivraison.statut}"></span></p>
+<p><strong>Commande :</strong>
+    <a th:href="@{/bons-commande/{id}(id=${bonLivraison.bonCommande.id})}"
+       th:text="${bonLivraison.bonCommande.id}"></a>
+</p>
+<p><strong>Fournisseur :</strong> <span th:text="${bonLivraison.bonCommande.fournisseur.nom}"></span></p>
+<p><strong>Date :</strong> <span th:text="${bonLivraison.dateLivraison}"></span></p>
+<p><strong>Observation :</strong>
+    <span th:text="${bonLivraison.observation != null ? bonLivraison.observation : '—'}"></span>
+</p>
+
+<table border="1">
+    <thead><tr><th>Produit</th><th>Quantité livrée</th></tr></thead>
+    <tbody>
+    <tr th:each="ligne : ${bonLivraison.details}">
+        <td th:text="${ligne.produit.libelle}"></td>
+        <td th:text="${ligne.quantiteLivree}"></td>
+    </tr>
+    </tbody>
+</table>
+
+<section>
+    <a th:if="${bonLivraison.statut == 'BROUILLON'}"
+       th:href="@{/bons-livraison/{id}/modifier(id=${bonLivraison.id})}">Modifier le brouillon</a>
+    <form th:if="${bonLivraison.statut == 'BROUILLON'}"
+          th:action="@{/bons-livraison/{id}/valider(id=${bonLivraison.id})}" method="post">
+        <button type="submit">Valider la livraison</button>
+    </form>
+    <form th:if="${bonLivraison.statut == 'BROUILLON'}"
+          th:action="@{/bons-livraison/{id}/annuler(id=${bonLivraison.id})}" method="post">
+        <button type="submit">Annuler le brouillon</button>
+    </form>
+    <a th:if="${bonLivraison.statut == 'VALIDE'}"
+       th:href="@{/bons-reception/nouveau(bonLivraisonId=${bonLivraison.id})}">
+        Effectuer le contrôle réception
+    </a>
+</section>
+<p><a th:href="@{/bons-livraison}">Retour à la liste</a></p>
 </body>
 </html>

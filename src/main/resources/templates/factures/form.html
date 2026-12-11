@@ -81,5 +81,63 @@
 </section>
 </div>
 <script th:src="@{/js/app.js(v=8)}"></script>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Nouvelle facture</title>
+</head>
+<body>
+<p th:if="${erreur != null}" th:text="${erreur}" role="alert"></p>
+<h1>Nouvelle facture</h1>
+
+<div th:if="${bonLivraison != null}">
+    <p><strong>Bon de livraison :</strong> <span th:text="${bonLivraison.reference}"></span></p>
+    <p><strong>Bon de commande :</strong> <span th:text="${bonCommande.id}"></span></p>
+    <p><strong>Fournisseur :</strong> <span th:text="${bonCommande.fournisseur.nom}"></span></p>
+</div>
+
+<form th:action="@{/factures}" method="post">
+    <input type="hidden" name="bonLivraisonId" th:value="${bonLivraison.id}" />
+
+    <div>
+        <label for="dateFacture">Date facture</label>
+        <input type="date" id="dateFacture" name="dateFacture" th:value="${#temporals.format(#temporals.createToday(), 'yyyy-MM-dd')}" />
+    </div>
+    <div>
+        <label for="dateEcheance">Date échéance</label>
+        <input type="date" id="dateEcheance" name="dateEcheance" />
+    </div>
+    <div>
+        <label for="observation">Observation</label>
+        <textarea id="observation" name="observation"></textarea>
+    </div>
+
+    <h2>Lignes</h2>
+    <table border="1">
+        <thead>
+        <tr>
+            <th>Produit (ID)</th>
+            <th>Quantité facturée</th>
+            <th>Prix unitaire</th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr th:each="ligne,iter : ${lignesInitiales}">
+            <td>
+                <span th:text="${ligne.produitId}"></span>
+                <input type="hidden" name="produitId" th:value="${ligne.produitId}" />
+            </td>
+            <td><input type="number" step="0.01" name="quantiteFacturee" th:value="${ligne.quantiteFacturee}" required /></td>
+            <td><input type="number" step="0.01" name="prixUnitaire" th:value="${ligne.prixUnitaire}" required /></td>
+        </tr>
+        </tbody>
+    </table>
+
+    <div>
+        <button type="submit">Créer la facture (brouillon)</button>
+    </div>
+</form>
+
+<p><a th:href="@{/factures}">Retour à la liste</a></p>
 </body>
 </html>
