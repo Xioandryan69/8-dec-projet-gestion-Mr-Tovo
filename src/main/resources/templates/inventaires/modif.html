@@ -1,31 +1,19 @@
 <!DOCTYPE html>
-<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<html lang="fr" xmlns:th="http://www.thymeleaf.org" data-bs-theme="dark">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title th:text="'Modifier l’inventaire ' + ${inventaire.reference}">Modifier l'inventaire</title>
-  <style>
-    body { max-width: 1100px; margin: 0 auto; padding: 32px 20px; font-family: system-ui, sans-serif; color: #172033; background: #f4f6fa; }
-    a { color: #2457c5; }
-    .card { margin: 20px 0; padding: 20px; border: 1px solid #dfe4ee; border-radius: 12px; background: #fff; }
-    .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; }
-    label { display: grid; gap: 6px; font-weight: 600; }
-    input, select, textarea { box-sizing: border-box; width: 100%; padding: 10px; border: 1px solid #cbd2df; border-radius: 7px; font: inherit; }
-    .table-wrap { overflow-x: auto; }
-    table { width: 100%; border-collapse: collapse; }
-    th, td { padding: 10px; border-bottom: 1px solid #e6e9f0; text-align: left; }
-    th { color: #59647a; background: #f8f9fc; }
-    td input { min-width: 100px; }
-    .actions { display: flex; justify-content: flex-end; gap: 10px; }
-    .button { display: inline-block; padding: 10px 15px; border: 0; border-radius: 8px; background: #2457c5; color: white; font: inherit; text-decoration: none; cursor: pointer; }
-    .button.secondary { background: #e9edf5; color: #172033; }
-    .note { color: #68738a; }
-    @media (max-width: 600px) { .actions { align-items: stretch; flex-direction: column; } }
-  </style>
+    <link rel="stylesheet" th:href="@{/webjars/bootstrap/5.3.8/css/bootstrap.min.css}">
+    <link rel="stylesheet" th:href="@{/webjars/bootstrap-icons/1.13.2/font/bootstrap-icons.min.css}">
+    <link rel="stylesheet" th:href="@{/css/app.css(v=7)}">
 </head>
 <body>
+<div th:replace="~{fragments/navigation :: topbar}"></div>
+<div class="erp-workspace">
+
   <header>
-    <a th:href="@{/inventaires/{id}(id=${inventaire.id})}">← Retour au détail</a>
+    <a th:href="@{/inventaires/{id}(id=${inventaire.id})}"><i class="bi bi-arrow-left"></i> Retour au détail</a>
     <h1 th:text="'Modifier l’inventaire ' + ${inventaire.reference}">Modifier l'inventaire</h1>
   </header>
 
@@ -194,5 +182,7 @@
     });
     detailsInitiaux.forEach(ajouterLigne);
   </script>
+</div>
+    <script th:src="@{/js/app.js(v=7)}"></script>
 </body>
 </html>

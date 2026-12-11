@@ -1,23 +1,17 @@
 <!DOCTYPE html>
-<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<html lang="fr" xmlns:th="http://www.thymeleaf.org" data-bs-theme="dark">
 <head>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Comparaison IA des fournisseurs</title>
-    <style>
-        .meilleur-fournisseur { background-color: #e8f5e9; }
-        .critere-analyse { margin-bottom: 0.75rem; }
-        .erreur { color: #b00020; }
-        .json-groq {
-            max-height: 28rem;
-            overflow: auto;
-            padding: 1rem;
-            background: #f5f5f5;
-            white-space: pre-wrap;
-            overflow-wrap: anywhere;
-        }
-    </style>
+    <link rel="stylesheet" th:href="@{/webjars/bootstrap/5.3.8/css/bootstrap.min.css}">
+    <link rel="stylesheet" th:href="@{/webjars/bootstrap-icons/1.13.2/font/bootstrap-icons.min.css}">
+    <link rel="stylesheet" th:href="@{/css/app.css(v=7)}">
 </head>
 <body>
+<div th:replace="~{fragments/navigation :: topbar}"></div>
+<div class="erp-workspace">
+
 <h1>Comparaison des offres avec Groq</h1>
 <p>Demande <strong th:text="${demande.id}"></strong> — <span th:text="${demande.motif}"></span></p>
 
@@ -51,14 +45,14 @@
     <pre class="json-groq" th:text="${jsonGroq}"></pre>
 </details>
 
-<section th:if="${analyse != null}">
+<section class="comparaison" th:if="${analyse != null}">
     <h2>Résultat de l’analyse</h2>
     <p th:text="${analyse.synthese}"></p>
     <p>
         Analyse du <span th:text="${analyse.dateAnalyse}"></span>.
         Le classement est une aide à la décision; vérifiez les offres avant tout achat.
     </p>
-    <table border="1" th:if="${!#lists.isEmpty(analyse.resultats)}">
+    <table th:if="${!#lists.isEmpty(analyse.resultats)}">
         <thead>
         <tr>
             <th>Rang</th>
@@ -115,5 +109,7 @@
 </section>
 
 <a th:href="@{/demandes-achat/{id}(id=${demande.id})}">Retour à la demande</a>
+</div>
+    <script th:src="@{/js/app.js(v=7)}"></script>
 </body>
 </html>
