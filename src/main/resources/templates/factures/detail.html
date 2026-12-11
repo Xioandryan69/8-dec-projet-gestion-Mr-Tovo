@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title th:text="'Facture ' + ${facture.reference}"></title>
+    <style>
+        @media print { .no-print { display: none; } }
+    </style>
+</head>
+<body>
+<p class="no-print" th:if="${succes != null}" th:text="${succes}" role="status"></p>
+<p class="no-print" th:if="${erreur != null}" th:text="${erreur}" role="alert"></p>
+<h1>Facture <span th:text="${facture.reference}"></span></h1>
+<p><strong>Statut :</strong> <span th:text="${facture.statut}"></span></p>
+<p><strong>Fournisseur :</strong> <span th:text="${facture.fournisseur.nom}"></span></p>
+<p><strong>Bon de commande :</strong> <span th:text="${facture.bonCommande.id}"></span></p>
+<p><strong>Bon de livraison :</strong> <span th:text="${facture.bonLivraison.reference}"></span></p>
+<p><strong>Date facture :</strong> <span th:text="${facture.dateFacture}"></span></p>
+<p><strong>Date échéance :</strong> <span th:text="${facture.dateEcheance != null ? facture.dateEcheance : '—'}"></span></p>
+<p><strong>Observation :</strong> <span th:text="${facture.observation != null ? facture.observation : '—'}"></span></p>
+
+<h2>Lignes</h2>
+<table border="1">
+    <thead>
+    <tr>
+        <th>Produit</th>
+        <th>Quantité facturée</th>
+        <th>Prix unitaire</th>
+        <th>Montant ligne</th>
+    </tr>
+    </thead>
+    <tbody>
+    <tr th:each="d : ${facture.details}">
+        <td th:text="${d.produit.libelle}"></td>
+        <td th:text="${d.quantiteFacturee}"></td>
+        <td th:text="${d.prixUnitaire}"></td>
+        <td th:text="${d.montantLigne}"></td>
+    </tr>
+    </tbody>
+</table>
+
+<p><strong>Montant HT :</strong> <span th:text="${facture.montantHt}"></span></p>
+<p><strong>TVA :</strong> <span th:text="${facture.tva}"></span></p>
+<p><strong>Montant TTC :</strong> <span th:text="${facture.montantTtc}"></span></p>
+
+<div class="no-print">
+    <form th:if="${facture.statut == 'BROUILLON' or facture.statut == 'LITIGE'}"
+          th:action="@{/factures/{id}/valider(id=${facture.id})}" method="post">
+        <button type="submit">Valider</button>
+    </form>
+    <form th:if="${facture.statut == 'VALIDEE'}"
+          th:action="@{/factures/{id}/payer(id=${facture.id})}" method="post">
+        <button type="submit">Marquer payée</button>
+    </form>
+    <p><button onclick="window.print()">Imprimer</button></p>
+    <p><a th:href="@{/factures}">Retour à la liste</a></p>
+</div>
+</body>
+</html>

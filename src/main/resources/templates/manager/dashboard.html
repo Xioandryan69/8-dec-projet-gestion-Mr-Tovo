@@ -17,6 +17,11 @@
     <strong th:text="${nombreDemandesEnAttente}">0</strong>
 </p>
 <p>Alertes de stock : <strong th:text="${stocksEnAlerte}">0</strong></p>
+<p>Bons de commande : <strong th:text="${nombreBonsCommande}">0</strong></p>
+<p>Bons de livraison : <strong th:text="${nombreBonsLivraison}">0</strong></p>
+<p>Bons de réception : <strong th:text="${nombreBonsReception}">0</strong></p>
+<p>Bons de retour : <strong th:text="${nombreBonsRetour}">0</strong></p>
+<p>Factures : <strong th:text="${nombreFactures}">0</strong></p>
 
 <h2>Demandes brouillon à valider</h2>
 <table>
@@ -62,6 +67,11 @@
     <li><a th:href="@{/demandes-achat}">Toutes les demandes d’achat</a></li>
     <li><a th:href="@{/stocks}">Stocks</a></li>
     <li><a th:href="@{/produits}">Produits</a></li>
+    <li><a th:href="@{/bons-commande}">Bons de commande</a></li>
+    <li><a th:href="@{/bons-livraison}">Bons de livraison</a></li>
+    <li><a th:href="@{/bons-reception}">Bons de réception</a></li>
+    <li><a th:href="@{/bons-retour}">Bons de retour</a></li>
+    <li><a th:href="@{/factures}">Factures</a></li>
 </ul>
 </body>
 </html>
