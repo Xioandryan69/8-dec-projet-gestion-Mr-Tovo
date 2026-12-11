@@ -40,15 +40,15 @@
        th:href="@{/bons-reception/{id}/modifier(id=${bonReception.id})}">Modifier le brouillon</a>
     <form th:if="${bonReception.statut == 'BROUILLON'}"
           th:action="@{/bons-reception/{id}/valider(id=${bonReception.id})}" method="post">
-        <button type="submit">Valider le contrôle et mettre à jour le stock</button>
+        <button type="submit">Valider le contrôle, mettre à jour le stock et facturer les quantités conformes</button>
     </form>
     <form th:if="${bonReception.statut == 'BROUILLON'}"
           th:action="@{/bons-reception/{id}/annuler(id=${bonReception.id})}" method="post">
         <button type="submit">Annuler le brouillon</button>
     </form>
-    <a th:if="${bonReception.statut == 'CONFORME'}"
-       th:href="@{/factures/nouvelle(bonLivraisonId=${bonReception.bonLivraison.id})}">
-        Générer la Facture
+    <a th:if="${facture != null}"
+       th:href="@{/factures/{id}(id=${facture.id})}">
+        Consulter la facture générée
     </a>
     <a th:if="${bonReception.statut == 'PARTIELLEMENT_CONFORME' or bonReception.statut == 'NON_CONFORME'}"
        th:href="@{/bons-retour/nouveau(bonLivraisonId=${bonReception.bonLivraison.id},bonReceptionId=${bonReception.id})}">

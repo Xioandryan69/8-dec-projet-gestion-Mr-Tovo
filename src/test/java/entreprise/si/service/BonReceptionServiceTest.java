@@ -21,6 +21,7 @@ import entreprise.si.model.Mouvement;
 import entreprise.si.model.Produit;
 import entreprise.si.model.Utilisateur;
 import entreprise.si.repository.BonLivraisonRepository;
+import entreprise.si.repository.BonCommandeRepository;
 import entreprise.si.repository.BonReceptionRepository;
 import entreprise.si.repository.DetailMouvementRepository;
 import entreprise.si.repository.MouvementRepository;
@@ -48,6 +49,9 @@ class BonReceptionServiceTest {
         verify(fixture.detailMouvementRepository).save(detailCaptor.capture());
         assertEquals(4, detailCaptor.getValue().getQuantite());
         verify(fixture.mouvementService).valider(55, data.utilisateur());
+        verify(fixture.factureService).creerDepuisReception(data.reception().getId(), data.utilisateur());
+        verify(fixture.bonCommandeService)
+                .actualiserStatutApresReceptionOuRetour(data.commande().getId());
     }
 
     @Test
@@ -77,6 +81,9 @@ class BonReceptionServiceTest {
         verify(fixture.mouvementRepository, never()).save(any(Mouvement.class));
         verify(fixture.detailMouvementRepository, never()).save(any(DetailMouvement.class));
         verify(fixture.mouvementService, never()).valider(any(), any());
+        verify(fixture.factureService, never()).creerDepuisReception(data.reception().getId(), data.utilisateur());
+        verify(fixture.bonCommandeService)
+                .actualiserStatutApresReceptionOuRetour(data.commande().getId());
     }
 
     @Test
@@ -93,16 +100,22 @@ class BonReceptionServiceTest {
     private static class Fixture {
         private final BonReceptionRepository bonReceptionRepository = mock(BonReceptionRepository.class);
         private final BonLivraisonRepository bonLivraisonRepository = mock(BonLivraisonRepository.class);
+        private final BonCommandeRepository bonCommandeRepository = mock(BonCommandeRepository.class);
         private final MouvementRepository mouvementRepository = mock(MouvementRepository.class);
         private final DetailMouvementRepository detailMouvementRepository = mock(DetailMouvementRepository.class);
         private final MouvementService mouvementService = mock(MouvementService.class);
+        private final FactureService factureService = mock(FactureService.class);
+        private final BonCommandeService bonCommandeService = mock(BonCommandeService.class);
         private Mouvement mouvement;
         private final BonReceptionService service = new BonReceptionService(
                 bonReceptionRepository,
                 bonLivraisonRepository,
+                bonCommandeRepository,
                 mouvementRepository,
                 detailMouvementRepository,
-                mouvementService);
+                mouvementService,
+                factureService,
+                bonCommandeService);
 
         private FixtureData data(BigDecimal quantiteLivree, BigDecimal quantiteRecu, String motif) {
             Produit produit = new Produit();
@@ -159,6 +172,8 @@ class BonReceptionServiceTest {
                     .thenReturn(Optional.of(data.reception()));
             when(bonLivraisonRepository.findByIdForUpdate(data.livraison().getId()))
                     .thenReturn(Optional.of(data.livraison()));
+            when(bonCommandeRepository.findByIdForUpdate(data.commande().getId()))
+                    .thenReturn(Optional.of(data.commande()));
             when(bonLivraisonRepository.findCompletById(data.livraison().getId()))
                     .thenReturn(Optional.of(data.livraison()));
             when(bonReceptionRepository.findByIdForUpdate(data.reception().getId()))

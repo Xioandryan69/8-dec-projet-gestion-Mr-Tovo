@@ -14,6 +14,7 @@ import entreprise.si.model.Mouvement;
 import entreprise.si.model.Stock;
 import entreprise.si.model.Utilisateur;
 import entreprise.si.repository.BonLivraisonRepository;
+import entreprise.si.repository.BonCommandeRepository;
 import entreprise.si.repository.BonReceptionRepository;
 import entreprise.si.repository.BonRetourRepository;
 import entreprise.si.repository.DetailMouvementRepository;
@@ -43,6 +44,7 @@ public class BonRetourService {
 
     private final BonRetourRepository bonRetourRepository;
     private final BonLivraisonRepository bonLivraisonRepository;
+    private final BonCommandeRepository bonCommandeRepository;
     private final BonReceptionRepository bonReceptionRepository;
     private final MouvementRepository mouvementRepository;
     private final DetailMouvementRepository detailMouvementRepository;
@@ -50,18 +52,22 @@ public class BonRetourService {
     private final HistoriqueRepository historiqueRepository;
     private final MouvementService mouvementService;
     private final NotificationRetourService notificationRetourService;
+    private final BonCommandeService bonCommandeService;
 
     public BonRetourService(BonRetourRepository bonRetourRepository,
                             BonLivraisonRepository bonLivraisonRepository,
+                            BonCommandeRepository bonCommandeRepository,
                             BonReceptionRepository bonReceptionRepository,
                             MouvementRepository mouvementRepository,
                             DetailMouvementRepository detailMouvementRepository,
                             StockRepository stockRepository,
                             HistoriqueRepository historiqueRepository,
                             MouvementService mouvementService,
-                            NotificationRetourService notificationRetourService) {
+                            NotificationRetourService notificationRetourService,
+                            BonCommandeService bonCommandeService) {
         this.bonRetourRepository = bonRetourRepository;
         this.bonLivraisonRepository = bonLivraisonRepository;
+        this.bonCommandeRepository = bonCommandeRepository;
         this.bonReceptionRepository = bonReceptionRepository;
         this.mouvementRepository = mouvementRepository;
         this.detailMouvementRepository = detailMouvementRepository;
@@ -69,6 +75,7 @@ public class BonRetourService {
         this.historiqueRepository = historiqueRepository;
         this.mouvementService = mouvementService;
         this.notificationRetourService = notificationRetourService;
+        this.bonCommandeService = bonCommandeService;
     }
 
     @Transactional(readOnly = true)
@@ -220,6 +227,9 @@ public class BonRetourService {
         BonRetour lecture = bonRetourRepository.findCompletById(id)
                 .orElseThrow(() -> new IllegalArgumentException("Bon de retour introuvable."));
         Long livraisonId = lecture.getBonLivraison().getId();
+        Long commandeId = lecture.getBonLivraison().getBonCommande().getId();
+        bonCommandeRepository.findByIdForUpdate(commandeId)
+                .orElseThrow(() -> new IllegalArgumentException("Bon de commande introuvable."));
         bonLivraisonRepository.findByIdForUpdate(livraisonId)
                 .orElseThrow(() -> new IllegalArgumentException("Bon de livraison introuvable."));
         bonRetourRepository.findByIdForUpdate(id)
@@ -239,7 +249,9 @@ public class BonRetourService {
             enregistrerSortieStock(retour, livraison, utilisateur);
         }
         retour.setStatut("VALIDE");
-        return bonRetourRepository.save(retour);
+        BonRetour valide = bonRetourRepository.save(retour);
+        bonCommandeService.actualiserStatutApresReceptionOuRetour(commandeId);
+        return valide;
     }
 
     @Transactional

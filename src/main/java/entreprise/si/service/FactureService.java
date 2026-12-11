@@ -3,6 +3,7 @@ package entreprise.si.service;
 import entreprise.si.model.BonCommande;
 import entreprise.si.model.BonLivraison;
 import entreprise.si.model.BonReception;
+import entreprise.si.model.BonRetour;
 import entreprise.si.model.DetailBonCommande;
 import entreprise.si.model.DetailBonLivraison;
 import entreprise.si.model.DetailBonReception;
@@ -14,6 +15,7 @@ import entreprise.si.model.Utilisateur;
 import entreprise.si.repository.BonCommandeRepository;
 import entreprise.si.repository.BonLivraisonRepository;
 import entreprise.si.repository.BonReceptionRepository;
+import entreprise.si.repository.BonRetourRepository;
 import entreprise.si.repository.FactureRepository;
 import entreprise.si.repository.HistoriqueRepository;
 import entreprise.si.repository.ProduitRepository;
@@ -33,10 +35,12 @@ import org.springframework.transaction.annotation.Transactional;
 public class FactureService {
 
     private static final List<String> STATUTS_RECEPTIONS_VALIDES = List.of("CONFORME", "PARTIELLEMENT_CONFORME");
+    private static final List<String> STATUTS_RETOURS_VALIDES = List.of("VALIDE", "ENVOYE", "CLOTURE");
 
     private final FactureRepository factureRepository;
     private final BonLivraisonRepository bonLivraisonRepository;
     private final BonReceptionRepository bonReceptionRepository;
+    private final BonRetourRepository bonRetourRepository;
     private final HistoriqueRepository historiqueRepository;
     private final ProduitRepository produitRepository;
     private final BonCommandeRepository bonCommandeRepository;
@@ -44,12 +48,14 @@ public class FactureService {
     public FactureService(FactureRepository factureRepository,
                           BonLivraisonRepository bonLivraisonRepository,
                           BonReceptionRepository bonReceptionRepository,
+                          BonRetourRepository bonRetourRepository,
                           HistoriqueRepository historiqueRepository,
                           ProduitRepository produitRepository,
                           BonCommandeRepository bonCommandeRepository) {
         this.factureRepository = factureRepository;
         this.bonLivraisonRepository = bonLivraisonRepository;
         this.bonReceptionRepository = bonReceptionRepository;
+        this.bonRetourRepository = bonRetourRepository;
         this.historiqueRepository = historiqueRepository;
         this.produitRepository = produitRepository;
         this.bonCommandeRepository = bonCommandeRepository;
@@ -63,6 +69,11 @@ public class FactureService {
     @Transactional(readOnly = true)
     public Optional<Facture> findById(Long id) {
         return factureRepository.findCompletById(id);
+    }
+
+    @Transactional(readOnly = true)
+    public Optional<Facture> findByBonReceptionId(Long bonReceptionId) {
+        return factureRepository.findCompletByBonReceptionId(bonReceptionId);
     }
 
     public static class LigneFactureInput {
@@ -118,12 +129,23 @@ public class FactureService {
         BonCommande bc = bonCommandeRepository.findCompletById(bl.getBonCommande().getId())
                 .orElseThrow(() -> new IllegalStateException("Bon de commande introuvable."));
         List<LigneFactureInput> lignes = new ArrayList<>();
+        Map<Integer, BigDecimal> quantitesDisponibles = quantitesNettesRecues(bl.getId());
+        Map<Integer, BigDecimal> dejaFacturees = quantitesFacturees(bl.getId(), null);
         for (DetailBonCommande dbc : bc.getDetails()) {
+            BigDecimal quantiteRestante = quantitesDisponibles
+                    .getOrDefault(dbc.getProduit().getId(), BigDecimal.ZERO)
+                    .subtract(dejaFacturees.getOrDefault(dbc.getProduit().getId(), BigDecimal.ZERO));
+            if (quantiteRestante.signum() <= 0) {
+                continue;
+            }
             LigneFactureInput l = new LigneFactureInput();
             l.setProduitId(dbc.getProduit().getId());
-            l.setQuantiteFacturee(dbc.getQuantiteCommandee());
+            l.setQuantiteFacturee(quantiteRestante);
             l.setPrixUnitaire(dbc.getPrixUnitaire());
             lignes.add(l);
+        }
+        if (lignes.isEmpty()) {
+            throw new IllegalStateException("Toutes les quantités réceptionnées sont déjà facturées.");
         }
         return new PreparationNouvelleFacture(bl, lignes);
     }
@@ -145,26 +167,21 @@ public class FactureService {
             throw new IllegalStateException("Le bon de livraison n'est lié à aucun bon de commande.");
         }
 
-        // check receptions exist (CONFORME or PARTIELLEMENT_CONFORME)
         List<BonReception> receptionsValides = bonReceptionRepository
                 .findByBonLivraisonIdAndStatutIn(bl.getId(), STATUTS_RECEPTIONS_VALIDES);
         if (receptionsValides.isEmpty()) {
             throw new IllegalStateException("Aucun bon de réception conforme ou partiellement conforme n'existe pour ce bon de livraison.");
         }
 
-        // compute received quantities per product from valid receptions
-        Map<Integer, BigDecimal> recuParProduit = new HashMap<>();
-        for (BonReception br : receptionsValides) {
-            for (DetailBonReception dbr : br.getDetails()) {
-                Integer pid = dbr.getProduit().getId();
-                recuParProduit.merge(pid, dbr.getQuantiteRecu() == null ? BigDecimal.ZERO : dbr.getQuantiteRecu(), BigDecimal::add);
-            }
-        }
+        Map<Integer, BigDecimal> recuParProduit = quantitesNettesRecues(bl.getId());
+        Map<Integer, BigDecimal> dejaFacturees = quantitesFacturees(bl.getId(), null);
 
         // build map of commande details by product
         Map<Integer, DetailBonCommande> cmdParProduit = new HashMap<>();
         for (DetailBonCommande dbc : bc.getDetails()) {
-            cmdParProduit.put(dbc.getProduit().getId(), dbc);
+            if (cmdParProduit.putIfAbsent(dbc.getProduit().getId(), dbc) != null) {
+                throw new IllegalStateException("Un produit apparaît plusieurs fois sur le bon de commande.");
+            }
         }
 
         if (req.getLignes() == null || req.getLignes().isEmpty()) {
@@ -184,6 +201,7 @@ public class FactureService {
 
         BigDecimal montantHt = BigDecimal.ZERO;
         boolean ecartDetecte = false;
+        Map<Integer, BigDecimal> quantitesDansFacture = new HashMap<>();
 
         for (LigneFactureInput ligne : req.getLignes()) {
             if (ligne.getProduitId() == null || ligne.getQuantiteFacturee() == null || ligne.getPrixUnitaire() == null) {
@@ -196,16 +214,16 @@ public class FactureService {
             if (dbc == null) {
                 throw new IllegalArgumentException("Le produit " + ligne.getProduitId() + " ne fait pas partie du bon de commande.");
             }
-            // check received qty covers invoiced qty
             BigDecimal recu = recuParProduit.getOrDefault(ligne.getProduitId(), BigDecimal.ZERO);
-            if (ligne.getQuantiteFacturee().compareTo(recu) > 0) {
-                throw new IllegalArgumentException("Quantité facturée supérieure à la quantité reçue (conforme/partielle) pour le produit id=" + ligne.getProduitId());
+            BigDecimal quantiteFacturee = dejaFacturees
+                    .getOrDefault(ligne.getProduitId(), BigDecimal.ZERO)
+                    .add(quantitesDansFacture.getOrDefault(ligne.getProduitId(), BigDecimal.ZERO))
+                    .add(ligne.getQuantiteFacturee());
+            if (quantiteFacturee.compareTo(recu) > 0) {
+                throw new IllegalArgumentException("La quantité facturée cumulée dépasse la quantité reçue nette pour le produit id="
+                        + ligne.getProduitId());
             }
-            // detect ecart: price differs from commande price, or qty differs from commande qty?
             if (dbc.getPrixUnitaire().compareTo(ligne.getPrixUnitaire()) != 0) {
-                ecartDetecte = true;
-            }
-            if (dbc.getQuantiteCommandee().compareTo(ligne.getQuantiteFacturee()) != 0) {
                 ecartDetecte = true;
             }
 
@@ -218,6 +236,7 @@ public class FactureService {
             df.setPrixUnitaire(ligne.getPrixUnitaire());
             facture.getDetails().add(df);
             montantHt = montantHt.add(ligne.getQuantiteFacturee().multiply(ligne.getPrixUnitaire()));
+            quantitesDansFacture.merge(ligne.getProduitId(), ligne.getQuantiteFacturee(), BigDecimal::add);
         }
 
         facture.setMontantHt(montantHt.setScale(2, RoundingMode.HALF_UP));
@@ -234,6 +253,74 @@ public class FactureService {
     }
 
     @Transactional
+    public Optional<Facture> creerDepuisReception(Long receptionId, Utilisateur utilisateur) {
+        BonReception reception = bonReceptionRepository.findCompletById(receptionId)
+                .orElseThrow(() -> new IllegalArgumentException("Bon de réception introuvable."));
+        if (!STATUTS_RECEPTIONS_VALIDES.contains(reception.getStatut())) {
+            throw new IllegalStateException("La réception doit être validée avant sa facturation.");
+        }
+        Optional<Facture> existante = factureRepository.findCompletByBonReceptionId(receptionId);
+        if (existante.isPresent()) {
+            return existante;
+        }
+
+        BonLivraison livraison = reception.getBonLivraison();
+        BonCommande commande = livraison.getBonCommande();
+        Map<Integer, DetailBonCommande> detailsCommande = new HashMap<>();
+        for (DetailBonCommande detail : commande.getDetails()) {
+            if (detailsCommande.putIfAbsent(detail.getProduit().getId(), detail) != null) {
+                throw new IllegalStateException("Un produit apparaît plusieurs fois sur le bon de commande.");
+            }
+        }
+
+        Map<Integer, BigDecimal> quantitesNettes = quantitesNettesRecues(livraison.getId());
+        Map<Integer, BigDecimal> quantitesFacturees = quantitesFacturees(livraison.getId(), null);
+        Facture facture = new Facture();
+        facture.setReference("FAC-RECEPTION-" + reception.getId());
+        facture.setBonCommande(commande);
+        facture.setBonLivraison(livraison);
+        facture.setBonReception(reception);
+        facture.setFournisseur(commande.getFournisseur());
+        facture.setUtilisateur(utilisateur);
+        facture.setDateFacture(LocalDate.now());
+        facture.setStatut("BROUILLON");
+        facture.setObservation("Facture générée automatiquement à partir du bon de réception #"
+                + reception.getId() + ".");
+
+        BigDecimal montantHt = BigDecimal.ZERO;
+        for (DetailBonReception detailReception : reception.getDetails()) {
+            Integer produitId = detailReception.getProduit().getId();
+            BigDecimal quantiteRecue = detailReception.getQuantiteRecu();
+            BigDecimal dejaFacturee = quantitesFacturees.getOrDefault(produitId, BigDecimal.ZERO);
+            BigDecimal quantiteFacturable = quantitesNettes.getOrDefault(produitId, BigDecimal.ZERO)
+                    .subtract(dejaFacturee).max(BigDecimal.ZERO)
+                    .min(quantiteRecue == null ? BigDecimal.ZERO : quantiteRecue);
+            if (quantiteFacturable.signum() <= 0) {
+                continue;
+            }
+            DetailBonCommande detailCommande = detailsCommande.get(produitId);
+            if (detailCommande == null) {
+                throw new IllegalStateException("Un produit réceptionné ne fait pas partie du bon de commande.");
+            }
+            DetailFacture detailFacture = new DetailFacture();
+            detailFacture.setFacture(facture);
+            detailFacture.setProduit(detailReception.getProduit());
+            detailFacture.setQuantiteFacturee(quantiteFacturable);
+            detailFacture.setPrixUnitaire(detailCommande.getPrixUnitaire());
+            facture.getDetails().add(detailFacture);
+            montantHt = montantHt.add(quantiteFacturable.multiply(detailCommande.getPrixUnitaire()));
+        }
+        if (facture.getDetails().isEmpty()) {
+            return Optional.empty();
+        }
+
+        facture.setMontantHt(montantHt.setScale(2, RoundingMode.HALF_UP));
+        facture.setTva(BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP));
+        facture.setMontantTtc(facture.getMontantHt().add(facture.getTva()).setScale(2, RoundingMode.HALF_UP));
+        return Optional.of(factureRepository.save(facture));
+    }
+
+    @Transactional
     public Facture valider(Long id, Utilisateur utilisateur) {
         Facture facture = factureRepository.findCompletById(id)
                 .orElseThrow(() -> new IllegalArgumentException("Facture introuvable."));
@@ -241,24 +328,26 @@ public class FactureService {
             throw new IllegalStateException("Seule une facture brouillon ou en litige peut être validée.");
         }
 
-        // re-check: must have at least one BonReception CONFORME or PARTIELLEMENT_CONFORME for the quantities invoiced
         List<BonReception> receptionsValides = bonReceptionRepository
                 .findByBonLivraisonIdAndStatutIn(facture.getBonLivraison().getId(), STATUTS_RECEPTIONS_VALIDES);
         if (receptionsValides.isEmpty()) {
             throw new IllegalStateException("Aucun bon de réception conforme ou partiellement conforme n'existe pour les quantités facturées.");
         }
-        Map<Integer, BigDecimal> recuParProduit = new HashMap<>();
-        for (BonReception br : receptionsValides) {
-            for (DetailBonReception dbr : br.getDetails()) {
-                Integer pid = dbr.getProduit().getId();
-                recuParProduit.merge(pid, dbr.getQuantiteRecu() == null ? BigDecimal.ZERO : dbr.getQuantiteRecu(), BigDecimal::add);
-            }
-        }
+        Map<Integer, BigDecimal> recuParProduit = quantitesNettesRecues(facture.getBonLivraison().getId());
+        Map<Integer, BigDecimal> dejaFacturees = quantitesFacturees(
+                facture.getBonLivraison().getId(), facture.getId());
+        Map<Integer, BigDecimal> quantitesDansFacture = new HashMap<>();
         for (DetailFacture df : facture.getDetails()) {
             BigDecimal recu = recuParProduit.getOrDefault(df.getProduit().getId(), BigDecimal.ZERO);
-            if (df.getQuantiteFacturee().compareTo(recu) > 0) {
-                throw new IllegalStateException("Quantité facturée supérieure à la quantité reçue pour le produit " + df.getProduit().getLibelle());
+            BigDecimal quantiteFacturee = dejaFacturees
+                    .getOrDefault(df.getProduit().getId(), BigDecimal.ZERO)
+                    .add(quantitesDansFacture.getOrDefault(df.getProduit().getId(), BigDecimal.ZERO))
+                    .add(df.getQuantiteFacturee());
+            if (quantiteFacturee.compareTo(recu) > 0) {
+                throw new IllegalStateException("La quantité facturée cumulée dépasse la quantité reçue nette pour le produit "
+                        + df.getProduit().getLibelle());
             }
+            quantitesDansFacture.merge(df.getProduit().getId(), df.getQuantiteFacturee(), BigDecimal::add);
         }
 
         facture.setStatut("VALIDEE");
@@ -299,5 +388,40 @@ public class FactureService {
             historiqueRepository.save(h);
         }
         return saved;
+    }
+
+    private Map<Integer, BigDecimal> quantitesNettesRecues(Long bonLivraisonId) {
+        Map<Integer, BigDecimal> quantites = new HashMap<>();
+        for (BonReception reception : bonReceptionRepository
+                .findByBonLivraisonIdAndStatutIn(bonLivraisonId, STATUTS_RECEPTIONS_VALIDES)) {
+            for (DetailBonReception detail : reception.getDetails()) {
+                quantites.merge(detail.getProduit().getId(),
+                        detail.getQuantiteRecu() == null ? BigDecimal.ZERO : detail.getQuantiteRecu(),
+                        BigDecimal::add);
+            }
+        }
+        for (BonRetour retour : bonRetourRepository.findByBonLivraisonIdComplets(bonLivraisonId)) {
+            if (!STATUTS_RETOURS_VALIDES.contains(retour.getStatut()) || retour.getBonReception() != null) {
+                continue;
+            }
+            for (var detail : retour.getDetails()) {
+                quantites.merge(detail.getProduit().getId(), detail.getQuantiteRetournee().negate(), BigDecimal::add);
+            }
+        }
+        quantites.replaceAll((produitId, quantite) -> quantite.max(BigDecimal.ZERO));
+        return quantites;
+    }
+
+    private Map<Integer, BigDecimal> quantitesFacturees(Long bonLivraisonId, Long factureExclueId) {
+        Map<Integer, BigDecimal> quantites = new HashMap<>();
+        for (Facture facture : factureRepository.findByBonLivraisonIdComplets(bonLivraisonId)) {
+            if (facture.getId() != null && facture.getId().equals(factureExclueId)) {
+                continue;
+            }
+            for (DetailFacture detail : facture.getDetails()) {
+                quantites.merge(detail.getProduit().getId(), detail.getQuantiteFacturee(), BigDecimal::add);
+            }
+        }
+        return quantites;
     }
 }

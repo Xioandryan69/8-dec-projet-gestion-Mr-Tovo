@@ -28,6 +28,7 @@ import entreprise.si.model.Produit;
 import entreprise.si.model.Stock;
 import entreprise.si.model.Utilisateur;
 import entreprise.si.repository.BonLivraisonRepository;
+import entreprise.si.repository.BonCommandeRepository;
 import entreprise.si.repository.BonReceptionRepository;
 import entreprise.si.repository.BonRetourRepository;
 import entreprise.si.repository.DetailMouvementRepository;
@@ -94,6 +95,7 @@ class BonRetourServiceTest {
         assertEquals(2, detailCaptor.getValue().getQuantite());
         verify(fixture.mouvementService).valider(55, fixture.utilisateur);
         verify(fixture.historiqueRepository, never()).save(any(Historique.class));
+        verify(fixture.bonCommandeService).actualiserStatutApresReceptionOuRetour(8L);
     }
 
     @Test
@@ -165,6 +167,7 @@ class BonRetourServiceTest {
     private static class Fixture {
         private final BonRetourRepository bonRetourRepository = mock(BonRetourRepository.class);
         private final BonLivraisonRepository bonLivraisonRepository = mock(BonLivraisonRepository.class);
+        private final BonCommandeRepository bonCommandeRepository = mock(BonCommandeRepository.class);
         private final BonReceptionRepository bonReceptionRepository = mock(BonReceptionRepository.class);
         private final MouvementRepository mouvementRepository = mock(MouvementRepository.class);
         private final DetailMouvementRepository detailMouvementRepository = mock(DetailMouvementRepository.class);
@@ -172,6 +175,7 @@ class BonRetourServiceTest {
         private final HistoriqueRepository historiqueRepository = mock(HistoriqueRepository.class);
         private final MouvementService mouvementService = mock(MouvementService.class);
         private final NotificationRetourService notificationRetourService = mock(NotificationRetourService.class);
+        private final BonCommandeService bonCommandeService = mock(BonCommandeService.class);
         private final Produit produit = produit();
         private final Departement departement = departement();
         private final BonLivraison livraison;
@@ -224,13 +228,17 @@ class BonRetourServiceTest {
             service = new BonRetourService(
                     bonRetourRepository,
                     bonLivraisonRepository,
+                    bonCommandeRepository,
                     bonReceptionRepository,
                     mouvementRepository,
                     detailMouvementRepository,
                     stockRepository,
                     historiqueRepository,
                     mouvementService,
-                    notificationRetourService);
+                    notificationRetourService,
+                    bonCommandeService);
+            when(bonCommandeRepository.findByIdForUpdate(8L))
+                    .thenReturn(Optional.of(commande));
             when(bonLivraisonRepository.findCompletById(10L)).thenReturn(Optional.of(livraison));
             when(bonLivraisonRepository.findByIdForUpdate(10L)).thenReturn(Optional.of(livraison));
             when(bonReceptionRepository.findCompletById(30L)).thenReturn(Optional.of(reception));

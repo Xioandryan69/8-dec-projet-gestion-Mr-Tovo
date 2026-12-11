@@ -78,3 +78,16 @@ END;
 ALTER TABLE bons_retour
     ADD CONSTRAINT bons_retour_statut_check
         CHECK (statut IN ('BROUILLON', 'VALIDE', 'ENVOYE', 'CLOTURE', 'ANNULE'));
+
+ALTER TABLE factures
+    ADD COLUMN IF NOT EXISTS id_bon_reception BIGINT;
+
+ALTER TABLE factures
+    DROP CONSTRAINT IF EXISTS fk_factures_bon_reception;
+
+ALTER TABLE factures
+    ADD CONSTRAINT fk_factures_bon_reception
+        FOREIGN KEY (id_bon_reception) REFERENCES bons_reception (id);
+
+CREATE UNIQUE INDEX IF NOT EXISTS uq_factures_bon_reception
+    ON factures (id_bon_reception);

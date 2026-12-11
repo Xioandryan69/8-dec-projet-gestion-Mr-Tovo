@@ -10,6 +10,7 @@ import entreprise.si.model.Departement;
 import entreprise.si.model.Mouvement;
 import entreprise.si.model.Utilisateur;
 import entreprise.si.repository.BonLivraisonRepository;
+import entreprise.si.repository.BonCommandeRepository;
 import entreprise.si.repository.BonReceptionRepository;
 import entreprise.si.repository.DetailMouvementRepository;
 import entreprise.si.repository.MouvementRepository;
@@ -33,20 +34,29 @@ public class BonReceptionService {
 
     private final BonReceptionRepository bonReceptionRepository;
     private final BonLivraisonRepository bonLivraisonRepository;
+    private final BonCommandeRepository bonCommandeRepository;
     private final MouvementRepository mouvementRepository;
     private final DetailMouvementRepository detailMouvementRepository;
     private final MouvementService mouvementService;
+    private final FactureService factureService;
+    private final BonCommandeService bonCommandeService;
 
     public BonReceptionService(BonReceptionRepository bonReceptionRepository,
                                BonLivraisonRepository bonLivraisonRepository,
+                               BonCommandeRepository bonCommandeRepository,
                                MouvementRepository mouvementRepository,
                                DetailMouvementRepository detailMouvementRepository,
-                               MouvementService mouvementService) {
+                               MouvementService mouvementService,
+                               FactureService factureService,
+                               BonCommandeService bonCommandeService) {
         this.bonReceptionRepository = bonReceptionRepository;
         this.bonLivraisonRepository = bonLivraisonRepository;
+        this.bonCommandeRepository = bonCommandeRepository;
         this.mouvementRepository = mouvementRepository;
         this.detailMouvementRepository = detailMouvementRepository;
         this.mouvementService = mouvementService;
+        this.factureService = factureService;
+        this.bonCommandeService = bonCommandeService;
     }
 
     @Transactional(readOnly = true)
@@ -204,6 +214,9 @@ public class BonReceptionService {
         BonReception lecture = bonReceptionRepository.findCompletById(id)
                 .orElseThrow(() -> new IllegalArgumentException("Bon de réception introuvable."));
         Long livraisonId = lecture.getBonLivraison().getId();
+        Long commandeId = lecture.getBonLivraison().getBonCommande().getId();
+        bonCommandeRepository.findByIdForUpdate(commandeId)
+                .orElseThrow(() -> new IllegalArgumentException("Bon de commande introuvable."));
         bonLivraisonRepository.findByIdForUpdate(livraisonId)
                 .orElseThrow(() -> new IllegalArgumentException("Bon de livraison introuvable."));
         BonLivraison livraison = chargerLivraison(livraisonId);
@@ -248,7 +261,9 @@ public class BonReceptionService {
         reception = bonReceptionRepository.saveAndFlush(reception);
         if (quantiteConformeTotale.signum() > 0) {
             enregistrerEntreeStock(reception, livraison, utilisateur);
+            factureService.creerDepuisReception(reception.getId(), utilisateur);
         }
+        bonCommandeService.actualiserStatutApresReceptionOuRetour(commandeId);
         return reception;
     }
 

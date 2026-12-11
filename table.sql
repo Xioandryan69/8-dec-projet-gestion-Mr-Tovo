@@ -485,6 +485,7 @@ CREATE TABLE IF NOT EXISTS factures (
     reference VARCHAR(100) NOT NULL UNIQUE,
     id_bon_commande BIGINT NOT NULL REFERENCES bons_commande (id),
     id_bon_livraison BIGINT NOT NULL REFERENCES bons_livraison (id),
+    id_bon_reception BIGINT UNIQUE REFERENCES bons_reception (id),
     id_fournisseur BIGINT NOT NULL REFERENCES fournisseurs (id),
     utilisateur_id BIGINT REFERENCES utilisateurs (id),
     date_facture DATE NOT NULL DEFAULT CURRENT_DATE,

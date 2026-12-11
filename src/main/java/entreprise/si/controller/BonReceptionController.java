@@ -5,6 +5,7 @@ import entreprise.si.model.BonReception;
 import entreprise.si.model.Utilisateur;
 import entreprise.si.security.AuthInterceptor;
 import entreprise.si.service.BonReceptionService;
+import entreprise.si.service.FactureService;
 import jakarta.servlet.http.HttpSession;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Controller;
@@ -23,9 +24,11 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 public class BonReceptionController {
 
     private final BonReceptionService bonReceptionService;
+    private final FactureService factureService;
 
-    public BonReceptionController(BonReceptionService bonReceptionService) {
+    public BonReceptionController(BonReceptionService bonReceptionService, FactureService factureService) {
         this.bonReceptionService = bonReceptionService;
+        this.factureService = factureService;
     }
 
     @GetMapping
@@ -60,6 +63,7 @@ public class BonReceptionController {
         BonReception reception = trouverBonReception(id);
         model.addAttribute("bonReception", reception);
         model.addAttribute("lignesReception", bonReceptionService.lignesPourDetail(id));
+        factureService.findByBonReceptionId(id).ifPresent(facture -> model.addAttribute("facture", facture));
         return "bons-reception/detail";
     }
 

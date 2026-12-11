@@ -15,6 +15,11 @@
 <p><strong>Fournisseur :</strong> <span th:text="${facture.fournisseur.nom}"></span></p>
 <p><strong>Bon de commande :</strong> <span th:text="${facture.bonCommande.id}"></span></p>
 <p><strong>Bon de livraison :</strong> <span th:text="${facture.bonLivraison.reference}"></span></p>
+<p th:if="${facture.bonReception != null}">
+    <strong>Bon de réception :</strong>
+    <a th:href="@{/bons-reception/{id}(id=${facture.bonReception.id})}"
+       th:text="'#' + ${facture.bonReception.id}"></a>
+</p>
 <p><strong>Date facture :</strong> <span th:text="${facture.dateFacture}"></span></p>
 <p><strong>Date échéance :</strong> <span th:text="${facture.dateEcheance != null ? facture.dateEcheance : '—'}"></span></p>
 <p><strong>Observation :</strong> <span th:text="${facture.observation != null ? facture.observation : '—'}"></span></p>

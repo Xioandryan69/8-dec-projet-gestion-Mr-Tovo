@@ -3,11 +3,17 @@ package entreprise.si.service;
 import entreprise.si.dto.BonLivraisonForm;
 import entreprise.si.model.BonCommande;
 import entreprise.si.model.BonLivraison;
+import entreprise.si.model.BonReception;
+import entreprise.si.model.BonRetour;
 import entreprise.si.model.DetailBonCommande;
 import entreprise.si.model.DetailBonLivraison;
+import entreprise.si.model.DetailBonReception;
+import entreprise.si.model.DetailBonRetour;
 import entreprise.si.model.Utilisateur;
 import entreprise.si.repository.BonCommandeRepository;
 import entreprise.si.repository.BonLivraisonRepository;
+import entreprise.si.repository.BonReceptionRepository;
+import entreprise.si.repository.BonRetourRepository;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -27,16 +33,27 @@ public class BonLivraisonService {
 
     private static final Set<String> STATUTS_COMMANDE_LIVRABLES =
             Set.of("ENVOYE", "PARTIELLEMENT_LIVRE");
+    private static final List<String> STATUTS_RECEPTIONS_TRAITEES =
+            List.of("CONFORME", "PARTIELLEMENT_CONFORME", "NON_CONFORME");
+    private static final List<String> STATUTS_RECEPTIONS_VALIDES =
+            List.of("CONFORME", "PARTIELLEMENT_CONFORME");
+    private static final List<String> STATUTS_RETOURS_VALIDES = List.of("VALIDE", "ENVOYE", "CLOTURE");
 
     private final BonLivraisonRepository bonLivraisonRepository;
     private final BonCommandeRepository bonCommandeRepository;
+    private final BonReceptionRepository bonReceptionRepository;
+    private final BonRetourRepository bonRetourRepository;
     private final BonCommandeService bonCommandeService;
 
     public BonLivraisonService(BonLivraisonRepository bonLivraisonRepository,
                                BonCommandeRepository bonCommandeRepository,
+                               BonReceptionRepository bonReceptionRepository,
+                               BonRetourRepository bonRetourRepository,
                                BonCommandeService bonCommandeService) {
         this.bonLivraisonRepository = bonLivraisonRepository;
         this.bonCommandeRepository = bonCommandeRepository;
+        this.bonReceptionRepository = bonReceptionRepository;
+        this.bonRetourRepository = bonRetourRepository;
         this.bonCommandeService = bonCommandeService;
     }
 
@@ -71,7 +88,7 @@ public class BonLivraisonService {
             form.setBonCommandeId(commande.getId());
         }
 
-        Map<Long, BigDecimal> dejaLivrees = quantitesActives(commande.getId(), form.getId());
+        Map<Long, BigDecimal> dejaLivrees = quantitesEngageesOuRecues(commande.getId(), form.getId());
         Map<Long, BigDecimal> saisies = lireQuantitesSaisies(form.getLignes());
         Map<Long, BigDecimal> detailsExistants = new HashMap<>();
         if (existant != null && (form.getLignes() == null || form.getLignes().isEmpty())) {
@@ -132,7 +149,8 @@ public class BonLivraisonService {
 
         Map<Long, DetailBonCommande> detailsCommande = commande.getDetails().stream()
                 .collect(java.util.stream.Collectors.toMap(DetailBonCommande::getId, detail -> detail));
-        Map<Long, BigDecimal> dejaLivrees = quantitesActives(commande.getId(), livraison.getId());
+        Map<Long, BigDecimal> dejaLivrees =
+                quantitesEngageesOuRecues(commande.getId(), livraison.getId());
         Set<Long> detailsVus = new HashSet<>();
         List<DetailBonLivraison> details = new ArrayList<>();
         if (form.getLignes() != null) {
@@ -206,8 +224,7 @@ public class BonLivraisonService {
         if (livraison.getDetails().isEmpty()) {
             throw new IllegalStateException("Un bon de livraison doit contenir au moins une ligne.");
         }
-        Map<Long, BigDecimal> dejaLivrees = quantitesActives(commandeId, id);
-        Map<Long, BigDecimal> quantitesValidees = quantitesValidees(commandeId);
+        Map<Long, BigDecimal> dejaLivrees = quantitesEngageesOuRecues(commandeId, id);
         for (DetailBonLivraison detail : livraison.getDetails()) {
             BigDecimal cumul = dejaLivrees.getOrDefault(detail.getDetailBonCommande().getId(), BigDecimal.ZERO)
                     .add(detail.getQuantiteLivree());
@@ -221,14 +238,7 @@ public class BonLivraisonService {
 
         livraison.setStatut("VALIDE");
         livraison = bonLivraisonRepository.saveAndFlush(livraison);
-        for (DetailBonLivraison detail : livraison.getDetails()) {
-            Long detailCommandeId = detail.getDetailBonCommande().getId();
-            quantitesValidees.merge(detailCommandeId, detail.getQuantiteLivree(), BigDecimal::add);
-        }
-        boolean complete = commande.getDetails().stream().allMatch(detail ->
-                quantitesValidees.getOrDefault(detail.getId(), BigDecimal.ZERO)
-                        .compareTo(detail.getQuantiteCommandee()) >= 0);
-        bonCommandeService.actualiserStatutApresLivraison(commandeId, complete);
+        bonCommandeService.marquerPartiellementLivre(commandeId);
         return livraison;
     }
 
@@ -255,31 +265,59 @@ public class BonLivraisonService {
                 .orElseThrow(() -> new IllegalArgumentException("Bon de commande introuvable."));
     }
 
-    private Map<Long, BigDecimal> quantitesActives(Long commandeId, Long exclureLivraisonId) {
+    private Map<Long, BigDecimal> quantitesEngageesOuRecues(Long commandeId, Long exclureLivraisonId) {
         Map<Long, BigDecimal> quantites = new HashMap<>();
         for (BonLivraison livraison : bonLivraisonRepository.findByBonCommandeIdComplets(commandeId)) {
             if (livraison.getId().equals(exclureLivraisonId) || "ANNULE".equals(livraison.getStatut())) {
                 continue;
             }
-            for (DetailBonLivraison detail : livraison.getDetails()) {
-                quantites.merge(detail.getDetailBonCommande().getId(),
-                        detail.getQuantiteLivree(), BigDecimal::add);
-            }
-        }
-        return quantites;
-    }
-
-    private Map<Long, BigDecimal> quantitesValidees(Long commandeId) {
-        Map<Long, BigDecimal> quantites = new HashMap<>();
-        for (BonLivraison livraison : bonLivraisonRepository.findByBonCommandeIdComplets(commandeId)) {
-            if (!"VALIDE".equals(livraison.getStatut())) {
+            List<BonReception> receptionsTraitees = bonReceptionRepository
+                    .findByBonLivraisonIdAndStatutIn(livraison.getId(), STATUTS_RECEPTIONS_TRAITEES);
+            if (receptionsTraitees.isEmpty()) {
+                if (Set.of("BROUILLON", "VALIDE").contains(livraison.getStatut())) {
+                    for (DetailBonLivraison detail : livraison.getDetails()) {
+                        quantites.merge(detail.getDetailBonCommande().getId(),
+                                detail.getQuantiteLivree(), BigDecimal::add);
+                    }
+                }
                 continue;
             }
+
+            Map<Integer, Long> detailsCommandeParProduit = new HashMap<>();
             for (DetailBonLivraison detail : livraison.getDetails()) {
-                quantites.merge(detail.getDetailBonCommande().getId(),
-                        detail.getQuantiteLivree(), BigDecimal::add);
+                if (detailsCommandeParProduit.putIfAbsent(
+                        detail.getProduit().getId(), detail.getDetailBonCommande().getId()) != null) {
+                    throw new IllegalStateException(
+                            "Un produit apparaît plusieurs fois sur le bon de livraison.");
+                }
+            }
+            for (BonReception reception : receptionsTraitees) {
+                if (!STATUTS_RECEPTIONS_VALIDES.contains(reception.getStatut())) {
+                    continue;
+                }
+                for (DetailBonReception detail : reception.getDetails()) {
+                    Long detailCommandeId = detailsCommandeParProduit.get(detail.getProduit().getId());
+                    if (detailCommandeId == null) {
+                        throw new IllegalStateException(
+                                "Un produit réceptionné ne fait pas partie de cette livraison.");
+                    }
+                    quantites.merge(detailCommandeId, detail.getQuantiteRecu(), BigDecimal::add);
+                }
+            }
+            for (BonRetour retour : bonRetourRepository.findByBonLivraisonIdComplets(livraison.getId())) {
+                if (!STATUTS_RETOURS_VALIDES.contains(retour.getStatut()) || retour.getBonReception() != null) {
+                    continue;
+                }
+                for (DetailBonRetour detail : retour.getDetails()) {
+                    Long detailCommandeId = detailsCommandeParProduit.get(detail.getProduit().getId());
+                    if (detailCommandeId == null) {
+                        throw new IllegalStateException("Un produit retourné ne fait pas partie de cette livraison.");
+                    }
+                    quantites.merge(detailCommandeId, detail.getQuantiteRetournee().negate(), BigDecimal::add);
+                }
             }
         }
+        quantites.replaceAll((detailId, quantite) -> quantite.max(BigDecimal.ZERO));
         return quantites;
     }
 
