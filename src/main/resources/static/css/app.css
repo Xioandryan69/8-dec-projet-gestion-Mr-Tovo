@@ -2545,6 +2545,69 @@ body.login-screen {
 .msg.assistant .bubble { border-bottom-left-radius: 4px; }
 .msg.error .bubble { border-color: rgba(255, 93, 93, .4); background: var(--red-soft); color: var(--red); }
 
+.msg.assistant .bubble.markdown-body { white-space: normal; }
+.erp-workspace .markdown-body > :first-child { margin-top: 0; }
+.erp-workspace .markdown-body > :last-child { margin-bottom: 0; }
+.erp-workspace .markdown-body p { margin: 0 0 10px; }
+.erp-workspace .markdown-body h1,
+.erp-workspace .markdown-body h2,
+.erp-workspace .markdown-body h3,
+.erp-workspace .markdown-body h4,
+.erp-workspace .markdown-body h5,
+.erp-workspace .markdown-body h6 {
+    margin: 14px 0 7px;
+    color: var(--ink);
+    font-size: 1em;
+    font-weight: 700;
+}
+.erp-workspace .markdown-body ul,
+.erp-workspace .markdown-body ol {
+    display: block;
+    margin: 0 0 10px;
+    padding-left: 22px;
+}
+.erp-workspace .markdown-body li { display: list-item; margin: 3px 0; }
+.erp-workspace .markdown-body blockquote {
+    margin: 8px 0;
+    padding: 2px 0 2px 12px;
+    border-left: 3px solid var(--accent);
+    color: var(--muted);
+}
+.erp-workspace .markdown-body code {
+    padding: 2px 5px;
+    border-radius: 4px;
+    background: var(--surface-3);
+    color: var(--ink);
+    font-family: var(--font-mono, monospace);
+    font-size: .9em;
+}
+.erp-workspace .markdown-body pre {
+    max-width: 100%;
+    margin: 8px 0;
+    padding: 12px;
+    overflow: auto;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--surface);
+}
+.erp-workspace .markdown-body pre code {
+    display: block;
+    padding: 0;
+    overflow-wrap: normal;
+    background: transparent;
+    white-space: pre;
+}
+.erp-workspace .markdown-body a { color: var(--accent-hover); text-decoration: underline; }
+.markdown-table-scroll { max-width: 100%; margin: 8px 0; overflow-x: auto; }
+.erp-workspace .markdown-body table { width: max-content; min-width: 100%; margin: 0; }
+.erp-workspace .markdown-body th,
+.erp-workspace .markdown-body td { padding: 7px 10px; white-space: normal; }
+.erp-workspace .markdown-body hr {
+    margin: 10px 0;
+    border-color: var(--line-strong);
+    opacity: 1;
+}
+
 .typing { display: inline-flex; gap: 5px; padding: 4px 2px; }
 .typing span {
     width: 7px;

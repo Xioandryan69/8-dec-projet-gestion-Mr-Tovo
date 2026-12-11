@@ -26,7 +26,11 @@ document.addEventListener("DOMContentLoaded", () => {
         wrapper.className = `msg ${role}${extraClass ? ` ${extraClass}` : ""}`;
         const bubble = document.createElement("div");
         bubble.className = "bubble";
-        bubble.textContent = text;
+        if (role === "assistant" && extraClass !== "error" && window.renderMarkdownContent) {
+            window.renderMarkdownContent(bubble, text);
+        } else {
+            bubble.textContent = text;
+        }
         const label = document.createElement("small");
         label.textContent = role === "user" ? "Vous" : "Assistant";
         wrapper.append(bubble, label);
@@ -132,6 +136,11 @@ document.addEventListener("DOMContentLoaded", () => {
         window.location.reload();
     });
 
+    log.querySelectorAll(".msg.assistant .bubble").forEach((bubble) => {
+        if (window.renderMarkdownContent) {
+            window.renderMarkdownContent(bubble, bubble.textContent || "");
+        }
+    });
     scrollToEnd();
     input.focus();
 });
