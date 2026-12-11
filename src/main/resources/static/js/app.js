@@ -30,16 +30,61 @@ document.addEventListener("DOMContentLoaded", () => {
             });
         });
 
-        const wrapped = table.parentElement.classList.contains("table-responsive")
-            || table.parentElement.classList.contains("table-wrap")
-            || table.parentElement.classList.contains("table-container")
-            || table.classList.contains("erp-table");
+        let holder = table.parentElement;
+        if (holder.classList.contains("table-wrap")) {
+            holder.classList.add("table-responsive");
+        } else if (!holder.classList.contains("table-responsive")
+            && !holder.classList.contains("table-container")
+            && !table.classList.contains("erp-table")) {
+            holder = document.createElement("div");
+            holder.className = "table-responsive";
+            table.parentNode.insertBefore(holder, table);
+            holder.appendChild(table);
+        }
 
-        if (!wrapped) {
-            const wrapper = document.createElement("div");
-            wrapper.className = "table-responsive";
-            table.parentNode.insertBefore(wrapper, table);
-            wrapper.appendChild(table);
+        // Tableaux larges : passage en cartes plus tôt (écrans moyens)
+        if (headers.length >= 7 && holder.classList.contains("table-responsive")) {
+            holder.classList.add("is-wide");
+        }
+
+        // Colonnes Statut / Type : pastilles colorées
+        const pillClass = (text) => {
+            const t = text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase();
+            if (/(VALID|TERMIN|CLOTUR|ENTREE|ACTIF|RETENUE|RECU|COMPLET|ENVOY)/.test(t) && !/INACTIF/.test(t)) return "pill-green";
+            if (/(ANNUL|REFUS|ECHEC|SORTIE|INACTIF|REJET)/.test(t)) return "pill-red";
+            if (/(TRANSFERT)/.test(t)) return "pill-blue";
+            return "pill-amber";
+        };
+        headers.forEach((header, index) => {
+            if (!/^(statut|type)$/i.test(header)) {
+                return;
+            }
+            table.querySelectorAll("tbody tr").forEach((row) => {
+                const cell = row.cells[index];
+                if (cell && !cell.hasAttribute("colspan") && cell.children.length === 0 && cell.textContent.trim() && cell.textContent.trim() !== "—") {
+                    const pill = document.createElement("span");
+                    pill.className = `pill ${pillClass(cell.textContent)}`;
+                    pill.textContent = cell.textContent.trim();
+                    cell.textContent = "";
+                    cell.appendChild(pill);
+                }
+            });
+        });
+
+        // Colonne Actions : boutons alignés
+        const actionIndex = headers.findIndex((header) => /^actions?$/i.test(header));
+        if (actionIndex >= 0) {
+            table.querySelectorAll("tbody tr").forEach((row) => {
+                const cell = row.cells[actionIndex];
+                if (cell && !cell.hasAttribute("colspan") && cell.children.length > 0) {
+                    const box = document.createElement("div");
+                    box.className = "row-actions";
+                    while (cell.firstChild) {
+                        box.appendChild(cell.firstChild);
+                    }
+                    cell.appendChild(box);
+                }
+            });
         }
     });
 
