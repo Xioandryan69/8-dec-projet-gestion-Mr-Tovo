@@ -53,19 +53,10 @@ public class FactureController {
     public String nouvelle(@RequestParam Long bonLivraisonId, HttpSession session, Model model) {
         utilisateurConnecte(session);
         try {
-            BonLivraison bl = factureService.chargerBonLivraisonPourFacture(bonLivraisonId);
-            model.addAttribute("bonLivraison", bl);
-            model.addAttribute("bonCommande", bl.getBonCommande());
-            // prepare default lines from commande
-            List<LigneFactureInput> lignes = new ArrayList<>();
-            for (DetailBonCommande dbc : bl.getBonCommande().getDetails()) {
-                LigneFactureInput l = new LigneFactureInput();
-                l.setProduitId(dbc.getProduit().getId());
-                l.setQuantiteFacturee(dbc.getQuantiteCommandee());
-                l.setPrixUnitaire(dbc.getPrixUnitaire());
-                lignes.add(l);
-            }
-            model.addAttribute("lignesInitiales", lignes);
+            var prep = factureService.preparerNouvelleFacture(bonLivraisonId);
+            model.addAttribute("bonLivraison", prep.bonLivraison());
+            model.addAttribute("bonCommande", prep.bonLivraison().getBonCommande());
+            model.addAttribute("lignesInitiales", prep.lignesInitiales());
             return "factures/form";
         } catch (IllegalArgumentException | IllegalStateException e) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, e.getMessage(), e);
@@ -111,9 +102,10 @@ public class FactureController {
         } catch (Exception e) {
             model.addAttribute("erreur", e.getMessage());
             try {
-                BonLivraison bl = factureService.chargerBonLivraisonPourFacture(bonLivraisonId);
-                model.addAttribute("bonLivraison", bl);
-                model.addAttribute("bonCommande", bl.getBonCommande());
+                var prep = factureService.preparerNouvelleFacture(bonLivraisonId);
+                model.addAttribute("bonLivraison", prep.bonLivraison());
+                model.addAttribute("bonCommande", prep.bonLivraison().getBonCommande());
+                model.addAttribute("lignesInitiales", prep.lignesInitiales());
             } catch (Exception ignored) {}
             return "factures/form";
         }

@@ -11,6 +11,7 @@ import entreprise.si.model.Facture;
 import entreprise.si.model.Historique;
 import entreprise.si.model.Produit;
 import entreprise.si.model.Utilisateur;
+import entreprise.si.repository.BonCommandeRepository;
 import entreprise.si.repository.BonLivraisonRepository;
 import entreprise.si.repository.BonReceptionRepository;
 import entreprise.si.repository.FactureRepository;
@@ -38,17 +39,20 @@ public class FactureService {
     private final BonReceptionRepository bonReceptionRepository;
     private final HistoriqueRepository historiqueRepository;
     private final ProduitRepository produitRepository;
+    private final BonCommandeRepository bonCommandeRepository;
 
     public FactureService(FactureRepository factureRepository,
                           BonLivraisonRepository bonLivraisonRepository,
                           BonReceptionRepository bonReceptionRepository,
                           HistoriqueRepository historiqueRepository,
-                          ProduitRepository produitRepository) {
+                          ProduitRepository produitRepository,
+                          BonCommandeRepository bonCommandeRepository) {
         this.factureRepository = factureRepository;
         this.bonLivraisonRepository = bonLivraisonRepository;
         this.bonReceptionRepository = bonReceptionRepository;
         this.historiqueRepository = historiqueRepository;
         this.produitRepository = produitRepository;
+        this.bonCommandeRepository = bonCommandeRepository;
     }
 
     @Transactional(readOnly = true)
@@ -104,6 +108,24 @@ public class FactureService {
             throw new IllegalStateException("Seul un bon de livraison validé peut être facturé.");
         }
         return bl;
+    }
+
+    public record PreparationNouvelleFacture(BonLivraison bonLivraison, List<LigneFactureInput> lignesInitiales) {}
+
+    @Transactional(readOnly = true)
+    public PreparationNouvelleFacture preparerNouvelleFacture(Long bonLivraisonId) {
+        BonLivraison bl = chargerBonLivraisonPourFacture(bonLivraisonId);
+        BonCommande bc = bonCommandeRepository.findCompletById(bl.getBonCommande().getId())
+                .orElseThrow(() -> new IllegalStateException("Bon de commande introuvable."));
+        List<LigneFactureInput> lignes = new ArrayList<>();
+        for (DetailBonCommande dbc : bc.getDetails()) {
+            LigneFactureInput l = new LigneFactureInput();
+            l.setProduitId(dbc.getProduit().getId());
+            l.setQuantiteFacturee(dbc.getQuantiteCommandee());
+            l.setPrixUnitaire(dbc.getPrixUnitaire());
+            lignes.add(l);
+        }
+        return new PreparationNouvelleFacture(bl, lignes);
     }
 
     private String genererReference() {
