@@ -11,6 +11,11 @@ import entreprise.si.repository.MouvementRepository;
 import entreprise.si.repository.ProduitRepository;
 import entreprise.si.repository.StockRepository;
 import entreprise.si.repository.UtilisateurRepository;
+import entreprise.si.repository.BonCommandeRepository;
+import entreprise.si.repository.BonLivraisonRepository;
+import entreprise.si.repository.BonReceptionRepository;
+import entreprise.si.repository.BonRetourRepository;
+import entreprise.si.repository.FactureRepository;
 import entreprise.si.security.AuthInterceptor;
 import jakarta.servlet.http.HttpSession;
 import java.util.Locale;
@@ -34,6 +39,11 @@ public class DashboardAdmin {
     private final StockRepository stockRepository;
     private final UtilisateurRepository utilisateurRepository;
     private final CategorieRepository categorieRepository;
+    private final BonCommandeRepository bonCommandeRepository;
+    private final BonLivraisonRepository bonLivraisonRepository;
+    private final BonReceptionRepository bonReceptionRepository;
+    private final BonRetourRepository bonRetourRepository;
+    private final FactureRepository factureRepository;
 
     public DashboardAdmin(ProduitRepository produitRepository,
                           DemandeAchatRepository demandeAchatRepository,
@@ -44,7 +54,12 @@ public class DashboardAdmin {
                           MouvementRepository mouvementRepository,
                           StockRepository stockRepository,
                           UtilisateurRepository utilisateurRepository,
-                          CategorieRepository categorieRepository) {
+                          CategorieRepository categorieRepository,
+                          BonCommandeRepository bonCommandeRepository,
+                          BonLivraisonRepository bonLivraisonRepository,
+                          BonReceptionRepository bonReceptionRepository,
+                          BonRetourRepository bonRetourRepository,
+                          FactureRepository factureRepository) {
         this.produitRepository = produitRepository;
         this.demandeAchatRepository = demandeAchatRepository;
         this.departementRepository = departementRepository;
@@ -55,6 +70,11 @@ public class DashboardAdmin {
         this.stockRepository = stockRepository;
         this.utilisateurRepository = utilisateurRepository;
         this.categorieRepository = categorieRepository;
+        this.bonCommandeRepository = bonCommandeRepository;
+        this.bonLivraisonRepository = bonLivraisonRepository;
+        this.bonReceptionRepository = bonReceptionRepository;
+        this.bonRetourRepository = bonRetourRepository;
+        this.factureRepository = factureRepository;
     }
 
     @GetMapping("/admin")
@@ -78,6 +98,11 @@ public class DashboardAdmin {
         model.addAttribute("stocksEnAlerte", stockRepository.countStocksEnAlerte());
         model.addAttribute("nombreMouvements", mouvementRepository.count());
         model.addAttribute("nombreInventaires", inventaireRepository.count());
+        model.addAttribute("nombreBonsCommande", bonCommandeRepository.count());
+        model.addAttribute("nombreBonsLivraison", bonLivraisonRepository.count());
+        model.addAttribute("nombreBonsReception", bonReceptionRepository.count());
+        model.addAttribute("nombreBonsRetour", bonRetourRepository.count());
+        model.addAttribute("nombreFactures", factureRepository.count());
         return "admin/dashboard";
     }
 }

@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Factures</title>
+</head>
+<body>
+<p th:if="${succes != null}" th:text="${succes}" role="status"></p>
+<p th:if="${erreur != null}" th:text="${erreur}" role="alert"></p>
+<header>
+    <h1>Factures</h1>
+</header>
+
+<section>
+    <table border="1">
+        <thead>
+        <tr>
+            <th>Référence</th>
+            <th>Bon de commande</th>
+            <th>Bon de livraison</th>
+            <th>Fournisseur</th>
+            <th>Date facture</th>
+            <th>Montant HT</th>
+            <th>TVA</th>
+            <th>Montant TTC</th>
+            <th>Statut</th>
+            <th>Actions</th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr th:each="f : ${factures}">
+            <td th:text="${f.reference}"></td>
+            <td th:text="${f.bonCommande.id}"></td>
+            <td th:text="${f.bonLivraison.reference}"></td>
+            <td th:text="${f.fournisseur.nom}"></td>
+            <td th:text="${f.dateFacture}"></td>
+            <td th:text="${f.montantHt}"></td>
+            <td th:text="${f.tva}"></td>
+            <td th:text="${f.montantTtc}"></td>
+            <td th:text="${f.statut}"></td>
+            <td><a th:href="@{/factures/{id}(id=${f.id})}">Détails</a></td>
+        </tr>
+        <tr th:if="${#lists.isEmpty(factures)}">
+            <td colspan="10">Aucune facture trouvée.</td>
+        </tr>
+        </tbody>
+    </table>
+</section>
+<p><a th:href="@{/}">Accueil</a></p>
+</body>
+</html>

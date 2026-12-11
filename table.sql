@@ -475,3 +475,36 @@ CREATE TABLE details_bon_reception (
     quantite_recu NUMERIC(15, 2) NOT NULL,
     motif_detail TEXT
 );
+
+-- =====================================================
+-- MODULE FACTURES
+-- =====================================================
+
+CREATE TABLE IF NOT EXISTS factures (
+    id BIGSERIAL PRIMARY KEY,
+    reference VARCHAR(100) NOT NULL UNIQUE,
+    id_bon_commande BIGINT NOT NULL REFERENCES bons_commande (id),
+    id_bon_livraison BIGINT NOT NULL REFERENCES bons_livraison (id),
+    id_fournisseur BIGINT NOT NULL REFERENCES fournisseurs (id),
+    utilisateur_id BIGINT REFERENCES utilisateurs (id),
+    date_facture DATE NOT NULL DEFAULT CURRENT_DATE,
+    date_echeance DATE,
+    montant_ht NUMERIC(15, 2) NOT NULL DEFAULT 0,
+    tva NUMERIC(15, 2) NOT NULL DEFAULT 0,
+    montant_ttc NUMERIC(15, 2) NOT NULL DEFAULT 0,
+    statut VARCHAR(30) NOT NULL DEFAULT 'BROUILLON' CHECK (
+        statut IN ('BROUILLON', 'VALIDEE', 'PAYEE', 'LITIGE')
+    ),
+    observation TEXT
+);
+
+CREATE TABLE IF NOT EXISTS details_facture (
+    id BIGSERIAL PRIMARY KEY,
+    id_facture BIGINT NOT NULL REFERENCES factures (id) ON DELETE CASCADE,
+    id_produit BIGINT NOT NULL REFERENCES produits (id),
+    quantite_facturee NUMERIC(15, 2) NOT NULL,
+    prix_unitaire NUMERIC(15, 2) NOT NULL,
+    montant_ligne NUMERIC(15, 2) GENERATED ALWAYS AS (
+        quantite_facturee * prix_unitaire
+    ) STORED
+);

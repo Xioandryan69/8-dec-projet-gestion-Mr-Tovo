@@ -3,6 +3,11 @@ package entreprise.si.controller;
 import entreprise.si.model.Utilisateur;
 import entreprise.si.repository.DemandeAchatRepository;
 import entreprise.si.repository.StockRepository;
+import entreprise.si.repository.BonCommandeRepository;
+import entreprise.si.repository.BonLivraisonRepository;
+import entreprise.si.repository.BonReceptionRepository;
+import entreprise.si.repository.BonRetourRepository;
+import entreprise.si.repository.FactureRepository;
 import entreprise.si.security.AuthInterceptor;
 import jakarta.servlet.http.HttpSession;
 import java.util.Locale;
@@ -21,11 +26,26 @@ public class DashboardManager {
 
     private final DemandeAchatRepository demandeAchatRepository;
     private final StockRepository stockRepository;
+    private final BonCommandeRepository bonCommandeRepository;
+    private final BonLivraisonRepository bonLivraisonRepository;
+    private final BonReceptionRepository bonReceptionRepository;
+    private final BonRetourRepository bonRetourRepository;
+    private final FactureRepository factureRepository;
 
     public DashboardManager(DemandeAchatRepository demandeAchatRepository,
-                           StockRepository stockRepository) {
+                           StockRepository stockRepository,
+                           BonCommandeRepository bonCommandeRepository,
+                           BonLivraisonRepository bonLivraisonRepository,
+                           BonReceptionRepository bonReceptionRepository,
+                           BonRetourRepository bonRetourRepository,
+                           FactureRepository factureRepository) {
         this.demandeAchatRepository = demandeAchatRepository;
         this.stockRepository = stockRepository;
+        this.bonCommandeRepository = bonCommandeRepository;
+        this.bonLivraisonRepository = bonLivraisonRepository;
+        this.bonReceptionRepository = bonReceptionRepository;
+        this.bonRetourRepository = bonRetourRepository;
+        this.factureRepository = factureRepository;
     }
 
     @GetMapping({"/manager", "/gestionnaire"})
@@ -43,6 +63,11 @@ public class DashboardManager {
         model.addAttribute("nombreDemandesEnAttente",
                 demandeAchatRepository.countByStatut(STATUT_A_VALIDER));
         model.addAttribute("stocksEnAlerte", stockRepository.countStocksEnAlerte());
+        model.addAttribute("nombreBonsCommande", bonCommandeRepository.count());
+        model.addAttribute("nombreBonsLivraison", bonLivraisonRepository.count());
+        model.addAttribute("nombreBonsReception", bonReceptionRepository.count());
+        model.addAttribute("nombreBonsRetour", bonRetourRepository.count());
+        model.addAttribute("nombreFactures", factureRepository.count());
         return "manager/dashboard";
     }
 }

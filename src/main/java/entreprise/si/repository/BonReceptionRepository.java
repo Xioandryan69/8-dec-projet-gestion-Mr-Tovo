@@ -46,6 +46,8 @@ public interface BonReceptionRepository extends JpaRepository<BonReception, Long
     Optional<BonReception> findFirstByBonLivraisonIdAndStatutIn(
             Long bonLivraisonId, List<String> statuts);
 
+    List<BonReception> findByBonLivraisonIdAndStatutIn(Long bonLivraisonId, List<String> statuts);
+
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT br FROM BonReception br WHERE br.id = :id")
     Optional<BonReception> findByIdForUpdate(@Param("id") Long id);

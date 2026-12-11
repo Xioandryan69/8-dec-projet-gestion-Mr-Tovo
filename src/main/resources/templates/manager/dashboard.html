@@ -12,6 +12,7 @@
 <div th:replace="~{fragments/navigation :: topbar}"></div>
 <div class="erp-workspace">
 
+
 <header>
     <div>
         <h1>Tableau de bord gestionnaire</h1>
@@ -34,6 +35,18 @@
         </article>
     </div>
 </section>
+
+<h2>À traiter</h2>
+<p>Demandes brouillon à valider :
+    <strong th:text="${nombreDemandesEnAttente}">0</strong>
+</p>
+<p>Alertes de stock : <strong th:text="${stocksEnAlerte}">0</strong></p>
+<p>Bons de commande : <strong th:text="${nombreBonsCommande}">0</strong></p>
+<p>Bons de livraison : <strong th:text="${nombreBonsLivraison}">0</strong></p>
+<p>Bons de réception : <strong th:text="${nombreBonsReception}">0</strong></p>
+<p>Bons de retour : <strong th:text="${nombreBonsRetour}">0</strong></p>
+<p>Factures : <strong th:text="${nombreFactures}">0</strong></p>
+
 
 <h2>Demandes brouillon à valider</h2>
 <table>
@@ -74,6 +87,7 @@
     </tbody>
 </table>
 
+
 <section aria-labelledby="liens-utiles-title">
     <h2 id="liens-utiles-title">Accès rapide</h2>
     <nav class="dashboard-links" aria-label="Accès rapide aux modules">
@@ -84,5 +98,18 @@
 </section>
 </div>
     <script th:src="@{/js/app.js(v=7)}"></script>
+
+<h2>Liens utiles</h2>
+<ul>
+    <li><a th:href="@{/demandes-achat}">Toutes les demandes d’achat</a></li>
+    <li><a th:href="@{/stocks}">Stocks</a></li>
+    <li><a th:href="@{/produits}">Produits</a></li>
+    <li><a th:href="@{/bons-commande}">Bons de commande</a></li>
+    <li><a th:href="@{/bons-livraison}">Bons de livraison</a></li>
+    <li><a th:href="@{/bons-reception}">Bons de réception</a></li>
+    <li><a th:href="@{/bons-retour}">Bons de retour</a></li>
+    <li><a th:href="@{/factures}">Factures</a></li>
+</ul>
+
 </body>
 </html>
