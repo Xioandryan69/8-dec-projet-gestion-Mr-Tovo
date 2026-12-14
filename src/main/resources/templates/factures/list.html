@@ -8,11 +8,16 @@
 <p th:if="${succes != null}" th:text="${succes}" role="status"></p>
 <p th:if="${erreur != null}" th:text="${erreur}" role="alert"></p>
 <header>
-    <h1>Factures</h1>
+    <div>
+        <h1>Factures</h1>
+        <p>Suivi des factures fournisseurs et de leur règlement.</p>
+    </div>
 </header>
 
 <section>
-    <table border="1">
+    <h2>Factures enregistrées</h2>
+    <div class="table-responsive">
+    <table>
         <thead>
         <tr>
             <th>Référence</th>
@@ -30,7 +35,7 @@
         <tbody>
         <tr th:each="f : ${factures}">
             <td th:text="${f.reference}"></td>
-<<<<<<< HEAD
+
             <td th:text="${f.bonCommande.id}"></td>
             <td th:text="${f.bonLivraison.reference}"></td>
             <td th:text="${f.fournisseur.nom}"></td>
@@ -43,10 +48,11 @@
         </tr>
         <tr th:if="${#lists.isEmpty(factures)}">
             <td colspan="10">Aucune facture trouvée.</td>
-=======
+
             <td th:text="${f.fournisseur.nom}"></td>
             <td th:text="'#' + ${f.bonCommande.id}"></td>
             <td th:text="${f.bonLivraison.reference}"></td>
+            <td th:text="${f.fournisseur.nom}"></td>
             <td th:text="${#temporals.format(f.dateFacture, 'dd/MM/yyyy')}"></td>
             <td class="num" th:text="${#numbers.formatDecimal(f.montantHt, 1, 'WHITESPACE', 2, 'COMMA')}"></td>
             <td class="num" th:text="${#numbers.formatDecimal(f.tva, 1, 'WHITESPACE', 2, 'COMMA')}"></td>
@@ -56,16 +62,17 @@
         </tr>
         <tr class="empty-row" th:if="${#lists.isEmpty(factures)}">
             <td colspan="10">Aucune facture trouvée. Elles sont générées à la validation d'une réception.</td>
->>>>>>> origin/design
+
         </tr>
         </tbody>
     </table>
+    </div>
 </section>
-<<<<<<< HEAD
+
 <p><a th:href="@{/}">Accueil</a></p>
-=======
+
 </div>
 <script th:src="@{/js/app.js(v=8)}"></script>
->>>>>>> origin/design
+
 </body>
 </html>

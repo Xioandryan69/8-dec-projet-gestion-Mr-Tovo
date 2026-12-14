@@ -60,6 +60,10 @@
                 <a th:if="${userRole != 'UTILISATEUR'}" th:href="@{/bons-reception}" title="Bons de réception"><i class="bi bi-box-arrow-in-right" aria-hidden="true"></i><span>Bons de réception</span></a>
                 <a th:if="${userRole != 'UTILISATEUR'}" th:href="@{/bons-retour}" title="Bons de retour"><i class="bi bi-arrow-return-left" aria-hidden="true"></i><span>Bons de retour</span></a>
             </div>
+            <div class="erp-menu-group">
+                <h2>Assistant</h2>
+                <a th:href="@{/chat}" title="Assistant IA"><i class="bi bi-stars" aria-hidden="true"></i><span>Assistant IA</span></a>
+            </div>
             <div class="erp-menu-group" th:if="${userRole == 'ADMIN' or userRole == 'ADMINISTRATEUR'}">
                 <h2>Administration</h2>
                 <a th:href="@{/employes}" title="Employés"><i class="bi bi-people" aria-hidden="true"></i><span>Employés</span></a>
