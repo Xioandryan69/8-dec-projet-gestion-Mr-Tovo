@@ -153,7 +153,8 @@ a:hover {
     grid-column: 1;
     grid-row: 1;
     flex-direction: column;
-    overflow: hidden;
+    overflow-x: hidden;
+    overflow-y: auto;
     border-right: 1px solid var(--line);
     background: var(--panel);
 }
@@ -287,7 +288,7 @@ a:hover {
     gap: 14px;
     padding: 12px 10px;
     overflow-x: hidden;
-    overflow-y: auto;
+    overflow-y: visible;
 }
 
 .erp-menu-group {
