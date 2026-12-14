@@ -97,6 +97,66 @@ public class GroqComparaisonService {
         }
     }
 
+    /**
+     * Conversation libre avec l'assistant : consigne système + historique des messages.
+     * Retourne le texte de la réponse (sans contrainte de format JSON).
+     */
+    public String discuter(String consigneSysteme, List<MessageChat> messages) {
+        Configuration configuration = lireConfiguration();
+        List<Map<String, String>> corps = new java.util.ArrayList<>();
+        corps.add(Map.of("role", "system", "content", consigneSysteme));
+        for (MessageChat message : messages) {
+            corps.add(Map.of("role", message.role(), "content", message.contenu()));
+        }
+
+        String requete;
+        try {
+            requete = objectMapper.writeValueAsString(Map.of(
+                    "model", configuration.modele(),
+                    "temperature", 0.3,
+                    "messages", corps));
+        } catch (RuntimeException exception) {
+            throw new IllegalStateException("Impossible de préparer la requête Groq.", exception);
+        }
+
+        HttpRequest request = HttpRequest.newBuilder()
+                .uri(URI.create(configuration.url()))
+                .timeout(Duration.ofSeconds(60))
+                .header("Content-Type", "application/json")
+                .header("Authorization", "Bearer " + configuration.cleApi())
+                .POST(HttpRequest.BodyPublishers.ofString(requete, StandardCharsets.UTF_8))
+                .build();
+
+        HttpResponse<String> response;
+        try {
+            response = client.send(request, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
+        } catch (InterruptedException exception) {
+            Thread.currentThread().interrupt();
+            throw new IllegalStateException("La requête Groq a été interrompue.", exception);
+        } catch (IOException exception) {
+            throw new IllegalStateException("Impossible de joindre l'API Groq.", exception);
+        }
+        if (response.statusCode() < 200 || response.statusCode() >= 300) {
+            throw new IllegalStateException("L'API Groq a retourné le statut HTTP "
+                    + response.statusCode() + ".");
+        }
+
+        JsonNode content;
+        try {
+            content = objectMapper.readTree(response.body())
+                    .path("choices").path(0).path("message").path("content");
+        } catch (RuntimeException exception) {
+            throw new IllegalStateException("La réponse de Groq est invalide.", exception);
+        }
+        if (!content.isString() || content.asString().isBlank()) {
+            throw new IllegalStateException("La réponse de Groq est vide.");
+        }
+        return content.asString().trim();
+    }
+
+    public record MessageChat(String role, String contenu) {
+    }
+
     public String modeleConfigure() {
         return lireConfiguration().modele();
     }

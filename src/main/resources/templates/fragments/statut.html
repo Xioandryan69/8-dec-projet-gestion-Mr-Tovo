@@ -1,0 +1,14 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<body>
+<!-- Pastille de statut colorée : th:replace="~{fragments/statut :: pill(${objet.statut})}" -->
+<span th:fragment="pill(statut)" class="pill"
+      th:text="${statut == null ? '—' : #strings.capitalize(#strings.toLowerCase(#strings.replace(statut, '_', ' ')))}"
+      th:classappend="${statut == 'VALIDE' or statut == 'VALIDEE' or statut == 'CONFORME' or statut == 'ENVOYE' or statut == 'CLOTURE' or statut == 'PAYEE' or statut == 'LIVRE'}
+                      ? 'pill-green'
+                      : (${statut == 'ANNULE' or statut == 'ANNULEE' or statut == 'NON_CONFORME' or statut == 'LITIGE'}
+                      ? 'pill-red'
+                      : (${statut == 'BROUILLON' or statut == 'PARTIELLEMENT_CONFORME' or statut == 'PARTIELLEMENT_LIVRE'}
+                      ? 'pill-amber' : 'pill-blue'))">Statut</span>
+</body>
+</html>

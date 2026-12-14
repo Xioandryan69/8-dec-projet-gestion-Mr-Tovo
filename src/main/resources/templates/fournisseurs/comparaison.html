@@ -47,7 +47,7 @@
 
 <section class="comparaison" th:if="${analyse != null}">
     <h2>Résultat de l’analyse</h2>
-    <p th:text="${analyse.synthese}"></p>
+    <p data-markdown th:text="${analyse.synthese}"></p>
     <p>
         Analyse du <span th:text="${analyse.dateAnalyse}"></span>.
         Le classement est une aide à la décision; vérifiez les offres avant tout achat.
@@ -78,16 +78,17 @@
             <td>
                 <div class="critere-analyse" th:each="critere : ${resultat.criteres}">
                     <strong th:text="${critere.libelle + ' — ' + critere.score + ' / 100'}"></strong>
-                    <p th:text="${critere.analyse}"></p>
+                    <p data-markdown th:text="${critere.analyse}"></p>
                 </div>
             </td>
             <td>
                 <ul>
-                    <li th:each="avantage : ${resultat.avantages}" th:text="${avantage}"></li>
+                    <li data-markdown-inline th:each="avantage : ${resultat.avantages}" th:text="${avantage}"></li>
                     <li th:each="avertissement : ${resultat.avertissements}"
+                        data-markdown-inline
                         th:text="${avertissement}"></li>
                 </ul>
-                <p th:text="${resultat.justification}"></p>
+                <p data-markdown th:text="${resultat.justification}"></p>
                 <form th:if="${resultat.rang == 1 and resultat.offreComplete and resultat.reponseId != null and resultat.reponseStatut == 'RECUE'}"
                       th:action="@{/demandes-achat/reponses/{id}/valider(id=${resultat.reponseId})}"
                       method="post">
@@ -110,6 +111,7 @@
 
 <a th:href="@{/demandes-achat/{id}(id=${demande.id})}">Retour à la demande</a>
 </div>
-    <script th:src="@{/js/app.js(v=7)}"></script>
+    <script th:src="@{/js/app.js(v=8)}"></script>
+    <script th:src="@{/js/markdown.js(v=1)}"></script>
 </body>
 </html>

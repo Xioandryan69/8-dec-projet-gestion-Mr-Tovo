@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<body>
+<!-- Étapes du circuit d'achat. Chaque paramètre vaut : done, current, pending, alert ou none (masqué). -->
+<ol class="flow no-print" aria-label="Circuit de l'achat"
+    th:fragment="etapes(commande, livraison, reception, facture, retour)">
+    <li th:if="${commande != 'none'}" th:classappend="${'is-' + commande}">
+        <i class="bi bi-receipt" aria-hidden="true"></i> Commande
+    </li>
+    <li th:if="${livraison != 'none'}" th:classappend="${'is-' + livraison}">
+        <i class="bi bi-box-arrow-in-down" aria-hidden="true"></i> Livraison
+    </li>
+    <li th:if="${reception != 'none'}" th:classappend="${'is-' + reception}">
+        <i class="bi bi-clipboard-check" aria-hidden="true"></i> Réception
+    </li>
+    <li th:if="${facture != 'none'}" th:classappend="${'is-' + facture}">
+        <i class="bi bi-receipt-cutoff" aria-hidden="true"></i> Facture
+    </li>
+    <li th:if="${retour != 'none'}" th:classappend="${'is-' + retour}">
+        <i class="bi bi-arrow-return-left" aria-hidden="true"></i> Retour fournisseur
+    </li>
+</ol>
+</body>
+</html>

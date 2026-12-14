@@ -268,3 +268,32 @@ document.addEventListener("DOMContentLoaded", () => {
         }
     });
 });
+
+/* ----------------------------------------------------------------------
+   Recherche instantanée dans un tableau
+   <input data-filter-table="#id-tableau" data-filter-count="#id-compteur">
+   ---------------------------------------------------------------------- */
+document.addEventListener("DOMContentLoaded", () => {
+    document.querySelectorAll("input[data-filter-table]").forEach((input) => {
+        const table = document.querySelector(input.dataset.filterTable);
+        if (!table) {
+            return;
+        }
+        const rows = Array.from(table.querySelectorAll("tbody tr:not(.empty-row)"));
+        const counter = input.dataset.filterCount ? document.querySelector(input.dataset.filterCount) : null;
+        input.addEventListener("input", () => {
+            const query = input.value.trim().toLocaleLowerCase("fr");
+            let visible = 0;
+            rows.forEach((row) => {
+                const match = row.textContent.toLocaleLowerCase("fr").includes(query);
+                row.hidden = !match;
+                if (match) {
+                    visible += 1;
+                }
+            });
+            if (counter) {
+                counter.textContent = String(visible);
+            }
+        });
+    });
+});
