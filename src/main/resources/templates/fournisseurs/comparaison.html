@@ -3,115 +3,894 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+
     <title>Comparaison IA des fournisseurs</title>
+
     <link rel="stylesheet" th:href="@{/webjars/bootstrap/5.3.8/css/bootstrap.min.css}">
     <link rel="stylesheet" th:href="@{/webjars/bootstrap-icons/1.13.2/font/bootstrap-icons.min.css}">
     <link rel="stylesheet" th:href="@{/css/app.css(v=9)}">
+
+    <style>
+        /* ==============================
+           STRUCTURE GENERALE
+        ============================== */
+
+        .comparison-page {
+            width: 100%;
+            max-width: 1600px;
+            margin: 0 auto;
+            padding: 24px;
+            min-width: 0;
+        }
+
+        .page-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 15px;
+            flex-wrap: wrap;
+            margin-bottom: 24px;
+        }
+
+        .page-header h1 {
+            font-size: clamp(1.3rem, 2.5vw, 1.8rem);
+            font-weight: 700;
+            margin-bottom: 8px;
+        }
+
+        .page-subtitle {
+            font-size: 14px;
+            opacity: .75;
+            margin: 0;
+        }
+
+        .comparison-card {
+            padding: 22px;
+            border: 1px solid var(--bs-border-color);
+            border-radius: 12px;
+            background: var(--bs-body-bg);
+            margin-bottom: 22px;
+            min-width: 0;
+        }
+
+        .section-title {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 16px;
+            font-weight: 700;
+            margin-bottom: 18px;
+        }
+
+        /* ==============================
+           CRITERES
+        ============================== */
+
+        .criteria-list {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+            gap: 12px;
+        }
+
+        .criteria-item {
+            border: 1px solid var(--bs-border-color);
+            border-radius: 9px;
+            padding: 14px;
+            min-width: 0;
+            transition: border-color .2s;
+        }
+
+        .criteria-item:hover {
+            border-color: var(--bs-secondary);
+        }
+
+        .criteria-item label {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .criteria-item input {
+            width: 17px;
+            height: 17px;
+            flex-shrink: 0;
+            cursor: pointer;
+        }
+
+        .criteria-values {
+            padding-left: 27px;
+            margin: 12px 0 0;
+            font-size: 12px;
+            opacity: .75;
+        }
+
+        .criteria-values li {
+            margin-bottom: 5px;
+            overflow-wrap: anywhere;
+        }
+
+        /* ==============================
+           INFORMATIONS ET BOUTONS
+        ============================== */
+
+        .privacy-notice {
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+            padding: 13px 15px;
+            border: 1px solid var(--bs-border-color);
+            border-radius: 8px;
+            margin: 18px 0;
+            font-size: 13px;
+        }
+
+        .privacy-notice i {
+            font-size: 17px;
+            flex-shrink: 0;
+        }
+
+        .btn-comparison {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            padding: 9px 15px;
+            border-radius: 7px;
+            font-size: 13px;
+            font-weight: 600;
+            text-decoration: none;
+            cursor: pointer;
+            max-width: 100%;
+            white-space: normal;
+            text-align: center;
+        }
+
+        .supplier-actions {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 10px;
+            margin-top: 12px;
+        }
+
+        .supplier-actions form {
+            width: 100%;
+        }
+
+        /* ==============================
+           RESULTATS
+        ============================== */
+
+        .results-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-bottom: 18px;
+        }
+
+        .results-header h2 {
+            font-size: 19px;
+            font-weight: 700;
+            margin: 0;
+        }
+
+        .analysis-date {
+            font-size: 12px;
+            opacity: .7;
+        }
+
+        .analysis-summary {
+            padding: 15px;
+            border: 1px solid var(--bs-border-color);
+            border-radius: 8px;
+            margin-bottom: 18px;
+            overflow-wrap: anywhere;
+        }
+
+        .analysis-summary p {
+            font-size: 14px;
+            line-height: 1.7;
+            margin: 0;
+        }
+
+        /* ==============================
+           TABLEAU DESKTOP
+        ============================== */
+
+        .table-container {
+            width: 100%;
+            overflow-x: auto;
+            border: 1px solid var(--bs-border-color);
+            border-radius: 9px;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        .comparison-table {
+            width: 100%;
+            min-width: 1100px;
+            border-collapse: collapse;
+            margin: 0;
+            font-size: 13px;
+        }
+
+        .comparison-table th {
+            padding: 14px 12px;
+            background: var(--bs-tertiary-bg);
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            white-space: nowrap;
+            text-align: left;
+        }
+
+        .comparison-table td {
+            padding: 14px 12px;
+            border-top: 1px solid var(--bs-border-color);
+            vertical-align: top;
+            overflow-wrap: anywhere;
+        }
+
+        .comparison-table tbody tr {
+            transition: background .2s;
+        }
+
+        .comparison-table tbody tr:hover {
+            background: var(--bs-tertiary-bg);
+        }
+
+        .comparison-table .best-result {
+            background: var(--bs-success-bg-subtle);
+        }
+
+        .rank-badge {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 28px;
+            height: 28px;
+            padding: 0 7px;
+            border: 1px solid var(--bs-border-color);
+            border-radius: 7px;
+            font-weight: 700;
+        }
+
+        .supplier-link {
+            font-weight: 600;
+            text-decoration: none;
+        }
+
+        .supplier-link:hover {
+            text-decoration: underline;
+        }
+
+        .score-value {
+            font-weight: 700;
+            white-space: nowrap;
+        }
+
+        .status-badge {
+            display: inline-block;
+            padding: 5px 9px;
+            border-radius: 6px;
+            font-size: 11px;
+            font-weight: 600;
+            white-space: nowrap;
+            border: 1px solid var(--bs-border-color);
+        }
+
+        .criteria-analysis {
+            padding-bottom: 10px;
+            margin-bottom: 10px;
+            border-bottom: 1px solid var(--bs-border-color);
+        }
+
+        .criteria-analysis:last-child {
+            border-bottom: none;
+            margin-bottom: 0;
+            padding-bottom: 0;
+        }
+
+        .criteria-analysis strong {
+            display: block;
+            font-size: 12px;
+            margin-bottom: 5px;
+        }
+
+        .criteria-analysis p,
+        .justification {
+            font-size: 12px;
+            line-height: 1.6;
+            opacity: .8;
+            margin: 0;
+        }
+
+        .advantages-list {
+            padding-left: 17px;
+            font-size: 12px;
+            line-height: 1.7;
+        }
+
+        .advantages-list li {
+            overflow-wrap: anywhere;
+        }
+
+        .warning-message {
+            padding: 10px;
+            border: 1px solid var(--bs-border-color);
+            border-radius: 7px;
+            font-size: 12px;
+            line-height: 1.5;
+        }
+
+        .supplier-actions .btn-comparison {
+            width: 100%;
+        }
+
+        /* ==============================
+           JSON ET ERREURS
+        ============================== */
+
+        .json-details {
+            margin-top: 15px;
+            padding: 12px;
+            border: 1px solid var(--bs-border-color);
+            border-radius: 8px;
+        }
+
+        .json-details summary {
+            cursor: pointer;
+            font-size: 13px;
+            font-weight: 600;
+        }
+
+        .json-groq {
+            margin-top: 12px;
+            padding: 14px;
+            border-radius: 7px;
+            background: var(--bs-tertiary-bg);
+            font-size: 12px;
+            overflow-x: auto;
+            white-space: pre-wrap;
+            overflow-wrap: anywhere;
+            max-height: 400px;
+        }
+
+        .error-message {
+            padding: 13px 15px;
+            border: 1px solid var(--bs-danger-border-subtle);
+            border-radius: 8px;
+            font-size: 13px;
+        }
+
+        /* ==============================
+           RETOUR
+        ============================== */
+
+        .bottom-actions {
+            display: flex;
+            justify-content: flex-start;
+            margin: 20px 0;
+        }
+
+        /* ==============================
+           RESPONSIVE TABLETTE ET MOBILE
+        ============================== */
+
+        @media (max-width: 768px) {
+
+            .comparison-page {
+                padding: 15px;
+            }
+
+            .comparison-card {
+                padding: 16px;
+                margin-bottom: 16px;
+            }
+
+            .page-header {
+                margin-bottom: 18px;
+            }
+
+            .page-header h1 {
+                font-size: 21px;
+            }
+
+            .criteria-list {
+                grid-template-columns: 1fr;
+            }
+
+            .results-header {
+                align-items: flex-start;
+            }
+
+            .results-header h2 {
+                font-size: 17px;
+            }
+
+            /* Transformation du tableau en cartes */
+
+            .table-container {
+                overflow: visible;
+                border: none;
+            }
+
+            .comparison-table {
+                min-width: 0;
+                display: block;
+            }
+
+            .comparison-table thead {
+                display: none;
+            }
+
+            .comparison-table tbody {
+                display: grid;
+                gap: 14px;
+            }
+
+            .comparison-table tbody tr {
+                display: block;
+                padding: 10px 14px;
+                border: 1px solid var(--bs-border-color);
+                border-radius: 9px;
+                background: var(--bs-body-bg);
+            }
+
+            .comparison-table tbody tr.best-result {
+                border: 1px solid var(--bs-success-border-subtle);
+                background: var(--bs-success-bg-subtle);
+            }
+
+            .comparison-table td {
+                display: grid;
+                grid-template-columns: minmax(105px, 36%) minmax(0, 1fr);
+                gap: 12px;
+                padding: 11px 0;
+                border-top: 1px solid var(--bs-border-color);
+                font-size: 13px;
+            }
+
+            .comparison-table td:first-child {
+                border-top: none;
+            }
+
+            .comparison-table td::before {
+                content: attr(data-label);
+                font-size: 11px;
+                font-weight: 700;
+                text-transform: uppercase;
+                opacity: .65;
+                letter-spacing: .3px;
+            }
+
+            .comparison-table td:last-child {
+                display: block;
+            }
+
+            .comparison-table td:last-child::before {
+                display: block;
+                margin-bottom: 10px;
+            }
+
+            .supplier-actions .btn-comparison {
+                width: 100%;
+            }
+
+            .bottom-actions .btn-comparison {
+                width: 100%;
+            }
+
+            .analysis-summary {
+                padding: 12px;
+            }
+        }
+
+        /* ==============================
+           PETITS ECRANS
+        ============================== */
+
+        @media (max-width: 380px) {
+
+            .comparison-page {
+                padding: 10px;
+            }
+
+            .comparison-card {
+                padding: 12px;
+            }
+
+            .comparison-table td {
+                grid-template-columns: 1fr;
+                gap: 5px;
+            }
+
+            .comparison-table td:last-child {
+                display: block;
+            }
+
+            .page-header h1 {
+                font-size: 19px;
+            }
+
+            .btn-comparison {
+                width: 100%;
+            }
+        }
+    </style>
 </head>
+
 <body>
+
 <div th:replace="~{fragments/navigation :: topbar}"></div>
+
 <div class="erp-workspace">
 
-<h1>Comparaison des offres avec Groq</h1>
-<p>Demande <strong th:text="${demande.id}"></strong> — <span th:text="${demande.motif}"></span></p>
+<main class="comparison-page">
 
-<form th:action="@{/fournisseurs/comparaison/{id}/analyser(id=${demande.id})}" method="post">
-    <fieldset>
-        <legend>Critères à comparer</legend>
-        <p th:if="${#lists.isEmpty(criteres)}">
-            Cette demande ne contient aucun critère sélectionnable.
-        </p>
-        <div th:each="critere : ${criteres}">
-            <label>
-                <input type="checkbox" name="critereIds"
-                       th:value="${critere.id}"
-                       th:checked="${#lists.contains(criteresSelectionnes, critere.id)}">
-                <strong th:text="${critere.libelle}"></strong>
-            </label>
-            <ul>
-                <li th:each="valeur : ${critere.valeursParProduit}" th:text="${valeur}"></li>
-            </ul>
+    <!-- EN-TETE -->
+    <header class="page-header">
+
+        <div>
+            <h1>
+                <i class="bi bi-robot me-2"></i>
+                Comparaison IA des fournisseurs
+            </h1>
+
+            <p class="page-subtitle">
+                Demande
+                <strong th:text="${demande.id}"></strong>
+                —
+                <span th:text="${demande.motif}"></span>
+            </p>
         </div>
-    </fieldset>
-    <p>Les offres seront envoyées à Groq sous des références anonymes; les noms et coordonnées des fournisseurs restent locaux.</p>
-    <button type="submit" th:disabled="${#lists.isEmpty(criteres)}">
-        Analyser les critères sélectionnés
-    </button>
-</form>
 
-<p class="erreur" role="alert" th:if="${erreur != null}" th:text="${erreur}"></p>
-<details th:if="${jsonGroq != null}">
-    <summary>JSON envoyé à Groq</summary>
-    <pre class="json-groq" th:text="${jsonGroq}"></pre>
-</details>
+    </header>
 
-<section class="comparaison" th:if="${analyse != null}">
-    <h2>Résultat de l’analyse</h2>
-    <p data-markdown th:text="${analyse.synthese}"></p>
-    <p>
-        Analyse du <span th:text="${analyse.dateAnalyse}"></span>.
-        Le classement est une aide à la décision; vérifiez les offres avant tout achat.
-    </p>
-    <table th:if="${!#lists.isEmpty(analyse.resultats)}">
-        <thead>
-        <tr>
-            <th>Rang</th>
-            <th>Fournisseur</th>
-            <th>Montant proposé</th>
-            <th>Score IA</th>
-            <th>Offre</th>
-            <th>Analyse par critère</th>
-            <th>Avantages et avertissements</th>
-        </tr>
-        </thead>
-        <tbody>
-        <tr th:each="resultat : ${analyse.resultats}"
-            th:classappend="${resultat.rang == 1 ? 'meilleur-fournisseur' : ''}">
-            <td th:text="${resultat.rang}"></td>
-            <td>
-                <a th:href="@{/fournisseurs/{id}(id=${resultat.fournisseurId})}"
-                   th:text="${resultat.nomFournisseur}"></a>
-            </td>
-            <td th:text="${resultat.montantTotal != null ? resultat.montantTotal : 'Non disponible'}"></td>
-            <td th:text="${resultat.scoreTotal + ' / 100'}"></td>
-            <td th:text="${resultat.offreComplete ? 'Complète' : 'Partielle'}"></td>
-            <td>
-                <div class="critere-analyse" th:each="critere : ${resultat.criteres}">
-                    <strong th:text="${critere.libelle + ' — ' + critere.score + ' / 100'}"></strong>
-                    <p data-markdown th:text="${critere.analyse}"></p>
+    <!-- CRITERES -->
+    <section class="comparison-card">
+
+        <h2 class="section-title">
+            <i class="bi bi-sliders"></i>
+            Critères à comparer
+        </h2>
+
+        <form th:action="@{/fournisseurs/comparaison/{id}/analyser(id=${demande.id})}"
+              method="post">
+
+            <p class="text-secondary small mb-3"
+               th:if="${#lists.isEmpty(criteres)}">
+
+                Cette demande ne contient aucun critère sélectionnable.
+
+            </p>
+
+            <div class="criteria-list"
+                 th:if="${!#lists.isEmpty(criteres)}">
+
+                <div class="criteria-item"
+                     th:each="critere : ${criteres}">
+
+                    <label>
+
+                        <input type="checkbox"
+                               name="critereIds"
+                               th:value="${critere.id}"
+                               th:checked="${#lists.contains(criteresSelectionnes, critere.id)}">
+
+                        <strong th:text="${critere.libelle}"></strong>
+
+                    </label>
+
+                    <ul class="criteria-values">
+
+                        <li th:each="valeur : ${critere.valeursParProduit}"
+                            th:text="${valeur}">
+                        </li>
+
+                    </ul>
+
                 </div>
-            </td>
-            <td>
-                <ul>
-                    <li data-markdown-inline th:each="avantage : ${resultat.avantages}" th:text="${avantage}"></li>
-                    <li th:each="avertissement : ${resultat.avertissements}"
-                        data-markdown-inline
-                        th:text="${avertissement}"></li>
-                </ul>
-                <p data-markdown th:text="${resultat.justification}"></p>
-                <form th:if="${resultat.rang == 1 and resultat.offreComplete and resultat.reponseId != null and resultat.reponseStatut == 'RECUE'}"
-                      th:action="@{/demandes-achat/reponses/{id}/valider(id=${resultat.reponseId})}"
-                      method="post">
-                    <input type="hidden" name="retenue" value="true">
-                    <input type="hidden" name="retourComparaison" value="true">
-                    <button type="submit">Retenir l'offre recommandée par l'IA</button>
-                </form>
-                <p th:if="${resultat.rang == 1 and not resultat.offreComplete}">
-                    L'offre recommandée est incomplète; vérification manuelle requise.
-                </p>
-                <a th:if="${resultat.reponseStatut == 'RETENUE'}"
-                   th:href="@{/bons-commande/nouveau(reponseId=${resultat.reponseId})}">
-                    Créer le Bon de Commande
-                </a>
-            </td>
-        </tr>
-        </tbody>
-    </table>
-</section>
 
-<a th:href="@{/demandes-achat/{id}(id=${demande.id})}">Retour à la demande</a>
+            </div>
+
+            <div class="privacy-notice">
+
+                <i class="bi bi-shield-lock"></i>
+
+                <span>
+                    Les offres seront envoyées à Groq sous des références anonymes.
+                    Les noms et coordonnées des fournisseurs restent locaux.
+                </span>
+
+            </div>
+
+            <button type="submit"
+                    class="btn btn-primary btn-comparison"
+                    th:disabled="${#lists.isEmpty(criteres)}">
+
+                <i class="bi bi-stars"></i>
+                Analyser les critères sélectionnés
+
+            </button>
+
+        </form>
+
+        <!-- ERREUR -->
+        <div class="error-message mt-3"
+             role="alert"
+             th:if="${erreur != null}"
+             th:text="${erreur}">
+        </div>
+
+        <!-- JSON -->
+        <details class="json-details"
+                 th:if="${jsonGroq != null}">
+
+            <summary>
+                <i class="bi bi-code-slash me-2"></i>
+                JSON envoyé à Groq
+            </summary>
+
+            <pre class="json-groq"
+                 th:text="${jsonGroq}"></pre>
+
+        </details>
+
+    </section>
+
+    <!-- RESULTATS -->
+    <section class="comparison-card comparaison"
+             th:if="${analyse != null}">
+
+        <div class="results-header">
+
+            <h2>
+                <i class="bi bi-bar-chart-line me-2"></i>
+                Résultat de l'analyse
+            </h2>
+
+            <span class="analysis-date">
+
+                <i class="bi bi-calendar3 me-1"></i>
+
+                Analyse du
+                <span th:text="${analyse.dateAnalyse}"></span>
+
+            </span>
+
+        </div>
+
+        <!-- SYNTHESE -->
+        <div class="analysis-summary">
+
+            <p data-markdown
+               th:text="${analyse.synthese}">
+            </p>
+
+        </div>
+
+        <p class="text-secondary small mb-3">
+
+            <i class="bi bi-info-circle me-1"></i>
+
+            Le classement est une aide à la décision;
+            vérifiez les offres avant tout achat.
+
+        </p>
+
+        <!-- TABLEAU -->
+        <div class="table-container"
+             th:if="${!#lists.isEmpty(analyse.resultats)}">
+
+            <table class="comparison-table">
+
+                <thead>
+                <tr>
+                    <th>Rang</th>
+                    <th>Fournisseur</th>
+                    <th>Montant proposé</th>
+                    <th>Score IA</th>
+                    <th>Offre</th>
+                    <th>Analyse par critère</th>
+                    <th>Avantages et avertissements</th>
+                </tr>
+                </thead>
+
+                <tbody>
+
+                <tr th:each="resultat : ${analyse.resultats}"
+                    th:classappend="${resultat.rang == 1 ? 'best-result' : ''}">
+
+                    <!-- RANG -->
+                    <td data-label="Rang">
+
+                        <span class="rank-badge"
+                              th:text="${resultat.rang}">
+                        </span>
+
+                        <span class="badge bg-success ms-1"
+                              th:if="${resultat.rang == 1}">
+                            Recommandé
+                        </span>
+
+                    </td>
+
+                    <!-- FOURNISSEUR -->
+                    <td data-label="Fournisseur">
+
+                        <a class="supplier-link"
+                           th:href="@{/fournisseurs/{id}(id=${resultat.fournisseurId})}"
+                           th:text="${resultat.nomFournisseur}">
+                        </a>
+
+                    </td>
+
+                    <!-- MONTANT -->
+                    <td data-label="Montant proposé"
+                        th:text="${resultat.montantTotal != null ? resultat.montantTotal : 'Non disponible'}">
+                    </td>
+
+                    <!-- SCORE -->
+                    <td data-label="Score IA">
+
+                        <span class="score-value"
+                              th:text="${resultat.scoreTotal + ' / 100'}">
+                        </span>
+
+                    </td>
+
+                    <!-- OFFRE -->
+                    <td data-label="Offre">
+
+                        <span class="status-badge"
+                              th:if="${resultat.offreComplete}">
+
+                            <i class="bi bi-check-circle me-1"></i>
+                            Complète
+
+                        </span>
+
+                        <span class="status-badge"
+                              th:unless="${resultat.offreComplete}">
+
+                            <i class="bi bi-exclamation-circle me-1"></i>
+                            Partielle
+
+                        </span>
+
+                    </td>
+
+                    <!-- ANALYSE PAR CRITERE -->
+                    <td data-label="Analyse par critère">
+
+                        <div class="criteria-analysis"
+                             th:each="critere : ${resultat.criteres}">
+
+                            <strong th:text="${critere.libelle + ' — ' + critere.score + ' / 100'}">
+                            </strong>
+
+                            <p data-markdown
+                               th:text="${critere.analyse}">
+                            </p>
+
+                        </div>
+
+                    </td>
+
+                    <!-- AVANTAGES ET AVERTISSEMENTS -->
+                    <td data-label="Avantages et avertissements">
+
+                        <ul class="advantages-list">
+
+                            <li data-markdown-inline
+                                th:each="avantage : ${resultat.avantages}"
+                                th:text="${avantage}">
+                            </li>
+
+                        </ul>
+
+                        <ul class="advantages-list">
+
+                            <li data-markdown-inline
+                                th:each="avertissement : ${resultat.avertissements}"
+                                th:text="${avertissement}">
+                            </li>
+
+                        </ul>
+
+                        <p class="justification"
+                           data-markdown
+                           th:text="${resultat.justification}">
+                        </p>
+
+                        <!-- ACTIONS -->
+                        <div class="supplier-actions">
+
+                            <!-- RETENIR L'OFFRE -->
+                            <form th:if="${resultat.rang == 1 and resultat.offreComplete and resultat.reponseId != null and resultat.reponseStatut == 'RECUE'}"
+                                  th:action="@{/demandes-achat/reponses/{id}/valider(id=${resultat.reponseId})}"
+                                  method="post">
+
+                                <input type="hidden"
+                                       name="retenue"
+                                       value="true">
+
+                                <input type="hidden"
+                                       name="retourComparaison"
+                                       value="true">
+
+                                <button type="submit"
+                                        class="btn btn-success btn-comparison">
+
+                                    <i class="bi bi-check2-circle"></i>
+
+                                    Retenir l'offre recommandée par l'IA
+
+                                </button>
+
+                            </form>
+
+                            <!-- OFFRE INCOMPLETE -->
+                            <p class="warning-message"
+                               th:if="${resultat.rang == 1 and not resultat.offreComplete}">
+
+                                <i class="bi bi-exclamation-triangle me-1"></i>
+
+                                L'offre recommandée est incomplète;
+                                vérification manuelle requise.
+
+                            </p>
+
+                            <!-- CREER BON DE COMMANDE -->
+                            <a class="btn btn-primary btn-comparison"
+                               th:if="${resultat.reponseStatut == 'RETENUE'}"
+                               th:href="@{/bons-commande/nouveau(reponseId=${resultat.reponseId})}">
+
+                                <i class="bi bi-file-earmark-plus"></i>
+
+                                Créer le Bon de Commande
+
+                            </a>
+
+                        </div>
+
+                    </td>
+
+                </tr>
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+    </section>
+
+    <!-- RETOUR -->
+    <div class="bottom-actions">
+
+        <a class="btn btn-outline-secondary btn-comparison"
+           th:href="@{/demandes-achat/{id}(id=${demande.id})}">
+
+            <i class="bi bi-arrow-left"></i>
+
+            Retour à la demande
+
+        </a>
+
+    </div>
+
+</main>
+
 </div>
-    <script th:src="@{/js/app.js(v=8)}"></script>
-    <script th:src="@{/js/markdown.js(v=1)}"></script>
+
+<script th:src="@{/js/app.js(v=8)}"></script>
+<script th:src="@{/js/markdown.js(v=1)}"></script>
+
 </body>
 </html>
